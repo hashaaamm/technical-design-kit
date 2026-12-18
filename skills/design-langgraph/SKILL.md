@@ -19,6 +19,23 @@ and [`check_design.py`](check_design.py) checks a file against it.
 The skill ends at that file, checked. It writes no graph code, commits nothing and publishes
 nothing unless the person asks.
 
+## How it runs
+
+Before anything else, read the settings file every design skill shares, `technical-design-kit.yaml`:
+at the repository root, or in the agent's own settings folder there (for example
+`.claude/skill-config/`)
+([`config.example.yaml`](../technical-design-kit/config.example.yaml) is its shape). Take `run`,
+`model` and `effort` from `members.skills.design-langgraph`, and what that leaves out from `members`. No
+file, or no key, means `subagent`, `opus` and `medium`. `model` and `effort` are names the
+agent in use understands; with an agent that has no such model, use its strongest and say so. What the person says in the conversation
+wins over the file.
+
+- `run: subagent` or `session`: this design is made by a fresh sub-agent or session started for
+  it, on that model and effort, with these instructions and the inputs as its brief. If you are
+  already that worker (the kit skill or a person started you for this one design), carry on here.
+- `run: inline`: make it in this session. A skill cannot change this session's model or effort:
+  if they differ from the file, say so once and go on.
+
 ## 1. Read first
 
 1. **The subject.** From the arguments, or ask: which graph, for what, and whether this is a new
@@ -86,9 +103,9 @@ page" when it is the person's or your proposal that the person accepted.
 
 ## 4. Write the file
 
-1. **Where.** Ask the person where to write it. If the repository uses BMAD, suggest its
-   planning-artifacts folder, as `inputs/<name>-agent-design.html` under it; otherwise suggest
-   nothing and ask. Never overwrite an existing file without the person's yes.
+1. **Where.** Ask the person where to write it. If the repository has a folder for planning
+   documents, whatever framework made it, suggest `<name>-agent-design.html` there; otherwise
+   suggest nothing and ask. Never overwrite an existing file without the person's yes.
 2. **Copy** [`template.html`](template.html) there. Then change only two places: the JSON block
    and the build sections. Never edit the page's script or styles in a design file: a file that
    needs a different drawing is a change to `template.html`, made and reviewed on its own.
@@ -155,7 +172,7 @@ Tell the person where the file is, how to open it (any browser, no network neede
 and what the checks found. Anything the repository's own instructions ask after a planning step (a
 log entry, a commit, a pull request) follows those instructions, not this skill.
 
-**Publishing it as a Claude artifact** happens only when the person says yes to it. The artifact is
+**Publishing it**, wherever the person's agent can (an artifact, a hosted page), happens only when the person says yes to it. The published copy is
 a viewer: publish the repository file as it is, and after any later change publish again from the
 repository file. Never edit the published copy, and never treat it as the source.
 

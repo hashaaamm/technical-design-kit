@@ -16,6 +16,7 @@ Code, Cursor and others. Nothing in it depends on one stack or one vendor.
 | `design-sequence` | Who calls whom, in time order, with failure paths |
 | `design-flowchart` | A process: steps, decisions, ends |
 | `design-release-pipeline` | How a change travels from a commit to production |
+| `design-ui` | How the screens will look: example UIs drawn from your UX guideline in your own fonts, colours and component library, two or three directions to compare, and the build instructions generated from what is shown |
 
 Each skill is a folder with its instructions (`SKILL.md`), the data shape (`schema.md`), a page
 template with an example (`template.html`) and a checker (`check_design.py`). The checkers and
@@ -40,10 +41,23 @@ them side by side, since the hub builder and the verifier find the design skills
 
 ## Settings
 
-`technical-design-kit` makes every design in a fresh sub-agent or session. The mode, model and
-effort come from `.claude/skill-config/technical-design-kit.yaml` in the repository being
-designed; `skills/technical-design-kit/config.example.yaml` is its shape and its defaults
-(sub-agent, `opus`, `medium`).
+One file sets how every design is made: `technical-design-kit.yaml`, at the root of the
+repository being designed or in your agent's own settings folder there.
+`skills/technical-design-kit/config.example.yaml` is its shape and its defaults. Every skill
+reads it, whether you run it by itself or through the kit.
+
+```yaml
+members:
+  run: subagent      # subagent, session or inline
+  model: opus        # a model name your agent understands
+  effort: medium
+  skills:
+    design-architecture:
+      model: fable   # per skill: any of run, model, effort
+```
+
+By default each design is made by a fresh sub-agent of its own, so one design's context never
+leaks into the next.
 
 ## Icons in the examples
 

@@ -1,15 +1,44 @@
-# Settings for the technical-design-kit skill. Copy to
-# .claude/skill-config/technical-design-kit.yaml at the repository root and change what you need.
+# Settings for the technical-design-kit skill and every design skill. Copy to
+# technical-design-kit.yaml at the repository root, or in your agent's own settings folder there
+# (for example .claude/skill-config/), and change what you need.
 # A key left out, or no file at all, means the default shown here.
 version: 1
 
 members:
-  # How each design is made. Every design gets a fresh one of its own, never this session and
-  # never one that already made another design.
-  # subagent: a background sub-agent (Agent tool); its questions come back through this session.
-  # session: a separate session the person can open, watch and answer.
+  # The default for every design skill. Each design skill reads this file too when it is run by
+  # itself. A worker is fresh: started for one design and used for nothing else.
+  # run: subagent (a background sub-agent; its questions come back through this session),
+  #      session (a separate session the person can open, watch and answer) or
+  #      inline (in the session that was asked, with no worker; model and effort are then
+  #      that session's own).
+  # model: passed as `model` to the worker: a name your agent understands (with Claude Code an
+  #      alias: opus, sonnet, haiku or fable).
+  # effort: passed as the reasoning effort: low, medium, high, xhigh or max.
   run: subagent
-  # Passed as `model` to every one. An alias: opus, sonnet, haiku or fable.
   model: opus
-  # Passed as the reasoning effort to every one: low, medium, high, xhigh or max.
   effort: medium
+
+  # Per skill: any of run, model and effort, for that skill's workers only. A skill left out, or
+  # a key left out, takes the default above.
+  skills:
+    design-architecture:
+      model: opus
+      effort: medium
+    design-database:
+      model: opus
+      effort: medium
+    design-langgraph:
+      model: opus
+      effort: medium
+    design-sequence:
+      model: opus
+      effort: medium
+    design-flowchart:
+      model: opus
+      effort: medium
+    design-release-pipeline:
+      model: opus
+      effort: medium
+    design-ui:
+      model: opus
+      effort: medium

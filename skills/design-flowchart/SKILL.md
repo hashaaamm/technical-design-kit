@@ -26,6 +26,23 @@ in, read fresh each time.
 The skill ends at that file, checked. It writes no code and no other document, commits nothing
 and publishes nothing unless the person asks.
 
+## How it runs
+
+Before anything else, read the settings file every design skill shares, `technical-design-kit.yaml`:
+at the repository root, or in the agent's own settings folder there (for example
+`.claude/skill-config/`)
+([`config.example.yaml`](../technical-design-kit/config.example.yaml) is its shape). Take `run`,
+`model` and `effort` from `members.skills.design-flowchart`, and what that leaves out from `members`. No
+file, or no key, means `subagent`, `opus` and `medium`. `model` and `effort` are names the
+agent in use understands; with an agent that has no such model, use its strongest and say so. What the person says in the conversation
+wins over the file.
+
+- `run: subagent` or `session`: this design is made by a fresh sub-agent or session started for
+  it, on that model and effort, with these instructions and the inputs as its brief. If you are
+  already that worker (the kit skill or a person started you for this one design), carry on here.
+- `run: inline`: make it in this session. A skill cannot change this session's model or effort:
+  if they differ from the file, say so once and go on.
+
 ## Three ways to run it
 
 | Mode | When | What differs |
@@ -225,7 +242,7 @@ processes in numbers, what is open, and what the checks found. Anything the repo
 instructions ask after a design step (a log entry, a commit, a pull request) follows those
 instructions, not this skill.
 
-**Publishing it as a Claude artifact** happens only when the person says yes to it. The artifact
+**Publishing it**, wherever the person's agent can (an artifact, a hosted page), happens only when the person says yes to it. The published copy
 is a viewer: publish the repository file as it is, and after any later change publish again from
 the repository file. Never edit the published copy, and never treat it as the source.
 

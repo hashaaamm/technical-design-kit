@@ -41,6 +41,7 @@ KIND_LABELS = {
     "langgraph": "Agent graph",
     "sequence": "Sequences",
     "flowchart": "Flowcharts",
+    "ui": "Screens",
     "release-pipeline": "Release pipeline",
     "other": "Design",
 }
@@ -332,6 +333,29 @@ def ex_release_pipeline(d: dict):
     return owned, items, numbers
 
 
+def ex_ui(d: dict):
+    owned, items = [], []
+    for key, s in dicts(d, "screens"):
+        name = named(s, "name", "id") or key
+        select = f"screen:{s.get('id') or key}"
+        owned.append(("screen", name, select))
+        items.append((select, named(s, "title", "name") or name, {k: v for k, v in s.items() if k != "states"}))
+    for key, p in dicts(d, "principles"):
+        items.append((f"principle:{p.get('id') or key}", f"{p.get('id') or key} · {named(p, 'title', 'statement') or ''}", p))
+    for key, x in dicts(d, "directions"):
+        items.append((f"direction:{x.get('id') or key}", named(x, "name") or key, {k: v for k, v in x.items() if k not in ("light", "dark")}))
+    for key, c in dicts(d, "components"):
+        items.append((f"component:{c.get('id') or key}", named(c, "name") or key, c))
+    screens = dicts(d, "screens")
+    numbers = [
+        count(len(screens), "screen", "screens"),
+        count(sum(len(s.get("states") or []) for _, s in screens), "state", "states"),
+        count(len(dicts(d, "directions")), "direction", "directions"),
+        count(len(dicts(d, "principles")), "principle", "principles"),
+    ]
+    return owned, items, numbers
+
+
 EXTRACTORS = {
     "architecture": ex_architecture,
     "database": ex_database,
@@ -339,6 +363,7 @@ EXTRACTORS = {
     "sequence": ex_sequence,
     "flowchart": ex_flowchart,
     "release-pipeline": ex_release_pipeline,
+    "ui": ex_ui,
 }
 
 

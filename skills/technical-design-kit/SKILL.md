@@ -20,9 +20,9 @@ runs the skill for each), and it **composes** (builds the hub with
 [`build_kit.py`](build_kit.py) from [`hub.html`](hub.html)). [`contract.md`](contract.md) is what
 a design page must do to take part; [`verify_kit.py`](verify_kit.py) checks a kit before it is handed over.
 
-Each design is made by a fresh sub-agent or session of its own, on the model and effort set in
-`.claude/skill-config/technical-design-kit.yaml` ([`config.example.yaml`](config.example.yaml)
-is its shape and its defaults).
+Each design is made by a fresh sub-agent or session of its own, or inline in this session, as set with the model and effort in
+the settings file `technical-design-kit.yaml` ([`config.example.yaml`](config.example.yaml) is
+its shape and its defaults).
 
 It assumes nothing about the project, and carries no conventions: each design skill reads the
 repository's own rules. It ends at the hub, built and looked at. It writes no application code,
@@ -41,6 +41,7 @@ design kit". The kinds this skill knows, and the order it proposes them in:
 | 2 | `langgraph` | An agent graph: nodes, state, routing, tools | The architecture's services |
 | 3 | `sequence` | Who calls whom, in time order, for one request | Services, tables, agent nodes |
 | 3 | `flowchart` | A process: its steps, decisions and ends | Services, tables |
+| 3 | `ui` | How the screens will look | The UX guideline, the architecture's services |
 | 4 | `release-pipeline` | How a change travels from a commit to production | Services, environments |
 
 Later designs name things earlier ones own, which is why the order matters. A kind with no skill
@@ -75,25 +76,31 @@ the list. Nothing is run before their yes.
 
 ## 3. Run the members, in order
 
-**Every design is made by a fresh worker of its own**: one sub-agent or one session per design
-file, started for that design and used for nothing else. Never make a design in this session, and
-never make two with one worker, even two of the same kind: a worker that starts clean reads the
-inputs it is handed, not what an earlier design left in its context. This holds in every mode,
-and for a design that is revised later.
+**By default every design is made by a fresh worker of its own**: one sub-agent or one session
+per design file, started for that design and used for nothing else, and never one worker for two
+designs, even two of the same kind. A worker that starts clean reads the inputs it is handed, not
+what an earlier design left in its context. A design is made in this session only where the
+settings say `inline` for its skill, or the person says so. This holds in every mode, and for a
+design that is revised later.
 
-How the worker runs comes from `.claude/skill-config/technical-design-kit.yaml` at the
-repository root (shape and defaults: [`config.example.yaml`](config.example.yaml)). No file, or a
+How the worker runs comes from the settings file `technical-design-kit.yaml`: at the repository
+root, or in the agent's own settings folder there (for example `.claude/skill-config/`). Its
+shape and defaults are [`config.example.yaml`](config.example.yaml). No file, or a
 key left out, means the default. A setting the person gives in the arguments or in the
 conversation wins over the file.
 
 | Key | Default | What it sets |
 | --- | --- | --- |
-| `members.run` | `subagent` | `subagent`: a background sub-agent. `session`: a separate session the person can open and answer |
-| `members.model` | `opus` | The `model` every worker is started with. Never let a worker inherit this session's model |
-| `members.effort` | `medium` | The reasoning effort every worker is started with |
+| `members.run` | `subagent` | `subagent`: a background sub-agent. `session`: a separate session the person can open and answer. `inline`: in this session, with no worker; `model` and `effort` then cannot be set, so say once if this session's differ |
+| `members.model` | `opus` | The `model` a worker is started with, a name the agent in use understands; with an agent that has no such model, its strongest, said once. Never let a worker inherit this session's model |
+| `members.effort` | `medium` | The reasoning effort a worker is started with |
+| `members.skills.<skill>` | none | Any of `run`, `model` and `effort` for that design skill's workers only, by the skill's name (`design-database`). What it leaves out comes from the three keys above |
 
-Say the three values to the person once, before the first worker starts. If the client cannot
+For each worker, take the value under its skill's name first, then the default. Say the values to the person once, per skill where they differ, before the first worker starts. If the client cannot
 set one of them (no effort setting, no session tool), say which and go on with what it can.
+
+The member skills read the same file when a person runs one directly, so a design is made the
+same way with or without this skill.
 
 Each worker's brief stands on its own, since it starts with nothing: the member skill to run and
 its mode (design, revise or reflect), the shared inputs by path, the design files already made,
@@ -163,7 +170,7 @@ A finding is never settled by editing the hub, and never by guessing which desig
    open question still open. Anything the repository's own instructions ask after a design step
    follows those instructions, not this skill.
 
-**Publishing it as a Claude artifact** happens only when the person says yes: publish the hub and
+**Publishing it**, wherever the person's agent can (an artifact, a hosted page), happens only when the person says yes: publish the hub and
 the design files together, as they are, and publish again from the repository after any change.
 
 ## Adding a member
@@ -178,6 +185,6 @@ cross-reference, and says so.
 - Edit the hub by hand, or keep anything in it that is not in a design: it is rebuilt from them.
 - Settle a contradiction between designs by guessing: it goes to the person.
 - Run a member the person did not approve, or answer a member's questions for the person.
-- Make a design in this session, or two designs with one worker.
+- Make a design in this session unless its `run` is `inline`, or two designs with one worker.
 - Change a design file except through its own skill.
 - Publish, commit or push without the person's yes.
