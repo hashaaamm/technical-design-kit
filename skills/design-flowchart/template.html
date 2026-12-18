@@ -1,0 +1,2003 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Flowchart Design</title>
+<!--
+  A flowchart design, made with the design-flowchart skill. Open this file in a browser for the
+  clickable chart. This file is the design's single source of truth.
+
+  For Claude Code and other readers of the source:
+  - The JSON block <script type="application/json" id="design-data"> near the end holds the design:
+    meta (the page header, and kind "flowchart"), docs (the sources cited), actors (who or what does the steps),
+    processes (each with its nodes: one start, steps, decisions, waits, sub-processes and ends;
+    and its edges: every way from one node to the next, labelled where it leaves a decision) and
+    flows (named paths worth telling). Its schema is <this skill's folder>/schema.md.
+  - The <section class="build"> parts hold the lists and decisions in plain HTML: the rules
+    applied, errors and where they go, waits and time limits, decided, open questions, document
+    updates needed, requirements and where they live, and differences found.
+  - To change the design, edit those two places in this file; the script below draws the page from
+    them and needs no change. Check the JSON with
+    python3 <this skill's folder>/check_design.py <this file>.
+  - Self-contained: no external script, stylesheet, font or network call.
+-->
+<style>
+/* Layout: a view switcher, then a canvas (left) and a detail panel (right) that stack on phones */
+:root {
+  --bg: #f5f5f7; --surface: #ffffff; --raised: #fbfbfd; --fg: #1d1d1f; --muted: #6e6e73; --faint: #86868b;
+  --line: #e3e3e8; --grid: #e2e2e7; --seg: #e8e8ed; --seg-on: #ffffff;
+  --accent: #0071e3; --accent-bg: #e8f2fd;
+  --agent: #5e5ce6; --agent-bg: #efeffd;
+  --py: #248a3d; --py-bg: #e7f6ea;
+  --exit: #d70015; --exit-bg: #fdecec;
+  --svc: #0071e3; --svc-bg: #e8f2fd;
+  --io: #b25000; --io-bg: #fdf1e3;
+  --human: #c9245d; --human-bg: #fdeaf1;
+  --edge: #a1a1a6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .06);
+  --shadow-s: 0 1px 2px rgba(0, 0, 0, .10);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark }
+
+/* One colour per doer, in the order the actors are listed; gx is a node no one is named for */
+.g0 { --c: var(--agent); --cb: var(--agent-bg); }
+.g1 { --c: var(--py); --cb: var(--py-bg); }
+.g2 { --c: var(--svc); --cb: var(--svc-bg); }
+.g3 { --c: var(--io); --cb: var(--io-bg); }
+.g4 { --c: var(--human); --cb: var(--human-bg); }
+.g5 { --c: var(--exit); --cb: var(--exit-bg); }
+.gx { --c: var(--faint); --cb: var(--bg); }
+
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.47; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; }
+.wrap { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(28px, 3.8vw, 40px); font-weight: 700; letter-spacing: -.028em; }
+p { margin: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.lede { color: var(--muted); max-width: 70ch; margin-top: 8px; font-size: 16px; line-height: 1.45; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.topright { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.draft { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; max-width: 46ch; }
+.dataerr { background: var(--exit-bg); color: var(--exit); border: 0; border-radius: 14px; padding: 10px 14px; font-size: 13.5px; }
+.dataerr[hidden] { display: none; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.stat { background: var(--surface); box-shadow: var(--shadow); border-radius: 999px; padding: 6px 14px; display: inline-flex; align-items: baseline; gap: 6px; }
+.stat b { font-family: var(--font-display); font-size: 17px; line-height: 1.2; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.layers { display: inline-flex; background: var(--seg); border-radius: 10px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+.layers button { font: inherit; font-size: 13px; font-weight: 500; color: var(--fg); background: none; border: 0; border-radius: 8px; padding: 5px 12px; transition: background .15s; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.layers button .n { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.layers button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; }
+.layers button[aria-pressed="true"] { background: var(--seg-on); box-shadow: var(--shadow-s); font-weight: 600; }
+.layers button[aria-pressed="true"] .n { color: var(--muted); }
+.barlabel { font-size: 12px; color: var(--faint); }
+button:focus-visible, .node:focus-visible, .edge:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.canvas { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; overflow: hidden; min-width: 0; }
+.canvas-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.canvas-head h2 { font-size: 17px; }
+.canvas-head p { font-size: 13px; color: var(--muted); max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); align-items: center; flex-basis: 100%; padding-top: 8px; border-top: 1px dashed var(--line); }
+.legend[hidden] { display: none; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.tool { font: inherit; font-size: 13px; font-weight: 500; height: 30px; padding: 0 13px; color: var(--fg); background: var(--seg); border: 0; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
+.tool:hover { background: var(--accent-bg); color: var(--accent); }
+.tool[aria-pressed="true"], .tool[aria-expanded="true"] { background: var(--accent); color: #ffffff; }
+.find { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.find input { font: inherit; font-size: 13.5px; width: 240px; max-width: 100%; height: 34px; padding: 0 14px; color: var(--fg); background: var(--seg); border: 0; border-radius: 999px; }
+.find input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.find span { font-size: 12px; color: var(--faint); min-width: 64px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 2px solid var(--c); background: var(--cb); margin-right: 5px; vertical-align: -1px; }
+.legend b { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg); margin-right: 4px; }
+.scroll { overflow: auto; height: clamp(560px, 84vh, 1300px); cursor: grab; touch-action: pan-x pan-y; }
+.scroll.dragging { cursor: grabbing; user-select: none; }
+.zoom { display: inline-flex; align-items: center; gap: 2px; }
+.zoom { background: var(--seg); border-radius: 999px; padding: 0 3px; }
+.zoom button { font: inherit; font-size: 13px; font-weight: 500; min-width: 30px; height: 30px; padding: 0 9px; color: var(--fg); background: none; border: 0; border-radius: 999px; cursor: pointer; }
+.zoom button:hover { color: var(--accent); }
+.zoom .zl { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 44px; text-align: center; }
+.hint { font-size: 11.5px; color: var(--faint); }
+/* Room for the diagram: the details can be hidden, and the canvas can take the whole window */
+.stage.nopanel { grid-template-columns: minmax(0, 1fr); }
+.stage.nopanel .panel { display: none; }
+body.focus { padding-block: 8px; }
+body.focus .wrap { max-width: none; gap: 8px; }
+body.focus .top, body.focus .stats, body.focus .build, body.focus .foot { display: none; }
+body.focus .scroll { height: calc(100vh - 142px); }
+body.focus .panel { max-height: calc(100vh - 62px); }
+.build { display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+.build-head h2 { font-size: clamp(22px, 2.8vw, 30px); font-weight: 700; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.bcard { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bcard.wide { grid-column: 1 / -1; }
+.tablewrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.bcard h3 { font-size: 17px; }
+ol.plain { margin: 0; padding-left: 20px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+pre.code { margin: 0; overflow-x: auto; background: var(--bg); border: 0; border-radius: 12px; padding: 14px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--fg); }
+pre.code code { background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: normal; }
+table.rules { min-width: 0; font-size: 13px; width: 100%; border-collapse: collapse; }
+table.rules th, table.rules td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+table.rules th { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+table.rules tr:last-child td { border-bottom: 0; }
+.bcard table.rules { min-width: 640px; }
+.bcard table.rules.two { min-width: 0; table-layout: fixed; }
+.bcard table.rules.two th:first-child { width: 34%; }
+table.rules.two code { white-space: normal; overflow-wrap: anywhere; }
+table.rules td.num { font-family: var(--font-mono); font-size: 12px; text-align: right; }
+table.rules th.num { text-align: right; }
+table.rules button.link { font: inherit; font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.panel table.rules { font-size: 12.5px; }
+.panel table.rules td, .panel table.rules th { padding: 5px 6px; }
+.panel table.rules td:first-child { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.panel table.rules td.ty { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.fnote { display: block; font-family: var(--font-body); font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+svg.diagram { display: block; width: 100%; height: auto; margin: 0 auto; }
+svg.diagram text { font-family: var(--font-body); }
+
+.lane rect.band { fill: var(--cb); fill-opacity: .5; }
+.lane text.lname { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; fill: var(--c); pointer-events: none; }
+.lane text.lfold { font-size: 11px; fill: var(--c); pointer-events: none; }
+.lane rect.lhit { fill: transparent; cursor: pointer; }
+.lane rect.lhit:hover { fill: var(--c); fill-opacity: .08; }
+.node { cursor: pointer; outline: none; }
+.node { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .05)) drop-shadow(0 5px 12px rgba(0, 0, 0, .07)); }
+.node .box { fill: var(--surface); stroke: var(--c); stroke-opacity: .6; stroke-width: 1.3; transition: stroke-width .15s, stroke-opacity .15s; }
+.node.decision .box { fill: var(--cb); stroke-opacity: .85; }
+.node.wait .box { stroke-dasharray: 2 4; stroke-linecap: round; stroke-opacity: .95; }
+.node.start { --c: var(--fg); }
+.node.end.out-ok { --c: var(--py); --cb: var(--py-bg); }
+.node.end.out-fail { --c: var(--exit); --cb: var(--exit-bg); }
+.node.end.out-other { --c: var(--faint); --cb: var(--bg); }
+.node.end .box { fill: var(--cb); stroke-width: 1.6; stroke-opacity: .9; }
+.node .mark { fill: var(--c); }
+.node .mark.ring { fill: none; stroke: var(--c); stroke-width: 1.6; }
+.node .kind { font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; fill: var(--c); }
+.node .title { font-family: var(--font-body); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; fill: var(--fg); }
+.node.decision .title { font-size: 13px; }
+.node .sub { font-size: 11px; fill: var(--muted); }
+.node .bars { stroke: var(--c); stroke-opacity: .6; stroke-width: 1.3; }
+.node .ico { fill: none; stroke: var(--c); stroke-width: 1.4; stroke-linecap: round; }
+.node .drill { font-size: 10.5px; font-weight: 600; fill: var(--accent); }
+.node .stpill rect { fill: var(--surface); stroke: var(--c); stroke-opacity: .45; }
+.node .stpill text { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
+.node.dot .box { fill: var(--c); fill-opacity: .75; stroke: none; }
+.node:hover .box, .node:focus-visible .box { stroke-width: 2.1; stroke-opacity: 1; }
+.node.sel .box { stroke-width: 2.8; stroke-opacity: 1; }
+.node.opt .box { stroke: var(--accent); stroke-opacity: 1; stroke-width: 2; stroke-dasharray: 5 3; }
+.node.cur .box { stroke: var(--accent); stroke-opacity: 1; stroke-width: 3.2; stroke-dasharray: none; }
+.dim .node:not(.hot) { opacity: .26; }
+.dim .node.opt:not(.hot) { opacity: .85; }
+.dim .edge:not(.hot), .dim .elabel:not(.hot) { opacity: .16; }
+.node, .edge, .elabel { transition: opacity .18s; }
+.edge { cursor: pointer; outline: none; }
+.edge path.line { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+.edge path.hit { fill: none; stroke: transparent; stroke-width: 14; }
+.edge.error path.line { stroke: var(--exit); stroke-dasharray: 6 4; }
+.edge.timeout path.line { stroke: var(--io); stroke-dasharray: 2 4; stroke-linecap: round; }
+.edge.hot path.line, .edge:hover path.line, .edge:focus-visible path.line { stroke: var(--accent); stroke-width: 2.2; }
+.edge.error.hot path.line { stroke: var(--exit); }
+.edge.timeout.hot path.line { stroke: var(--io); }
+@media (prefers-reduced-motion: no-preference) {
+  .edge.lit path.line { stroke-dasharray: 7 5; animation: flow 1s linear infinite; }
+}
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.elabel { pointer-events: none; }
+.elabel rect { fill: var(--surface); stroke: var(--line); }
+.elabel text { font-size: 10.5px; fill: var(--muted); font-weight: 600; }
+.elabel.error text { fill: var(--exit); }
+.elabel.timeout text { fill: var(--io); }
+.elabel.hot rect { stroke: var(--accent); }
+.elabel.hot text { fill: var(--accent); }
+.elabel.error.hot rect { stroke: var(--exit); }
+.elabel.error.hot text { fill: var(--exit); }
+
+.panel { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: max(12px, env(safe-area-inset-top, 0px)); max-height: calc(100vh - 24px); overflow: auto; min-width: 0; }
+@media (max-width: 980px) { .panel { position: static; max-height: none; } }
+.kindrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; color: var(--muted); background: var(--bg); }
+.chip.grp { color: var(--c); background: var(--cb); }
+.chip.io, .chip.update, .chip.changed { color: var(--io); background: var(--io-bg); }
+.chip.read { color: var(--svc); background: var(--svc-bg); }
+.chip.insert, .chip.new { color: var(--py); background: var(--py-bg); }
+.chip.delete, .chip.removed { color: var(--exit); background: var(--exit-bg); }
+.chip.pii { color: var(--human); background: var(--human-bg); }
+.chip.ref { font-family: var(--font-mono); font-weight: 500; }
+.chip.k { font-family: var(--font-mono); font-size: 10px; padding: 0 6px; margin-left: 4px; }
+.panel h3 { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.panel h3.mono { font-family: var(--font-mono); font-size: 18px; }
+.desc { color: var(--muted); font-size: 14px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; margin: 0; }
+.facts dt { color: var(--faint); }
+.facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.sec { display: flex; flex-direction: column; gap: 8px; }
+details.sec { display: block; }
+details.sec > * + * { margin-top: 8px; }
+details.sec > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::before { content: "▸"; font-size: 11px; color: var(--faint); width: 10px; }
+details.sec[open] > summary::before { content: "▾"; }
+details.sec > summary:hover h4 { color: var(--fg); }
+.bcard > h3[role="button"] { cursor: pointer; }
+.bcard > h3[role="button"]::before { content: "▾"; font-size: 13px; color: var(--faint); margin-right: 8px; }
+.bcard.closed > h3[role="button"]::before { content: "▸"; }
+.bcard.closed > :not(h3) { display: none; }
+.build-head .tool { margin-top: 10px; }
+.sec h4 { margin: 0; font-size: 13px; letter-spacing: -.005em; color: var(--muted); font-weight: 600; }
+.toollist { display: flex; flex-direction: column; gap: 6px; }
+.toollist button { text-align: left; font: inherit; color: inherit; background: var(--bg); border: 0; border-radius: 12px; padding: 10px 13px; transition: background .15s; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.toollist button:hover { background: var(--accent-bg); }
+.toollist .tn { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); font-weight: 500; overflow-wrap: anywhere; }
+.toollist .tn.plainname { font-family: var(--font-body); font-weight: 600; font-size: 14px; }
+.toollist .td { font-size: 13px; color: var(--muted); }
+.toollist .tb { font-size: 12px; color: var(--svc); }
+.note { font-size: 12px; color: var(--faint); }
+.cta { font: inherit; font-size: 13.5px; font-weight: 500; color: var(--accent); background: none; border: 0; border-radius: 999px; padding: 4px 0; cursor: pointer; align-self: flex-start; }
+.cta::before { content: "‹ "; }
+.cta:hover { text-decoration: underline; }
+ul.plain { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--bg); border: 0; border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+.foot { font-size: 12.5px; color: var(--faint); max-width: 100ch; }
+.example { background: var(--bg); border: 0; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.example b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.srcs { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.srcs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 9px 12px; border-left: 3px solid var(--line); background: var(--bg); border-radius: 4px 12px 12px 4px; font-size: 13px; }
+.srcs li.t0 { border-left-color: var(--io); }
+.srcs li.t1 { border-left-color: var(--agent); }
+.srcs li.t2 { border-left-color: var(--py); }
+.srcs li.t3 { border-left-color: var(--svc); }
+.srcs li.t4 { border-left-color: var(--human); }
+.srcs li.t5 { border-left-color: var(--faint); }
+.srcs .sd { font-weight: 600; }
+.srcs .sw { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.srcs .ss { color: var(--muted); }
+.steps { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.steps button { width: 100%; text-align: left; font: inherit; color: inherit; background: var(--bg); border: 1px solid transparent; border-radius: 12px; padding: 9px 13px; cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+.steps button:hover { background: var(--accent-bg); }
+.steps .sn { grid-row: span 2; font-family: var(--font-mono); font-size: 12px; color: var(--accent); padding-top: 2px; }
+.steps .st { font-weight: 600; font-size: 13.5px; }
+.steps .ss { font-size: 13px; color: var(--muted); }
+.chip.start { color: var(--fg); background: var(--seg); }
+.chip.step, .chip.sub { color: var(--svc); background: var(--svc-bg); }
+.chip.decision { color: var(--agent); background: var(--agent-bg); }
+.chip.wait, .chip.timeout { color: var(--io); background: var(--io-bg); }
+.chip.ok { color: var(--py); background: var(--py-bg); }
+.chip.fail, .chip.error { color: var(--exit); background: var(--exit-bg); }
+.chip.status { font-family: var(--font-mono); font-weight: 500; }
+.question { font-family: var(--font-display); font-size: 16px; font-weight: 600; line-height: 1.3; }
+.toollist button[disabled] { opacity: .5; cursor: default; }
+.toollist .tk { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.rowbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.rowbtns .tool[disabled] { opacity: .45; cursor: default; }
+.cta.go { color: #ffffff; background: var(--accent); padding: 8px 17px; }
+.cta.go::before { content: ""; }
+.cta.go:hover { text-decoration: none; filter: brightness(1.08); }
+.legend svg { width: 22px; height: 14px; vertical-align: -3px; margin-right: 5px; overflow: visible; }
+.legend svg * { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.tool[hidden] { display: none; }
+/* inside a design kit the hub owns the theme */
+body.in-kit #theme { display: none; }
+.xlinks { display: flex; flex-wrap: wrap; gap: 6px; }
+.xlinks button { font: inherit; font-size: 12.5px; font-weight: 500; color: var(--accent); background: var(--accent-bg); border: 0; border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.xlinks button:hover { filter: brightness(.97); text-decoration: underline; }
+.xlinks .chip { font-weight: 500; }
+.xlinks b { font-weight: 600; margin-right: 5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="meta-eyebrow"></div>
+      <h1 id="meta-title"></h1>
+      <p class="lede" id="meta-lede"></p>
+    </div>
+    <div class="topright">
+      <div class="layers" id="theme" role="group" aria-label="Colour theme"></div>
+      <p class="draft" id="meta-status"></p>
+    </div>
+  </div>
+  <p class="dataerr" id="dataerr" role="alert" hidden></p>
+
+  <div class="stats" id="stats" aria-label="The design in numbers"></div>
+
+  <div class="bar">
+    <div class="layers" id="layers" role="group" aria-label="Which process to draw"></div>
+    <span class="barlabel">Lanes</span>
+    <div class="layers" id="lanes" role="group" aria-label="Swimlanes by who does the step"></div>
+    <label class="find"><input type="search" id="find" placeholder="Find a step, a status or who does it" aria-label="Find a step, a status or who does it"><span id="findn"></span></label>
+  </div>
+
+  <div class="stage">
+    <section class="canvas">
+      <div class="canvas-head">
+        <div><h2 id="vtitle"></h2><p id="vsub"></p></div>
+        <div class="tools">
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" id="zout" aria-label="Zoom out">−</button>
+            <span class="zl" id="zlabel">Fit</span>
+            <button type="button" id="zin" aria-label="Zoom in">+</button>
+            <button type="button" id="zfit">Fit</button>
+            <button type="button" id="zfull">100%</button>
+          </div>
+          <button type="button" class="tool" id="walk" aria-pressed="false">Walk it</button>
+          <button type="button" class="tool" id="foldall">Collapse lanes</button>
+          <button type="button" class="tool" id="lgtoggle" aria-expanded="false">Legend</button>
+          <button type="button" class="tool" id="ptoggle" aria-pressed="false">Hide details</button>
+          <button type="button" class="tool" id="fstoggle" aria-pressed="false">Full screen</button>
+        </div>
+        <div class="legend" id="legend" hidden></div>
+      </div>
+      <div class="scroll" id="scroller"><svg class="diagram" id="svg" role="img"></svg></div>
+    </section>
+    <aside class="panel" id="panel" aria-label="Details" aria-live="polite"></aside>
+  </div>
+
+  <section class="build" aria-labelledby="glanceh">
+    <div class="build-head">
+      <div class="eyebrow">Every step</div>
+      <h2 id="glanceh">The steps at a glance</h2>
+      <p class="lede">Drawn from the design data. Select a name to see it in the chart.</p>
+    </div>
+    <div class="bgrid"><article class="bcard wide"><div class="tablewrap" id="glance"></div></article></div>
+  </section>
+
+  <section class="build" aria-labelledby="buildh">
+    <div class="build-head">
+      <div class="eyebrow">How to make it work</div>
+      <h2 id="buildh">What the chart does not draw</h2>
+      <p class="lede">The rules the process follows, where its errors go, what it waits for, and what is decided and what is not. Placeholder content: replace every card, and delete a card that has nothing to say.</p>
+    </div>
+
+    <div class="bgrid">
+      <article class="bcard wide">
+        <h3>1 · Rules applied</h3>
+        <p class="desc">The repository's own rules that bear on these processes, and how the design meets each one. The rules live in the files named; this page repeats none of them as its own.</p>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Rule</th><th>From</th><th>How the design meets it</th></tr></thead>
+          <tbody>
+            <tr><td>Placeholder rule: a request that may be sent twice must be safe to send twice</td><td><code>CONTRIBUTING.md</code> · Requests</td><td><code>Seen this key before?</code> and <code>Seen this message before?</code> answer a repeat with what was saved</td></tr>
+            <tr><td>Placeholder rule: a call to an outside system has a time limit and a bounded number of tries</td><td><code>docs/rules/outside-calls.md</code></td><td><code>Ask the carrier for a label</code>: 10 seconds, three tries. <code>Draft the answer</code>: 20 seconds, one try</td></tr>
+            <tr><td>Placeholder rule: nothing changes for a customer without their yes</td><td><code>docs/rules/assistant.md</code></td><td><code>Wait for the customer's yes</code> stands before <code>Move the delivery date</code></td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">When the repository has no rules that bear on the process, say so here in one line and delete the table: the design then follows only the checks of <code>check_design.py</code>.</p>
+      </article>
+
+      <article class="bcard wide">
+        <h3>2 · Errors and where they go</h3>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Error</th><th>Raised at</th><th>Goes to</th><th>What the one who asked sees</th></tr></thead>
+          <tbody>
+            <tr><td>Two copies of the form arrive together</td><td><code>Save the order and its parcel</code></td><td>The end <code>The same order, again</code></td><td>The order, once</td></tr>
+            <tr><td>The carrier refuses, or does not answer</td><td><code>Ask the carrier for a label</code>, <code>Did the carrier accept?</code></td><td><code>Count the failed try</code></td><td>Nothing: the order is already confirmed</td></tr>
+            <tr><td>The label file cannot be stored</td><td><code>Store the label file</code></td><td><code>Count the failed try</code></td><td>Nothing</td></tr>
+            <tr><td>The model is too slow</td><td><code>Draft the answer</code></td><td>The end <code>No reply: try again</code></td><td>"Try again"; the question is kept</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard">
+        <h3>3 · Waits and time limits</h3>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Wait</th><th>How long, and what happens when nothing comes</th></tr></thead>
+          <tbody>
+            <tr><td><code>Ask the carrier for a label</code></td><td>10 seconds; the try counts as failed</td></tr>
+            <tr><td><code>Wait for the customer's yes</code></td><td>30 minutes; the proposal lapses and the date stays</td></tr>
+            <tr><td><code>Draft the answer</code></td><td>20 seconds; the customer is shown "try again"</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard">
+        <h3>4 · Decided</h3>
+        <ul class="plain">
+          <li><b>Example decision:</b> the customer is told the order is in before the label is made; the label is a job of its own. Decided by the product owner.</li>
+          <li><b>Example decision:</b> three tries for a label, then a person. Decided with the operator.</li>
+        </ul>
+      </article>
+
+      <article class="bcard wide">
+        <h3>5 · Open questions</h3>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>#</th><th>Question</th><th>Who answers</th><th>What it blocks</th><th>Drawn here as</th></tr></thead>
+          <tbody>
+            <tr><td><b>OQ-1</b></td><td>How long between two tries for a label?</td><td>The operator</td><td>The loop back to <code>Ask the carrier for a label</code></td><td>At once, with no pause</td></tr>
+            <tr><td><b>OQ-2</b></td><td>May the assistant move a date more than once for the same parcel?</td><td>Product owner</td><td><code>Can the date still move?</code></td><td>Yes, as often as asked</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">An open question is never guessed in the design: the chart draws the assumption in the last column until it is answered.</p>
+      </article>
+
+      <article class="bcard wide">
+        <h3>6 · Document updates needed</h3>
+        <p class="desc">Changes this design makes to what other documents say, to apply when they are next updated.</p>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Document · topic</th><th>What it should say</th></tr></thead>
+          <tbody>
+            <tr><td>Requirements · R-3</td><td>A failed label leaves the order placed; it is not cancelled.</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard wide">
+        <h3>7 · Requirements and where they live</h3>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Requirement</th><th>Where in the design</th></tr></thead>
+          <tbody>
+            <tr><td>R-2 · Sending the form twice never makes two orders</td><td><code>Seen this key before?</code>, and the error exit of <code>Save the order and its parcel</code></td></tr>
+            <tr><td>R-3 · Three tries for a label, then a person</td><td><code>Third failed try?</code>, <code>Move the job to the dead letters</code>, <code>Tell the operator</code></td></tr>
+            <tr><td>R-5 · A date moves only after the customer confirms</td><td><code>Wait for the customer's yes</code>, <code>Did the customer say yes?</code></td></tr>
+            <tr><td>R-6 · Anything else goes to a person</td><td><code>About a parcel?</code>, <code>Hand over to a person</code></td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard wide">
+        <h3>8 · Differences found</h3>
+        <p class="desc">Only for a design read back from existing code: where the code, its comments and the documents disagree. Delete this card for a new design.</p>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Where</th><th>The code says</th><th>The document says</th><th>Who decides</th></tr></thead>
+          <tbody>
+            <tr><td><code>Third failed try?</code></td><td>Five tries</td><td>Three tries (R-3)</td><td>The operator</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+    </div>
+  </section>
+
+  <p class="foot" id="meta-foot"></p>
+</div>
+
+<script type="application/json" id="design-data">
+{
+ "meta": {
+  "kind": "flowchart",
+  "eyebrow": "example · flowchart design",
+  "title": "Parcel desk: how it works, step by step",
+  "lede": "Placeholder design: three processes of Parcel desk, a made-up parcel service, to show what the page draws. Replace the whole JSON block with the design.",
+  "status": {"label": "Placeholder", "text": "Not a design: the template's example."},
+  "foot": "Placeholder. Built from: nothing. Parcel desk is invented for the examples of the design skills."
+ },
+ "docs": {"req": "Requirements (placeholder)", "choice": "A design choice on this page"},
+ "diagram": {"direction": "TB", "lanes": false},
+ "actors": [
+  {"id": "customer", "label": "Customer", "kind": "person", "desc": "Places the order, asks the question, says yes to a new date."},
+  {
+   "id": "orders",
+   "label": "Order service",
+   "name": "OrderService",
+   "kind": "service",
+   "desc": "Takes an order and keeps its status.",
+   "links": [
+    {"kind": "architecture", "name": "orders-api", "note": "The process it runs in."}
+   ]
+  },
+  {
+   "id": "worker",
+   "label": "Label worker",
+   "name": "LabelWorker",
+   "kind": "job",
+   "desc": "Takes one label job at a time and sees it through.",
+   "links": [
+    {"kind": "architecture", "name": "label-worker"}
+   ]
+  },
+  {
+   "id": "carrier",
+   "label": "Carrier",
+   "name": "carrier-api",
+   "kind": "external",
+   "desc": "Makes the label and moves the parcel.",
+   "links": [
+    {"kind": "architecture", "name": "carrier-api"}
+   ]
+  },
+  {
+   "id": "assistant",
+   "label": "Assistant service",
+   "name": "AssistantService",
+   "kind": "service",
+   "desc": "Runs the assistant on a customer's message and saves what it answers.",
+   "links": [
+    {"kind": "architecture", "name": "assistant"},
+    {"kind": "architecture", "name": "orders-api", "note": "The process it runs in."}
+   ]
+  },
+  {"id": "operator", "label": "Operator", "kind": "person", "desc": "Is told when a label cannot be made, and takes it from there."}
+ ],
+ "processes": [
+  {
+   "id": "place-order",
+   "label": "Place an order",
+   "name": "OrderService.place_order",
+   "title": "An order is placed",
+   "sub": "From the order form to a parcel with a label.",
+   "trigger": "The customer sends the order form; the web app posts it with an `idempotency_key`.",
+   "subject": "The order, and its `orders.status`.",
+   "desc": "A repeated request with the same `idempotency_key` gives the same order, never a second one.",
+   "links": [
+    {"kind": "sequence", "name": "A customer places an order", "note": "The same story, as messages between the parts."}
+   ],
+   "refs": ["R-1", "R-2"],
+   "sources": [
+    {"doc": "req", "where": "R-1", "says": "A signed-in customer can place an order."},
+    {"doc": "req", "where": "R-2", "says": "Sending the form twice never makes two orders."}
+   ],
+   "nodes": [
+    {"id": "form-sent", "title": "The order form is sent", "kind": "start", "actor": "customer", "links": [{"kind": "architecture", "name": "web-app", "note": "Where the form is."}]},
+    {"id": "signed-in", "title": "Signed in?", "kind": "decision", "question": "Does the request carry a session that has neither expired nor been revoked?", "actor": "orders", "decidedBy": "rule", "reads": ["`sessions`: `expires_at`, `revoked_at`"], "links": [{"kind": "database", "name": "sessions"}]},
+    {"id": "not-signed-in", "title": "Refused: sign in first", "kind": "end", "outcome": "fail", "means": "No order. The web app sends the customer to the sign-in page."},
+    {"id": "seen-key", "title": "Seen this key before?", "kind": "decision", "question": "Does this customer already have an order with this `idempotency_key`?", "actor": "orders", "decidedBy": "rule", "reads": ["`orders`, by `customer_id` and `idempotency_key`"], "links": [{"kind": "database", "name": "orders"}], "sources": [{"doc": "req", "where": "R-2", "says": "Sending the form twice never makes two orders."}]},
+    {"id": "same-order", "title": "The same order, again", "kind": "end", "outcome": "ok", "means": "The order made the first time is returned. Nothing new is stored and no second label is asked for.", "status": "placed"},
+    {"id": "served", "title": "Does the carrier deliver there?", "kind": "decision", "question": "Is the delivery postcode one the carrier serves?", "actor": "orders", "decidedBy": "rule", "rule": "The list of postcodes the carrier serves, a setting.", "reads": ["The delivery address on the form"]},
+    {"id": "not-served", "title": "Refused: address not served", "kind": "end", "outcome": "fail", "means": "No order. The customer is asked for another address."},
+    {"id": "save-order", "title": "Save the order and its parcel", "actor": "orders", "oneLine": "One transaction: the order, and one parcel for it.", "changes": ["`orders`: a new row, with the `idempotency_key`", "`parcels`: a new row, `status` `pending`"], "status": "placed", "links": [{"kind": "database", "name": "orders"}, {"kind": "database", "name": "parcels"}]},
+    {"id": "queue-label", "title": "Ask for a label", "actor": "orders", "oneLine": "Puts one job on the label queue and tells the customer the order is in.", "changes": ["`parcels.status`: `pending` to `label_requested`", "`labels`: a new row, `status` `requested`", "One message on `label-jobs`"], "status": "placed", "links": [{"kind": "database", "name": "parcels"}, {"kind": "database", "name": "labels"}, {"kind": "architecture", "name": "label-jobs", "note": "The queue the job goes on."}]},
+    {"id": "label", "title": "A label is made", "kind": "sub", "actor": "worker", "process": "make-label", "oneLine": "The label worker takes the job. The customer is not kept waiting for it."},
+    {"id": "printed", "title": "Was the label printed?", "kind": "decision", "question": "Did the label worker end with a printed label?", "actor": "orders", "decidedBy": "rule", "reads": ["`labels.status`"], "links": [{"kind": "database", "name": "labels"}]},
+    {"id": "mark-labelled", "title": "Mark the order labelled", "actor": "orders", "changes": ["`orders.status`: `placed` to `labelled`"], "status": "labelled", "links": [{"kind": "database", "name": "orders"}]},
+    {"id": "labelled", "title": "Placed, and labelled", "kind": "end", "outcome": "ok", "means": "The parcel can be handed to the carrier. The customer sees a tracking code.", "status": "labelled"},
+    {"id": "label-waits", "title": "Placed; the label waits for a person", "kind": "end", "outcome": "other", "means": "The order stands. An operator has been told and makes the label by hand.", "status": "placed"}
+   ],
+   "edges": [
+    {"from": "form-sent", "to": "signed-in"},
+    {"from": "signed-in", "to": "seen-key", "label": "yes"},
+    {"from": "signed-in", "to": "not-signed-in", "label": "no"},
+    {"from": "seen-key", "to": "served", "label": "no"},
+    {"from": "seen-key", "to": "same-order", "label": "yes"},
+    {"from": "served", "to": "save-order", "label": "yes"},
+    {"from": "served", "to": "not-served", "label": "no"},
+    {"from": "save-order", "to": "queue-label"},
+    {"from": "save-order", "to": "same-order", "label": "the key was taken meanwhile", "kind": "error", "says": "Two copies of the form arrived together: the unique key lets one through, and the other reads the order it made."},
+    {"from": "queue-label", "to": "label"},
+    {"from": "label", "to": "printed"},
+    {"from": "printed", "to": "mark-labelled", "label": "yes"},
+    {"from": "printed", "to": "label-waits", "label": "no"},
+    {"from": "mark-labelled", "to": "labelled"}
+   ]
+  },
+  {
+   "id": "make-label",
+   "label": "Make a label",
+   "name": "LabelWorker.handle",
+   "title": "A label is made",
+   "sub": "One label job, tried up to three times.",
+   "lanes": true,
+   "trigger": "A message arrives on `label-jobs`.",
+   "subject": "The parcel's label, and its `labels.status`.",
+   "links": [
+    {"kind": "sequence", "name": "The carrier refuses a label", "note": "The failing case, as messages between the parts."}
+   ],
+   "refs": ["R-3"],
+   "sources": [
+    {"doc": "req", "where": "R-3", "says": "A label that cannot be made is tried again, three times at most; then a person is told."}
+   ],
+   "nodes": [
+    {"id": "job-arrives", "title": "A label job arrives", "kind": "start", "actor": "worker", "links": [{"kind": "architecture", "name": "label-jobs"}]},
+    {"id": "load-parcel", "title": "Load the parcel and its label", "actor": "worker", "reads": ["`parcels`", "`labels`: `status`, `attempts`"], "links": [{"kind": "database", "name": "parcels"}, {"kind": "database", "name": "labels"}]},
+    {"id": "already", "title": "Label already printed?", "kind": "decision", "question": "Is the label's `status` already `printed`?", "actor": "worker", "decidedBy": "rule", "note": "A queue may deliver a job twice; the second time there is nothing to do."},
+    {"id": "nothing-to-do", "title": "Nothing to do", "kind": "end", "outcome": "other", "means": "The job was a repeat. Nothing changes.", "status": "printed"},
+    {"id": "ask-carrier", "title": "Ask the carrier for a label", "kind": "wait", "actor": "carrier", "waitFor": "external", "waitsFor": "The carrier's answer: a label and a reference, or a refusal.", "timeout": "After 10 seconds the try counts as failed.", "reads": ["The parcel's address and weight"]},
+    {"id": "accepted", "title": "Did the carrier accept?", "kind": "decision", "question": "Did the carrier answer with a label?", "actor": "carrier", "decidedBy": "rule", "rule": "The carrier's answer: a label, or a refusal with a reason."},
+    {"id": "store-file", "title": "Store the label file", "actor": "worker", "changes": ["One file in `label-files`", "`labels.file_key`"], "links": [{"kind": "database", "name": "labels"}, {"kind": "architecture", "name": "label-files", "note": "Where the file goes."}]},
+    {"id": "mark-printed", "title": "Mark the label printed", "actor": "worker", "changes": ["`labels.status`: `requested` to `printed`", "`parcels.status` to `labelled`; `carrier_ref` and `tracking_code` set"], "status": "printed", "links": [{"kind": "database", "name": "labels"}, {"kind": "database", "name": "parcels"}]},
+    {"id": "label-printed", "title": "Label printed", "kind": "end", "outcome": "ok", "means": "The parcel has a label, a carrier reference and a tracking code.", "status": "printed"},
+    {"id": "count-try", "title": "Count the failed try", "actor": "worker", "changes": ["`labels.attempts`: one more"], "status": "requested", "links": [{"kind": "database", "name": "labels"}]},
+    {"id": "third", "title": "Third failed try?", "kind": "decision", "question": "Has `labels.attempts` reached three?", "actor": "worker", "decidedBy": "rule", "sources": [{"doc": "req", "where": "R-3", "says": "Three times at most."}]},
+    {"id": "give-up", "title": "Move the job to the dead letters", "actor": "worker", "changes": ["`labels.status` to `failed`", "`parcels.status` to `failed`", "One message on `label-jobs-dead`"], "status": "failed", "links": [{"kind": "database", "name": "labels"}, {"kind": "database", "name": "parcels"}, {"kind": "architecture", "name": "label-jobs-dead"}]},
+    {"id": "tell-operator", "title": "Tell the operator", "actor": "operator", "oneLine": "The alarm on the dead letters sends a message; the operator opens the parcel.", "links": [{"kind": "architecture", "name": "monitoring", "note": "What raises the alarm."}]},
+    {"id": "no-label", "title": "No label: a person takes over", "kind": "end", "outcome": "fail", "means": "Three tries failed. The parcel waits for the operator; the order stays placed.", "status": "failed"}
+   ],
+   "edges": [
+    {"from": "job-arrives", "to": "load-parcel"},
+    {"from": "load-parcel", "to": "already"},
+    {"from": "already", "to": "ask-carrier", "label": "no"},
+    {"from": "already", "to": "nothing-to-do", "label": "yes"},
+    {"from": "ask-carrier", "to": "accepted", "label": "answered"},
+    {"from": "ask-carrier", "to": "count-try", "label": "10 s", "kind": "timeout"},
+    {"from": "accepted", "to": "store-file", "label": "yes"},
+    {"from": "accepted", "to": "count-try", "label": "no"},
+    {"from": "store-file", "to": "mark-printed"},
+    {"from": "store-file", "to": "count-try", "label": "the store fails", "kind": "error"},
+    {"from": "mark-printed", "to": "label-printed"},
+    {"from": "count-try", "to": "third"},
+    {"from": "third", "to": "ask-carrier", "label": "no", "stops": "The count in `labels.attempts`: the third failed try leaves the loop."},
+    {"from": "third", "to": "give-up", "label": "yes"},
+    {"from": "give-up", "to": "tell-operator"},
+    {"from": "tell-operator", "to": "no-label"}
+   ]
+  },
+  {
+   "id": "answer-question",
+   "label": "Answer a question",
+   "name": "AssistantService.answer",
+   "title": "A question is answered",
+   "sub": "Track a parcel, move its delivery date with the customer's yes, or hand over to a person.",
+   "trigger": "The customer writes to the assistant; the web app posts the message with a `client_message_id`.",
+   "subject": "The conversation, and its `conversations.status`.",
+   "links": [
+    {"kind": "sequence", "name": "A customer asks where a parcel is"},
+    {"kind": "sequence", "name": "The model is too slow", "note": "What the time limit on the draft looks like between the parts."}
+   ],
+   "refs": ["R-4", "R-5", "R-6"],
+   "sources": [
+    {"doc": "req", "where": "R-4", "says": "The assistant says where a parcel is."},
+    {"doc": "req", "where": "R-5", "says": "It moves a delivery date only after the customer confirms."},
+    {"doc": "req", "where": "R-6", "says": "Anything else goes to a person."}
+   ],
+   "nodes": [
+    {"id": "question-sent", "title": "A question is sent", "kind": "start", "actor": "customer", "links": [{"kind": "architecture", "name": "web-app"}]},
+    {"id": "seen-message", "title": "Seen this message before?", "kind": "decision", "question": "Does the conversation already hold a reply to this `client_message_id`?", "actor": "assistant", "decidedBy": "rule", "reads": ["`messages`, by `client_message_id` and `reply_to`"], "links": [{"kind": "database", "name": "messages"}]},
+    {"id": "same-reply", "title": "The saved reply, again", "kind": "end", "outcome": "ok", "means": "The message was sent twice. The reply saved the first time is returned; the model is not called.", "status": "open"},
+    {"id": "save-question", "title": "Save the question", "actor": "assistant", "changes": ["`messages`: a new row, `role` `customer`", "`conversations`: opened if there is none"], "status": "open", "links": [{"kind": "database", "name": "messages"}, {"kind": "database", "name": "conversations"}]},
+    {"id": "about", "title": "About a parcel?", "kind": "decision", "question": "Is the customer asking about a parcel of theirs, or about something else?", "actor": "assistant", "decidedBy": "model", "links": [{"kind": "langgraph", "name": "Router"}], "sources": [{"doc": "req", "where": "R-6", "says": "Anything else goes to a person."}]},
+    {"id": "hand-over", "title": "Hand over to a person", "actor": "assistant", "changes": ["`handoffs`: a new row, with the reason", "`conversations.status`: `open` to `handed_off`"], "status": "handed_off", "links": [{"kind": "langgraph", "name": "Hand over"}, {"kind": "database", "name": "handoffs"}, {"kind": "database", "name": "conversations"}]},
+    {"id": "handed-over", "title": "Handed to a person", "kind": "end", "outcome": "other", "means": "The assistant stops answering in this conversation. A person replies.", "status": "handed_off"},
+    {"id": "find-parcel", "title": "Find the parcel", "actor": "assistant", "oneLine": "By the tracking code or the postcode in the message, among the customer's own parcels.", "reads": ["`parcels`, by `tracking_code`"], "links": [{"kind": "langgraph", "name": "Tracking agent"}, {"kind": "langgraph", "name": "find_parcel"}, {"kind": "database", "name": "parcels"}]},
+    {"id": "found", "title": "Parcel found?", "kind": "decision", "question": "Did the search give exactly one of the customer's parcels?", "actor": "assistant", "decidedBy": "rule"},
+    {"id": "wants", "title": "Track it, or move the date?", "kind": "decision", "question": "Does the customer want to know where the parcel is, or to have it delivered on another day?", "actor": "assistant", "decidedBy": "model", "links": [{"kind": "langgraph", "name": "Router"}]},
+    {"id": "read-events", "title": "Read what the carrier reported", "actor": "assistant", "reads": ["`tracking_events` of the parcel, newest first"], "links": [{"kind": "langgraph", "name": "get_tracking_events"}, {"kind": "database", "name": "tracking_events"}]},
+    {"id": "can-move", "title": "Can the date still move?", "kind": "decision", "question": "Is the parcel neither delivered nor failed, and the new day one the carrier offers?", "actor": "assistant", "decidedBy": "rule", "reads": ["`parcels.status`, `parcels.delivery_date`"], "links": [{"kind": "langgraph", "name": "Reschedule"}, {"kind": "database", "name": "parcels"}]},
+    {"id": "wait-yes", "title": "Wait for the customer's yes", "kind": "wait", "actor": "customer", "waitFor": "person", "waitsFor": "The customer answering the proposed day.", "timeout": "After 30 minutes the proposal lapses and the date stays as it was.", "links": [{"kind": "langgraph", "name": "Confirm new date"}], "sources": [{"doc": "req", "where": "R-5", "says": "Only after the customer confirms."}]},
+    {"id": "said-yes", "title": "Did the customer say yes?", "kind": "decision", "question": "Does the customer's answer confirm the proposed day?", "actor": "customer", "decidedBy": "person"},
+    {"id": "lapsed", "title": "Nothing changed: no answer came", "kind": "end", "outcome": "other", "means": "The delivery date is as it was. A new question starts again from the top.", "status": "open"},
+    {"id": "move-date", "title": "Move the delivery date", "actor": "assistant", "changes": ["`parcels.delivery_date`"], "links": [{"kind": "langgraph", "name": "reschedule_delivery"}, {"kind": "database", "name": "parcels"}]},
+    {"id": "draft", "title": "Draft the answer", "kind": "wait", "actor": "assistant", "waitFor": "external", "oneLine": "One model call writes the reply from what was found or done.", "waitsFor": "The model's text.", "timeout": "After 20 seconds the customer is shown \"try again\"; nothing is saved as a reply.", "links": [{"kind": "langgraph", "name": "Draft answer"}, {"kind": "architecture", "name": "model-api", "note": "The model it calls."}]},
+    {"id": "too-slow", "title": "No reply: try again", "kind": "end", "outcome": "fail", "means": "The model did not answer in time. The question stays saved; sending it again is safe.", "status": "open"},
+    {"id": "save-reply", "title": "Save and send the reply", "actor": "assistant", "changes": ["`messages`: a new row, `role` `assistant`, `reply_to` the question"], "status": "open", "links": [{"kind": "database", "name": "messages"}]},
+    {"id": "answered", "title": "Answered", "kind": "end", "outcome": "ok", "means": "The customer reads the reply. The conversation stays open.", "status": "open"}
+   ],
+   "edges": [
+    {"from": "question-sent", "to": "seen-message"},
+    {"from": "seen-message", "to": "save-question", "label": "no"},
+    {"from": "seen-message", "to": "same-reply", "label": "yes"},
+    {"from": "save-question", "to": "about"},
+    {"from": "about", "to": "find-parcel", "label": "a parcel"},
+    {"from": "about", "to": "hand-over", "label": "something else"},
+    {"from": "hand-over", "to": "handed-over"},
+    {"from": "find-parcel", "to": "found"},
+    {"from": "found", "to": "wants", "label": "yes"},
+    {"from": "found", "to": "draft", "label": "no", "says": "The draft asks for the tracking code."},
+    {"from": "wants", "to": "read-events", "label": "track it"},
+    {"from": "wants", "to": "can-move", "label": "move the date"},
+    {"from": "read-events", "to": "draft"},
+    {"from": "can-move", "to": "wait-yes", "label": "yes", "says": "The assistant proposes the day and asks."},
+    {"from": "can-move", "to": "draft", "label": "no", "says": "The draft says why not."},
+    {"from": "wait-yes", "to": "said-yes", "label": "answered"},
+    {"from": "wait-yes", "to": "lapsed", "label": "30 min", "kind": "timeout"},
+    {"from": "said-yes", "to": "move-date", "label": "yes"},
+    {"from": "said-yes", "to": "draft", "label": "no", "says": "The draft confirms nothing changed."},
+    {"from": "move-date", "to": "draft"},
+    {"from": "draft", "to": "save-reply", "label": "drafted"},
+    {"from": "draft", "to": "too-slow", "label": "20 s", "kind": "timeout"},
+    {"from": "save-reply", "to": "answered"}
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "id": "first-order",
+   "process": "place-order",
+   "title": "An order, labelled at the first try",
+   "example": "Two books to an address the carrier serves.",
+   "steps": [
+    {"node": "form-sent", "says": "The form is posted with a fresh key."},
+    {"node": "signed-in", "says": "Yes."},
+    {"node": "seen-key", "says": "No."},
+    {"node": "served", "says": "Yes."},
+    {"node": "save-order", "says": "The order and its parcel."},
+    {"node": "queue-label", "says": "One job on the queue."},
+    {"node": "label", "says": "The carrier accepts at once."},
+    {"node": "printed", "says": "Yes."},
+    {"node": "mark-labelled", "says": "`labelled`."},
+    {"node": "labelled", "says": "The customer sees a tracking code."}
+   ]
+  },
+  {
+   "id": "double-click",
+   "process": "place-order",
+   "title": "The form is sent twice",
+   "example": "A slow connection, and a second press on the button.",
+   "steps": [
+    {"node": "form-sent", "says": "The same key as the first time."},
+    {"node": "signed-in", "says": "Yes."},
+    {"node": "seen-key", "says": "Yes: the first request made the order."},
+    {"node": "same-order", "says": "The same order is returned."}
+   ],
+   "note": "One order, one parcel, one label."
+  },
+  {
+   "id": "three-refusals",
+   "process": "make-label",
+   "title": "The carrier refuses three times",
+   "example": "An address the carrier cannot read.",
+   "steps": [
+    {"node": "job-arrives", "says": "One job."},
+    {"node": "load-parcel", "says": "No label yet."},
+    {"node": "already", "says": "No."},
+    {"node": "ask-carrier", "says": "First try."},
+    {"node": "accepted", "says": "No."},
+    {"node": "count-try", "says": "One."},
+    {"node": "third", "says": "No."},
+    {"node": "ask-carrier", "says": "Second try."},
+    {"node": "accepted", "says": "No."},
+    {"node": "count-try", "says": "Two."},
+    {"node": "third", "says": "No."},
+    {"node": "ask-carrier", "says": "Third try."},
+    {"node": "accepted", "says": "No."},
+    {"node": "count-try", "says": "Three."},
+    {"node": "third", "says": "Yes."},
+    {"node": "give-up", "says": "To the dead letters."},
+    {"node": "tell-operator", "says": "The alarm sends a message."},
+    {"node": "no-label", "says": "A person takes over."}
+   ],
+   "note": "It goes round the loop twice, so it is not in the list of every path: those pass no node twice."
+  },
+  {
+   "id": "move-to-friday",
+   "process": "answer-question",
+   "title": "A delivery is moved to Friday",
+   "example": "\"Can you bring parcel PD-1042 on Friday instead?\"",
+   "steps": [
+    {"node": "question-sent", "says": "Posted."},
+    {"node": "seen-message", "says": "No."},
+    {"node": "save-question", "says": "Saved."},
+    {"node": "about", "says": "A parcel."},
+    {"node": "find-parcel", "says": "Found by its tracking code."},
+    {"node": "found", "says": "Yes."},
+    {"node": "wants", "says": "Move the date."},
+    {"node": "can-move", "says": "Yes: it is still on its way, and Friday is offered."},
+    {"node": "wait-yes", "says": "\"Friday the 12th, shall I change it?\""},
+    {"node": "said-yes", "says": "\"Yes please.\""},
+    {"node": "move-date", "says": "Friday it is."},
+    {"node": "draft", "says": "The reply confirms the new day."},
+    {"node": "save-reply", "says": "Saved and sent."},
+    {"node": "answered", "says": "Done."}
+   ]
+  }
+ ]
+}
+</script>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+
+  /* ---------- Content ---------- */
+  /* The design lives in the JSON block <script id="design-data"> above: edit it there, not here. */
+  var DATA, errors = [];
+  try { DATA = JSON.parse(document.getElementById("design-data").textContent); }
+  catch (err) { DATA = { meta: { title: "The design data does not parse" }, processes: [] }; errors.push("The design-data JSON block does not parse: " + err.message); }
+  var META = DATA.meta || {}, DOCS = DATA.docs || {}, DIAG = DATA.diagram || {}, ACTORS = DATA.actors || [], FLOWS = DATA.flows || [];
+  var DOC_IDS = Object.keys(DOCS), ACTOR = {}, ACTOR_CLASS = {};
+  ACTORS.forEach(function (a, i) { ACTOR[a.id] = a; ACTOR_CLASS[a.id] = "g" + (i % 6); });
+  function warn(msg) { if (errors.indexOf(msg) < 0) { errors.push(msg); if (window.console) console.warn(msg); } }
+
+  /* ---------- In a design kit: a hub page may frame this one, set its theme, select in it and hear what is selected ---------- */
+  var KIT = window.parent !== window, kitReady = false, said;
+  function kitSay(msg) { if (KIT) { msg.source = "design-kit-page"; window.parent.postMessage(msg, "*"); } }
+
+  var KIND_NAMES = { start: "Start", step: "Step", decision: "Decision", wait: "Wait", sub: "Sub-process", end: "End" };
+  var ACTOR_KINDS = { person: "A person", service: "A service", job: "A job", model: "A model", external: "An outside system" };
+  var DECIDERS = { rule: "A rule in code", model: "A model", person: "A person" };
+  var WAITS = { person: "A person", timer: "A timer", external: "An outside system" };
+  var OUTCOMES = { ok: "Success", fail: "Failure", other: "Another end" };
+  var PATH_CAP = 3000, LIST_CAP = 40;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* Text from the data is escaped; `backticks` become <code>. */
+  function fmt(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
+  function plain(s) { return String(s == null ? "" : s).replace(/`/g, ""); }
+  function clip(s, n) { s = plain(s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  function plural(n, one, many) { return n === 1 ? one : many; }
+  function count(n, one, many) { return n + " " + plural(n, one, many); }
+  function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
+
+  /* ---------- Each process, read once: its nodes and edges, what loops, how deep each node sits, and every path ---------- */
+  var P = {}, ORDER = [];
+  (DATA.processes || []).forEach(function (src) {
+    var p = { id: src.id, src: src, nodes: [], byId: {}, edges: [], edgeById: {}, out: {}, inc: {} };
+    (src.nodes || []).forEach(function (n, i) {
+      var c = copy(n);
+      c.kind = KIND_NAMES[n.kind] ? n.kind : "step"; c._i = i;
+      if (p.byId[c.id]) { warn("Process " + src.id + ": node id " + c.id + " is used twice"); return; }
+      p.byId[c.id] = c; p.nodes.push(c); p.out[c.id] = []; p.inc[c.id] = [];
+    });
+    (src.edges || []).forEach(function (e, i) {
+      var c = copy(e);
+      c._id = e.id || "e" + (i + 1);
+      if (!p.byId[c.from] || !p.byId[c.to]) { warn("Process " + src.id + ": the way " + c.from + " → " + c.to + " names a node that is not in the process"); return; }
+      p.edges.push(c); p.edgeById[c._id] = c; p.out[c.from].push(c); p.inc[c.to].push(c);
+    });
+    var starts = p.nodes.filter(function (n) { return n.kind === "start"; });
+    p.start = starts[0] || null;
+    if (!p.start && p.nodes.length) warn("Process " + src.id + " has no start");
+    /* a way back: an edge to a node still on the stack of a walk from the start */
+    var seen = {}, onStack = {};
+    function dfs(id) {
+      seen[id] = onStack[id] = true;
+      p.out[id].forEach(function (e) { if (e.to === id || onStack[e.to]) e._back = true; else if (!seen[e.to]) dfs(e.to); });
+      onStack[id] = false;
+    }
+    if (p.start) dfs(p.start.id);
+    p.nodes.forEach(function (n) { if (!seen[n.id]) dfs(n.id); });
+    /* rank: the longest way down to it; height: the longest way on from it */
+    var indeg = {}, queue = [], topo = [];
+    p.nodes.forEach(function (n) { n._rank = 0; n._h = 0; indeg[n.id] = 0; });
+    p.edges.forEach(function (e) { if (!e._back) indeg[e.to]++; });
+    p.nodes.forEach(function (n) { if (!indeg[n.id]) queue.push(n.id); });
+    while (queue.length) {
+      var id = queue.shift(), nd = p.byId[id];
+      topo.push(nd);
+      if (nd.rank != null) nd._rank = Math.max(nd._rank, nd.rank);
+      p.out[id].forEach(function (e) {
+        if (e._back) return;
+        p.byId[e.to]._rank = Math.max(p.byId[e.to]._rank, nd._rank + 1);
+        if (!--indeg[e.to]) queue.push(e.to);
+      });
+    }
+    topo.slice().reverse().forEach(function (nd) {
+      p.out[nd.id].forEach(function (e) { if (!e._back) nd._h = Math.max(nd._h, p.byId[e.to]._h + 1); });
+    });
+    /* an end that leaves a node whose process goes on sits beside that node, not beside the next one; one per node */
+    var taken = {};
+    topo.forEach(function (nd) {
+      var ins = p.inc[nd.id].filter(function (e) { return !e._back; });
+      if (nd.kind !== "end" || nd.rank != null || !ins.length) return;
+      var deep = ins.reduce(function (a, e) { return p.byId[e.from]._rank > p.byId[a.from]._rank ? e : a; }, ins[0]);
+      var goesOn = p.out[deep.from].some(function (e) { return !e._back && p.byId[e.to].kind !== "end"; });
+      if (goesOn && !taken[deep.from]) { taken[deep.from] = true; nd._rank = p.byId[deep.from]._rank; nd._beside = deep; }
+    });
+    /* the lane: who does it; an end sits with what led to it, a start with what it leads to */
+    topo.forEach(function (nd) {
+      nd._lane = nd.actor && ACTOR[nd.actor] ? nd.actor : "";
+      if (nd.actor && !ACTOR[nd.actor]) warn("Process " + src.id + ": node " + nd.id + " names actor " + nd.actor + ", which is not in actors");
+      if (!nd._lane && nd.kind !== "start") {
+        var pre = p.inc[nd.id].filter(function (e) { return !e._back; })[0];
+        if (pre) nd._lane = p.byId[pre.from]._lane;
+      }
+    });
+    topo.forEach(function (nd) {
+      if (!nd._lane && p.out[nd.id].length) nd._lane = p.byId[p.out[nd.id][0].to]._lane || "";
+    });
+    /* every distinct path from the start to an end that passes no node twice */
+    p.paths = []; p.over = false;
+    (function () {
+      if (!p.start) return;
+      var on = {}, trail = [];
+      on[p.start.id] = true;
+      (function go(id) {
+        if (p.paths.length >= PATH_CAP) { p.over = true; return; }
+        if (p.byId[id].kind === "end") { p.paths.push({ edges: trail.slice(), end: id }); return; }
+        p.out[id].forEach(function (e) {
+          if (on[e.to]) return;
+          on[e.to] = true; trail.push(e); go(e.to); trail.pop(); on[e.to] = false;
+        });
+      })(p.start.id);
+    })();
+    p.paths.forEach(function (pa, i) { pa.i = i; pa.nodes = [p.start.id].concat(pa.edges.map(function (e) { return e.to; })); });
+    P[src.id] = p; ORDER.push(src.id);
+  });
+  function numbers(p) {
+    var n = { steps: 0, decisions: 0, ends: 0, waits: 0, subs: 0, loops: 0, errors: 0, timeouts: 0, paths: p.paths.length, over: p.over };
+    p.nodes.forEach(function (x) {
+      if (x.kind === "decision") n.decisions++;
+      else if (x.kind === "end") n.ends++;
+      else if (x.kind !== "start") { n.steps++; if (x.kind === "wait") n.waits++; if (x.kind === "sub") n.subs++; }
+    });
+    p.edges.forEach(function (e) { if (e._back) n.loops++; if (e.kind === "error") n.errors++; if (e.kind === "timeout") n.timeouts++; });
+    return n;
+  }
+  function pathsText(n) { return n.paths + (n.over ? "+" : ""); }
+
+  /* ---------- Header ---------- */
+  document.getElementById("meta-eyebrow").textContent = META.eyebrow || "";
+  document.getElementById("meta-title").textContent = META.title || "";
+  document.getElementById("meta-lede").innerHTML = fmt(META.lede || "");
+  document.getElementById("meta-foot").innerHTML = fmt(META.foot || "");
+  if (META.title) document.title = META.title;
+  if (META.status) document.getElementById("meta-status").innerHTML = '<span class="chip io">' + esc(META.status.label) + "</span><span>" + fmt(META.status.text) + "</span>";
+
+  /* ---------- The numbers ---------- */
+  (function () {
+    var t = { steps: 0, decisions: 0, ends: 0, waits: 0, subs: 0, loops: 0, errors: 0, timeouts: 0, paths: 0, over: false }, used = {};
+    ORDER.forEach(function (id) {
+      var n = numbers(P[id]);
+      Object.keys(t).forEach(function (k) { if (k === "over") t.over = t.over || n.over; else t[k] += n[k]; });
+      P[id].nodes.forEach(function (x) { if (x.actor && ACTOR[x.actor]) used[x.actor] = true; });
+    });
+    var tiles = [];
+    if (ORDER.length > 1) tiles.push([ORDER.length, "processes"]);
+    tiles.push([t.steps, plural(t.steps, "step", "steps")]);
+    tiles.push([t.decisions, plural(t.decisions, "decision", "decisions")]);
+    tiles.push([t.ends, plural(t.ends, "end", "ends")]);
+    tiles.push([pathsText(t), plural(t.paths, "path from start to end", "paths from start to end")]);
+    if (t.waits) tiles.push([t.waits, plural(t.waits, "wait", "waits")]);
+    if (t.loops) tiles.push([t.loops, plural(t.loops, "loop", "loops")]);
+    if (t.errors) tiles.push([t.errors, plural(t.errors, "error exit", "error exits")]);
+    if (t.timeouts) tiles.push([t.timeouts, plural(t.timeouts, "time limit", "time limits")]);
+    var who = Object.keys(used).length;
+    if (who) tiles.push([who, plural(who, "doer", "doers")]);
+    document.getElementById("stats").innerHTML = tiles.map(function (x) { return '<div class="stat"><b>' + x[0] + "</b><span>" + esc(x[1]) + "</span></div>"; }).join("");
+  })();
+
+  /* ---------- State ---------- */
+  var svg = document.getElementById("svg");
+  var panel = document.getElementById("panel");
+  var scroller = document.getElementById("scroller");
+  var first = DATA.start && P[DATA.start] ? DATA.start : ORDER[0] || null;
+  function lanesDefault(id) { var s = P[id] ? P[id].src : {}; return s.lanes != null ? !!s.lanes : !!DIAG.lanes; }
+  var state = {
+    proc: first,          /* the process drawn */
+    from: null,           /* the process a sub-process box was opened from */
+    lanes: first ? lanesDefault(first) : false, lanesSet: false,
+    fold: {},             /* "<process>|<lane>" -> true: a lane the reader folded */
+    sel: null,            /* a node id, or "edge:<id>" */
+    focus: null,          /* a step picked in a path's list: marked, while the path stays lit */
+    path: null,           /* { type: "path", i } or { type: "flow", id } */
+    hl: null,             /* { actor: id }: everything one doer does */
+    walk: null,           /* { nodes: [ids], edges: [edges] }: the reader's own way through */
+    closed: {},           /* panel sections the reader closed, by title */
+    q: "",
+    v: null
+  };
+  function cur() { return P[state.proc]; }
+
+  /* ---------- Sizes ---------- */
+  function wrap(text, max, lines) {
+    var words = plain(text).split(/\s+/), out = [], line = "";
+    words.forEach(function (w) {
+      if (!line) line = w;
+      else if ((line + " " + w).length <= max) line += " " + w;
+      else { out.push(line); line = w; }
+    });
+    if (line) out.push(line);
+    if (out.length > lines) { out = out.slice(0, lines); out[lines - 1] = clip(out[lines - 1] + " …", max + 1); }
+    return out.map(function (l) { return clip(l, max + 3); });
+  }
+  function actorLabel(nd) { return nd.actor && ACTOR[nd.actor] ? ACTOR[nd.actor].label || nd.actor : ""; }
+  function kickerOf(nd) {
+    var a = actorLabel(nd);
+    if (nd.kind === "wait") return a ? "Wait · " + a : "Wait";
+    if (nd.kind === "sub") return a ? "Sub-process · " + a : "Sub-process";
+    return a || KIND_NAMES[nd.kind];
+  }
+  function sizeNode(nd, dot) {
+    nd.dot = dot;
+    if (dot) { nd.w = 18; nd.h = 18; return; }
+    if (nd.kind === "start" || nd.kind === "end") { nd.label = clip(nd.title || nd.id, 46); nd.w = nd.wd || Math.round(Math.max(150, nd.label.length * 7.9 + 62)); nd.h = 42; return; }
+    if (nd.kind === "decision") { nd.lines = wrap(nd.title || nd.id, 20, 3); nd.w = nd.wd || 240; nd.h = 108; return; }
+    nd.label = clip(nd.title || nd.id, 36); nd.kicker = clip(kickerOf(nd), 38); nd.subl = nd.sub ? clip(nd.sub, 46) : "";
+    var tw = Math.max(nd.label.length * 8.3, nd.subl.length * 6.1, nd.kicker.length * 7.1) + 34 + (nd.kind === "wait" ? 24 : 0) + (nd.kind === "sub" ? (nd.process ? 62 : 16) : 0);
+    if (nd.status) tw = Math.max(tw, plain(nd.status).length * 6.2 + 70);
+    nd.w = nd.wd || Math.round(Math.max(190, Math.min(340, tw)));
+    nd.h = nd.subl ? 72 : 60;
+  }
+  function box(nd) { return { l: nd.x - nd.w / 2, r: nd.x + nd.w / 2, t: nd.y - nd.h / 2, b: nd.y + nd.h / 2 }; }
+
+  /* ---------- Layout: ranks along the flow; across it, the longest way on runs straight and the rest step aside, or each doer has a lane ---------- */
+  function layout(p, v) {
+    var LR = v.LR, M = 46, HEAD = v.lanesOn ? (LR ? 150 : 38) : 0;
+    var GAP_ALONG = LR ? 92 : 66, GAP_ACROSS = LR ? 40 : 70, COL = LR ? 110 : 300;
+    function along(nd) { return LR ? nd.w : nd.h; }
+    function across(nd) { return LR ? nd.h : nd.w; }
+    var rows = [];
+    p.nodes.forEach(function (nd) { (rows[nd._rank] = rows[nd._rank] || []).push(nd); });
+    rows = rows.filter(Boolean);
+    function tie(a, b) { return ((a.order || 0) - (b.order || 0)) || (b._h - a._h) || (a._i - b._i); }
+    var pos = {}, lanes = [];
+    if (v.lanesOn) {
+      var ids = [];
+      ACTORS.forEach(function (a) { if (p.nodes.some(function (nd) { return nd._lane === a.id; })) ids.push(a.id); });
+      if (p.nodes.some(function (nd) { return !nd._lane; })) ids.push("");
+      var at = M;
+      ids.forEach(function (lid) {
+        var folded = !!state.fold[p.id + "|" + lid], span = folded ? (LR ? 40 : 58) : 0;
+        var groups = rows.map(function (row) { return row.filter(function (nd) { return nd._lane === lid; }).sort(tie); });
+        groups.forEach(function (g) { g.forEach(function (nd) { sizeNode(nd, folded); }); });
+        /* in a lane, the first node of every row stands in one line; the others step aside */
+        var half = 0, rest = 0, gap = folded ? 6 : GAP_ACROSS;
+        groups.forEach(function (g) {
+          if (!g.length) return;
+          var r = across(g[0]) / 2;
+          for (var i = 1; i < g.length; i++) r += gap + across(g[i]);
+          half = Math.max(half, across(g[0]) / 2); rest = Math.max(rest, r);
+        });
+        if (!folded) span = Math.max(half + rest + (LR ? 36 : 56), LR ? 90 : 230);
+        groups.forEach(function (g) {
+          var c = folded ? at + (LR ? span / 2 : span - 20) - (g.length - 1) * 12 : at + (LR ? 18 : 28) + half;
+          g.forEach(function (nd, i) {
+            if (i) c += across(g[i - 1]) / 2 + gap + across(nd) / 2;
+            pos[nd.id] = c;
+          });
+        });
+        lanes.push({ id: lid, at: at, span: span, folded: folded, label: lid ? ACTOR[lid].label || lid : "No one named", cls: lid ? ACTOR_CLASS[lid] : "gx" });
+        at += span + 10;
+      });
+    } else {
+      p.nodes.forEach(function (nd) { sizeNode(nd, false); });
+      rows.forEach(function (row) {
+        row.forEach(function (nd) {
+          nd._gap = GAP_ACROSS;
+          if (nd._beside) return;
+          var ps = p.inc[nd.id].filter(function (e) { return !e._back && pos[e.from] != null; }).map(function (e) { return pos[e.from]; });
+          nd._want = ps.length ? ps.reduce(function (s, x) { return s + x; }, 0) / ps.length : 0;
+          if (nd.col != null) nd._want = Math.max(nd._want, nd.col * COL);
+        });
+        row.forEach(function (nd) {
+          if (!nd._beside) return;
+          nd._want = p.byId[nd._beside.from]._want;
+          nd._gap = Math.max(GAP_ACROSS, labelWidth(nd._beside.label || "") + 34);
+        });
+        var asides = row.filter(function (nd) { return nd._beside; });
+        row = row.filter(function (nd) { return !nd._beside; }).sort(function (a, b) { return (a._want - b._want) || tie(a, b); });
+        asides.forEach(function (nd) { row.splice(row.indexOf(p.byId[nd._beside.from]) + 1, 0, nd); });
+        var edge = -1e9;
+        row.forEach(function (nd) {
+          var c = Math.max(nd._want, edge + nd._gap + across(nd) / 2);
+          pos[nd.id] = c; edge = c + across(nd) / 2;
+        });
+      });
+      var min = Math.min.apply(null, p.nodes.map(function (nd) { return pos[nd.id] - across(nd) / 2; }).concat([1e9]));
+      p.nodes.forEach(function (nd) { pos[nd.id] += M - min; });
+    }
+    var cursor = M + HEAD + (v.lanesOn ? 14 : 0);
+    rows.forEach(function (row) {
+      var depth = Math.max.apply(null, row.map(along));
+      row.forEach(function (nd) {
+        if (LR) { nd.x = cursor + depth / 2; nd.y = pos[nd.id]; }
+        else { nd.y = cursor + depth / 2; nd.x = pos[nd.id]; }
+      });
+      cursor += depth + GAP_ALONG;
+    });
+    var end = cursor - GAP_ALONG + 22;
+    v.lanes = lanes.map(function (l) {
+      return LR ? { x: M, y: l.at, w: end - M, h: l.span, lane: l } : { x: l.at, y: M, w: l.span, h: end - M, lane: l };
+    });
+  }
+
+  /* ---------- Routing: try a few right-angled paths, keep the one that crosses fewest boxes ---------- */
+  function anchor(nd, side, off) {
+    off = nd.kind === "decision" || nd.dot ? 0 : off || 0;
+    if (side === "t") return [nd.x + off, nd.y - nd.h / 2];
+    if (side === "b") return [nd.x + off, nd.y + nd.h / 2];
+    if (side === "l") return [nd.x - nd.w / 2, nd.y + off];
+    return [nd.x + nd.w / 2, nd.y + off];
+  }
+  function vertical(s) { return s === "t" || s === "b"; }
+  function elbow(p, q, sideA, sideB, shift) {
+    shift = shift || 0;
+    if (vertical(sideA) && vertical(sideB)) { if (p[0] === q[0]) return [p, q]; var my = (p[1] + q[1]) / 2 + shift; return [p, [p[0], my], [q[0], my], q]; }
+    if (!vertical(sideA) && !vertical(sideB)) { if (p[1] === q[1]) return [p, q]; var mx = (p[0] + q[0]) / 2 + shift; return [p, [mx, p[1]], [mx, q[1]], q]; }
+    return vertical(sideA) ? [p, [p[0], q[1]], q] : [p, [q[0], p[1]], q];
+  }
+  function crossings(pts, boxes, skip) {
+    var n = 0;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      var x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+      boxes.forEach(function (bx) {
+        if (skip.indexOf(bx.id) >= 0) return;
+        if (x1 > bx.l - 4 && x0 < bx.r + 4 && y1 > bx.t - 4 && y0 < bx.b + 4) n++;
+      });
+    }
+    return n;
+  }
+  function length(pts) { var s = 0; for (var i = 1; i < pts.length; i++) s += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]); return s; }
+  function route(A, B, ed, ctx) {
+    var a = box(A), b = box(B);
+    if (A.id === B.id) {
+      var x = a.r + 26, y = a.t - 22;
+      return { pts: [anchor(A, "r"), [x, A.y], [x, y], [A.x, y], anchor(A, "t")], sa: "r", sb: "t" };
+    }
+    if (ed.via || ed.fromSide || ed.toSide) {
+      var fs = ed.fromSide || (ctx.LR ? "r" : "b"), ts = ed.toSide || (ctx.LR ? "l" : "t");
+      var p = anchor(A, fs), q = anchor(B, ts);
+      return { pts: ed.via && ed.via.length ? [p].concat(ed.via).concat([q]) : elbow(p, q, fs, ts), sa: fs, sb: ts };
+    }
+    var cands = [], lane = ctx.lane * 12, o = ed._off || 0;
+    var main = ctx.LR ? "r" : "b", entry = ctx.LR ? "l" : "t";
+    var aside = A.kind === "decision" || ed.kind === "error" || ed.kind === "timeout" ? -110 : 40;
+    function add(pts, bias, sa, sb) { cands.push({ pts: pts, bias: bias || 0, sa: sa, sb: sb }); }
+    if (b.t >= a.b) {
+      var p1 = anchor(A, "b", o), q1 = anchor(B, "t", o);
+      add(elbow(p1, q1, "b", "t", o), main === "b" ? -140 : 0, "b", "t");
+      add([p1, [p1[0], q1[1] - 24], [q1[0], q1[1] - 24], q1], main === "b" ? -120 : 0, "b", "t");
+      add([p1, [p1[0], p1[1] + 24], [q1[0], p1[1] + 24], q1], main === "b" ? -120 : 0, "b", "t");
+    }
+    if (b.b <= a.t) { var p2 = anchor(A, "t", o), q2 = anchor(B, "b", o); add(elbow(p2, q2, "t", "b", o), 20, "t", "b"); }
+    if (b.l >= a.r) {
+      var p3 = anchor(A, "r", o), q3 = anchor(B, "l", o);
+      add(elbow(p3, q3, "r", "l", o), main === "r" ? -140 : 0, "r", "l");
+      add([p3, [q3[0] - 24, p3[1]], [q3[0] - 24, q3[1]], q3], main === "r" ? -120 : 0, "r", "l");
+    }
+    if (b.r <= a.l) { var p4 = anchor(A, "l", o), q4 = anchor(B, "r", o); add(elbow(p4, q4, "l", "r", o), 20, "l", "r"); }
+    /* out of a side and into the entry: how a way leaves a decision, or an error leaves a step */
+    if (!ctx.LR && b.t > A.y + 14) {
+      if (B.x > a.r + 12) add([anchor(A, "r"), [B.x, A.y], anchor(B, "t")], aside, "r", "t");
+      if (B.x < a.l - 12) add([anchor(A, "l"), [B.x, A.y], anchor(B, "t")], aside, "l", "t");
+    }
+    if (ctx.LR && b.l > A.x + 14) {
+      if (B.y > a.b + 12) add([anchor(A, "b"), [A.x, B.y], anchor(B, "l")], aside, "b", "l");
+      if (B.y < a.t - 12) add([anchor(A, "t"), [A.x, B.y], anchor(B, "l")], aside, "t", "l");
+    }
+    /* detours, for ways back and blocked paths */
+    var xr = Math.max(a.r, b.r) + 24 + lane, xl = Math.min(a.l, b.l) - 24 - lane;
+    var yb = Math.max(a.b, b.b) + 24 + lane, yt = Math.min(a.t, b.t) - 24 - lane;
+    add([anchor(A, "l", o), [xl, A.y + o], [xl, B.y + o], anchor(B, "l", o)], ctx.LR ? 60 : 45, "l", "l");
+    add([anchor(A, "r", o), [xr, A.y + o], [xr, B.y + o], anchor(B, "r", o)], 60, "r", "r");
+    add([anchor(A, "t", o), [A.x + o, yt], [B.x + o, yt], anchor(B, "t", o)], ctx.LR ? 45 : 60, "t", "t");
+    add([anchor(A, "b", o), [A.x + o, yb], [B.x + o, yb], anchor(B, "b", o)], 60, "b", "b");
+    var XR = ctx.ext.r + 30 + lane, XL = ctx.ext.l - 30 - lane;
+    add([anchor(A, "r", o), [XR, A.y + o], [XR, B.y + o], anchor(B, "r", o)], 200, "r", "r");
+    add([anchor(A, "l", o), [XL, A.y + o], [XL, B.y + o], anchor(B, "l", o)], 200, "l", "l");
+    var best = null;
+    cands.forEach(function (c) {
+      c.score = crossings(c.pts, ctx.boxes, [A.id, B.id]) * 2000 + length(c.pts) + c.bias + (c.pts.length - 2) * 15;
+      /* each way out of a decision takes a corner of its own, and none the corner the way in uses */
+      if (A.kind === "decision") c.score += (ctx.used[A.id + "|" + c.sa] || 0) * 600 + (c.sa === entry ? 300 : 0);
+      if (B.kind === "decision" && c.sb !== entry) c.score += (ctx.used[B.id + "|" + c.sb] || 0) * 600;
+      /* two ways between the same two boxes never share a line */
+      c.score += (ctx.used[A.id + ">" + B.id + "|" + c.sa + c.sb] || 0) * 1500;
+      if (!best || c.score < best.score) best = c;
+    });
+    if (best.bias >= 45) ctx.lane++;
+    ctx.used[A.id + "|" + best.sa] = (ctx.used[A.id + "|" + best.sa] || 0) + 1;
+    ctx.used[A.id + ">" + B.id + "|" + best.sa + best.sb] = 1;
+    return { pts: best.pts, sa: best.sa, sb: best.sb, auto: true };
+  }
+  function roundPath(pts, r) {
+    var d = "M" + pts[0][0] + "," + pts[0][1];
+    for (var i = 1; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+      var d1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), d2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      if (!d1 || !d2) continue;
+      var rr = Math.min(r, d1 / 2, d2 / 2);
+      var a = [p1[0] - (p1[0] - p0[0]) / d1 * rr, p1[1] - (p1[1] - p0[1]) / d1 * rr];
+      var b = [p1[0] + (p2[0] - p1[0]) / d2 * rr, p1[1] + (p2[1] - p1[1]) / d2 * rr];
+      d += " L" + a[0] + "," + a[1] + " Q" + p1[0] + "," + p1[1] + " " + b[0] + "," + b[1];
+    }
+    var last = pts[pts.length - 1];
+    return d + " L" + last[0] + "," + last[1];
+  }
+  function labelWidth(label) { return plain(label).length * 6.3 + 16; }
+  /* an answer sits where its way leaves the decision; any other label on the longest stretch */
+  function labelPoint(r) {
+    var pts = r.pts, tw = labelWidth(r.label), a = pts[0], b = pts[1];
+    if (r.near && r.shared) {
+      var n = pts.length, c = pts[n - 2], d = pts[n - 1], ll = Math.abs(d[0] - c[0]) + Math.abs(d[1] - c[1]);
+      if (c[0] === d[0] && ll >= 44) return [d[0], d[1] + (d[1] > c[1] ? -1 : 1) * 24];
+      if (c[1] === d[1] && ll >= tw + 24) return [d[0] + (d[0] > c[0] ? -1 : 1) * (tw / 2 + 14), d[1]];
+    } else if (r.near) {
+      var len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+      if (a[1] === b[1] && len >= tw + 10) return [a[0] + (b[0] > a[0] ? 1 : -1) * Math.min(len - tw / 2 - 4, tw / 2 + 10), a[1]];
+      if (a[0] === b[0] && len >= 34) return [a[0], a[1] + (b[1] > a[1] ? 1 : -1) * Math.min(len / 2, 20)];
+    }
+    var best = -1, at = [a[0], a[1]];
+    for (var i = 1; i < pts.length; i++) {
+      var L = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]);
+      if (L > best) { best = L; at = [(pts[i][0] + pts[i - 1][0]) / 2, (pts[i][1] + pts[i - 1][1]) / 2]; }
+    }
+    return at;
+  }
+  /* spread the ways that meet one side of a box along that side; a decision's corners stay corners */
+  function spreadPorts(routed, byId) {
+    var ports = {};
+    routed.forEach(function (r, i) {
+      if (!r.auto) return;
+      [[r.a, r.sa, 0], [r.b, r.sb, 1]].forEach(function (e) { var k = e[0] + "|" + e[1]; (ports[k] = ports[k] || []).push({ r: r, end: e[2], i: i }); });
+    });
+    Object.keys(ports).forEach(function (k) {
+      var list = ports[k], cut = k.lastIndexOf("|"), nd = byId[k.slice(0, cut)], side = k.slice(cut + 1), ax = vertical(side) ? 0 : 1;
+      if (list.length < 2 || nd.kind === "decision" || nd.dot) return;
+      list.forEach(function (p) { var o = p.end ? p.r.pts[0] : p.r.pts[p.r.pts.length - 1]; p.key = o[ax]; });
+      list.sort(function (x, y) { return (x.key - y.key) || (x.i - y.i); });
+      var len = ax === 0 ? nd.w : nd.h, step = Math.min(26, (len - 28) / list.length), centre = ax === 0 ? nd.x : nd.y;
+      list.forEach(function (p, j) {
+        var pts = p.r.pts, n = pts.length, idx = p.end ? n - 1 : 0, nb = p.end ? n - 2 : 1;
+        var d = centre + (j - (list.length - 1) / 2) * step - pts[idx][ax];
+        if (!d) return;
+        if (n === 2) {
+          var q = pts.map(function (x) { return [x[0], x[1]]; });
+          q[idx][ax] += d;
+          p.r.pts = elbow(q[0], q[1], p.r.sa, p.r.sb);
+          return;
+        }
+        var moveNb = pts[nb][ax] === pts[idx][ax];
+        pts[idx] = pts[idx].slice(); pts[idx][ax] += d;
+        if (moveNb) { pts[nb] = pts[nb].slice(); pts[nb][ax] += d; }
+      });
+    });
+  }
+
+  function buildView() {
+    var p = cur(), src = p.src;
+    var v = { id: p.id, title: src.title || src.label || p.id, sub: src.sub || "", LR: (src.direction || DIAG.direction) === "LR", lanesOn: state.lanes, lanes: [] };
+    layout(p, v);
+    var boxes = p.nodes.map(function (nd) { var b = box(nd); b.id = nd.id; return b; });
+    var ext = boxes.reduce(function (e, b) { return { l: Math.min(e.l, b.l), r: Math.max(e.r, b.r), t: Math.min(e.t, b.t), b: Math.max(e.b, b.b) }; }, { l: 1e9, r: -1e9, t: 1e9, b: -1e9 });
+    var ctx = { boxes: boxes, ext: ext, lane: 0, LR: v.LR, used: {} };
+    var pairs = {};
+    p.edges.forEach(function (ed) { pairs[ed.from + ">" + ed.to] = true; });
+    /* forward ways first, so each decision's straight way on is taken before the ways aside and back */
+    var order = p.edges.slice().sort(function (x, y) { return (x._back ? 1 : 0) - (y._back ? 1 : 0); });
+    var routed = order.map(function (ed) {
+      var e2 = copy(ed);
+      if (pairs[ed.to + ">" + ed.from] && ed.from !== ed.to) e2._off = ed.from < ed.to ? -10 : 10;
+      var A = p.byId[ed.from], B = p.byId[ed.to], rt = route(A, B, e2, ctx);
+      return { ed: ed, a: ed.from, b: ed.to, pts: rt.pts, sa: rt.sa, sb: rt.sb, auto: rt.auto, label: A.dot || B.dot ? "" : ed.label, near: A.kind === "decision", labelAt: ed.labelAt };
+    });
+    spreadPorts(routed, p.byId);
+    var corner = {}, placed = [];
+    routed.forEach(function (r) { var k = r.a + "|" + r.sa; corner[k] = (corner[k] || 0) + 1; });
+    routed.forEach(function (r) {
+      if (!r.label) return;
+      r.shared = corner[r.a + "|" + r.sa] > 1;
+      var at = r.labelAt || labelPoint(r), tw = labelWidth(r.label), tries = 0;
+      function hits(q) { return placed.some(function (o) { return Math.abs(o[0] - q[0]) < (o[2] + tw) / 2 + 4 && Math.abs(o[1] - q[1]) < 22; }); }
+      while (!r.labelAt && hits(at) && tries++ < 6) at = [at[0], at[1] + (tries % 2 ? 1 : -1) * 24 * Math.ceil(tries / 2)];
+      r.lpos = at; placed.push([at[0], at[1], tw]);
+    });
+    var xs = [ext.l, ext.r], ys = [ext.t, ext.b];
+    routed.forEach(function (r) { r.pts.forEach(function (q) { xs.push(q[0]); ys.push(q[1]); }); });
+    v.lanes.forEach(function (l) { xs.push(l.x, l.x + l.w); ys.push(l.y, l.y + l.h); });
+    var minX = Math.min.apply(null, xs) - 34, minY = Math.min.apply(null, ys) - 34;
+    var maxX = Math.max.apply(null, xs) + 34, maxY = Math.max.apply(null, ys) + 34;
+    if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 600; maxY = 300; }
+    v.box = [minX, minY, maxX - minX, maxY - minY];
+    v.nodes = p.nodes; v.edges = routed; v.g = {}; v.eg = {};
+    return v;
+  }
+
+  /* ---------- Rendering ---------- */
+  function el(tag, attrs, parent) {
+    var x = document.createElementNS(NS, tag);
+    for (var k in attrs) x.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(x);
+    return x;
+  }
+  function onKey(g, fn) { g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); }
+  function markerOf(ed, hot) { return ed.kind === "error" ? "arrErr" : ed.kind === "timeout" ? "arrTime" : hot ? "arrHot" : "arr"; }
+
+  function render() {
+    if (!state.proc) { panel.innerHTML = '<p class="desc">The design has no process yet.</p>'; showErrors(); return; }
+    var p = cur(), v = buildView();
+    state.v = v;
+    svg.innerHTML = "";
+    svg.setAttribute("viewBox", v.box.join(" "));
+    svg.setAttribute("aria-label", v.title);
+    document.getElementById("vtitle").textContent = plain(v.title);
+    document.getElementById("vsub").textContent = plain(v.sub);
+    renderLegend(p);
+
+    var defs = el("defs", {}, svg);
+    [["arr", "var(--edge)"], ["arrHot", "var(--accent)"], ["arrErr", "var(--exit)"], ["arrTime", "var(--io)"]].forEach(function (m) {
+      var mk = el("marker", { id: m[0], viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", style: "fill:" + m[1] }, mk);
+    });
+    var pat = el("pattern", { id: "dots", width: "22", height: "22", patternUnits: "userSpaceOnUse" }, defs);
+    el("circle", { cx: "1.5", cy: "1.5", r: "1.2", style: "fill:var(--grid)" }, pat);
+    el("rect", { x: v.box[0], y: v.box[1], width: v.box[2], height: v.box[3], fill: "url(#dots)" }, svg);
+
+    var laneLayer = el("g", {}, svg), edgeLayer = el("g", {}, svg), nodeLayer = el("g", {}, svg), labelLayer = el("g", {}, svg);
+    v.lanes.forEach(function (l) {
+      var ln = l.lane, g = el("g", { class: "lane " + ln.cls }, laneLayer), key = p.id + "|" + ln.id;
+      el("rect", { class: "band", x: l.x, y: l.y, width: l.w, height: l.h, rx: 16 }, g);
+      var name = clip(ln.label, v.LR ? 16 : ln.folded ? 40 : Math.max(8, Math.floor((l.w - 44) / 7.6)));
+      var tx;
+      if (!v.LR && ln.folded) {
+        tx = el("text", { class: "lname", x: l.x + 22, y: l.y + 40, transform: "rotate(90 " + (l.x + 22) + " " + (l.y + 40) + ")", "dominant-baseline": "middle" }, g);
+        el("text", { class: "lfold", x: l.x + 22, y: l.y + 23, "text-anchor": "middle" }, g).textContent = "▸";
+      } else {
+        tx = el("text", { class: "lname", x: l.x + 30, y: l.y + (v.LR ? Math.min(l.h / 2 + 4, 26) : 24) }, g);
+        el("text", { class: "lfold", x: l.x + 17, y: l.y + (v.LR ? Math.min(l.h / 2 + 4, 26) : 24), "text-anchor": "middle" }, g).textContent = ln.folded ? "▸" : "▾";
+      }
+      tx.textContent = name;
+      var hit = el("rect", { class: "lhit", x: l.x, y: l.y, width: v.LR ? 150 : l.w, height: v.LR ? l.h : ln.folded ? l.h : 38, rx: 16, tabindex: "0", role: "button", "aria-label": (ln.folded ? "Unfold the lane " : "Fold the lane ") + ln.label }, g);
+      el("title", {}, hit).textContent = (ln.folded ? "Unfold " : "Fold ") + ln.label;
+      function flip() { state.fold[key] = !state.fold[key]; render(); }
+      hit.addEventListener("click", flip);
+      onKey(hit, flip);
+    });
+
+    v.edges.forEach(function (r) {
+      var ed = r.ed, A = p.byId[ed.from], B = p.byId[ed.to], sid = "edge:" + ed._id;
+      var g = el("g", { class: "edge" + (ed.kind ? " " + ed.kind : ""), tabindex: "0", role: "button", "data-e": ed._id, "aria-label": plain(A.title || A.id) + (ed.label ? ", " + plain(ed.label) + "," : "") + " to " + plain(B.title || B.id) }, edgeLayer);
+      var d = roundPath(r.pts, 12);
+      el("path", { d: d, class: "line", "marker-end": "url(#" + markerOf(ed, false) + ")" }, g);
+      el("path", { d: d, class: "hit" }, g);
+      g.addEventListener("click", function () { pick(sid); });
+      onKey(g, function () { pick(sid); });
+      v.eg[ed._id] = [g];
+      if (r.label) {
+        var lp = r.lpos, tw = labelWidth(r.label);
+        var lg = el("g", { class: "elabel" + (ed.kind ? " " + ed.kind : ""), "data-e": ed._id }, labelLayer);
+        el("rect", { x: lp[0] - tw / 2, y: lp[1] - 10, width: tw, height: 20, rx: 10 }, lg);
+        el("text", { x: lp[0], y: lp[1] + 4, "text-anchor": "middle" }, lg).textContent = plain(r.label);
+        v.eg[ed._id].push(lg);
+      }
+    });
+
+    v.nodes.forEach(function (nd) {
+      var L = nd.x - nd.w / 2, T = nd.y - nd.h / 2, R = nd.x + nd.w / 2, B = nd.y + nd.h / 2;
+      var cls = "node " + nd.kind + " " + (nd._lane ? ACTOR_CLASS[nd._lane] : "gx") + (nd.dot ? " dot" : "") + (nd.kind === "end" ? " out-" + (OUTCOMES[nd.outcome] ? nd.outcome : "other") : "");
+      var who = actorLabel(nd);
+      var g = el("g", { class: cls, tabindex: "0", role: "button", "data-id": nd.id, "aria-label": KIND_NAMES[nd.kind] + ": " + plain(nd.title || nd.id) + (who ? ", " + who : "") }, nodeLayer);
+      el("title", {}, g).textContent = plain(nd.title || nd.id) + (nd.kind === "decision" && nd.question ? "\n" + plain(nd.question) : "");
+      v.g[nd.id] = g;
+      if (nd.dot) el("circle", { class: "box", cx: nd.x, cy: nd.y, r: 8 }, g);
+      else if (nd.kind === "decision") {
+        el("path", { class: "box", d: "M" + nd.x + "," + T + " L" + R + "," + nd.y + " L" + nd.x + "," + B + " L" + L + "," + nd.y + " Z", "stroke-linejoin": "round" }, g);
+        var kk = clip((DECIDERS[nd.decidedBy] ? { rule: "Rule", model: "Model", person: "Person" }[nd.decidedBy] : "Decision") + (who ? " · " + who : ""), 20);
+        el("text", { x: nd.x - 16, y: T + 10, class: "kind", "text-anchor": "end" }, g).textContent = kk;
+        var y0 = nd.y + 4.5 - (nd.lines.length - 1) * 8;
+        nd.lines.forEach(function (ln, i) { el("text", { x: nd.x, y: y0 + i * 16, class: "title", "text-anchor": "middle" }, g).textContent = ln; });
+      } else if (nd.kind === "start" || nd.kind === "end") {
+        el("rect", { class: "box", x: L, y: T, width: nd.w, height: nd.h, rx: nd.h / 2 }, g);
+        if (nd.kind === "start") el("circle", { class: "mark", cx: L + 22, cy: nd.y, r: 6.5 }, g);
+        else { el("circle", { class: "mark ring", cx: L + 22, cy: nd.y, r: 7.5 }, g); el("circle", { class: "mark", cx: L + 22, cy: nd.y, r: 4 }, g); }
+        el("text", { x: L + 38, y: nd.y + 5, class: "title" }, g).textContent = nd.label;
+      } else {
+        el("rect", { class: "box", x: L, y: T, width: nd.w, height: nd.h, rx: 12 }, g);
+        var x0 = L + 14;
+        if (nd.kind === "sub") { el("line", { class: "bars", x1: L + 7, x2: L + 7, y1: T + 6, y2: B - 6 }, g); el("line", { class: "bars", x1: R - 7, x2: R - 7, y1: T + 6, y2: B - 6 }, g); x0 = L + 18; }
+        var ky = nd.y - (nd.subl ? 16 : 6);
+        el("text", { x: x0, y: ky, class: "kind" }, g).textContent = nd.kicker;
+        el("text", { x: x0, y: ky + 18, class: "title" }, g).textContent = nd.label;
+        if (nd.subl) el("text", { x: x0, y: ky + 34, class: "sub" }, g).textContent = nd.subl;
+        if (nd.kind === "wait") { el("circle", { class: "ico", cx: R - 21, cy: T + 19, r: 8 }, g); el("path", { class: "ico", d: "M" + (R - 21) + "," + (T + 14) + " V" + (T + 19) + " H" + (R - 17) }, g); }
+        if (nd.kind === "sub" && nd.process && P[nd.process]) el("text", { x: R - 16, y: T + 16, class: "drill", "text-anchor": "end" }, g).textContent = "Open ›";
+        if (nd.status) {
+          var st = clip(nd.status, 26), sw = st.length * 6.2 + 16, sg = el("g", { class: "stpill" }, g);
+          el("rect", { x: R - 12 - sw, y: B - 9, width: sw, height: 18, rx: 9 }, sg);
+          el("text", { x: R - 12 - sw / 2, y: B + 3.5, "text-anchor": "middle" }, sg).textContent = st;
+        }
+      }
+      g.addEventListener("click", function () { pick(nd.id); });
+      g.addEventListener("dblclick", function () { if (nd.kind === "sub" && nd.process && P[nd.process]) open(nd.process); });
+      onKey(g, function () { pick(nd.id); });
+      g.addEventListener("mouseenter", function () { if (!state.walk && !state.path) highlight(nd.id); });
+      g.addEventListener("mouseleave", function () { if (!state.walk && !state.path) restore(); });
+    });
+
+    restore();
+    renderNav();
+    applyZoom();
+    showErrors();
+  }
+
+  function renderLegend(p) {
+    var used = {}, kinds = {}, html = "";
+    p.nodes.forEach(function (nd) { if (nd._lane) used[nd._lane] = true; kinds[nd.kind] = true; });
+    function ico(inner) { return '<svg viewBox="0 0 22 14" aria-hidden="true">' + inner + "</svg>"; }
+    html += "<span>" + ico('<rect x="1" y="2" width="20" height="10" rx="5"/><circle cx="6" cy="7" r="2" style="fill:var(--muted)"/>') + "Start</span>";
+    html += "<span>" + ico('<rect x="1" y="1" width="20" height="12" rx="3"/>') + "Step</span>";
+    html += "<span>" + ico('<path d="M11,1 L21,7 L11,13 L1,7 Z"/>') + "Decision: one labelled way out per answer</span>";
+    if (kinds.wait) html += "<span>" + ico('<rect x="1" y="1" width="20" height="12" rx="3" stroke-dasharray="2 3"/>') + "Wait</span>";
+    if (kinds.sub) html += "<span>" + ico('<rect x="1" y="1" width="20" height="12" rx="3"/><path d="M4.5,2 V12 M17.5,2 V12"/>') + "Sub-process: double-click to open</span>";
+    html += "<span>" + ico('<rect x="1" y="2" width="20" height="10" rx="5"/><circle cx="6" cy="7" r="2.6"/>') + 'End: <b style="color:var(--py)">success</b> <b style="color:var(--exit)">failure</b> <b style="color:var(--faint)">other</b></span>';
+    if (p.edges.some(function (e) { return e.kind === "error"; })) html += "<span>" + ico('<path d="M1,7 H21" style="stroke:var(--exit)" stroke-dasharray="5 3"/>') + "Error exit</span>";
+    if (p.edges.some(function (e) { return e.kind === "timeout"; })) html += "<span>" + ico('<path d="M1,7 H21" style="stroke:var(--io)" stroke-dasharray="2 3"/>') + "Nothing came in time</span>";
+    if (p.nodes.some(function (nd) { return nd.status && !nd.dot; })) html += "<span><b>status</b>the status after the step</span>";
+    ACTORS.forEach(function (a) { if (used[a.id]) html += '<span class="' + ACTOR_CLASS[a.id] + '"><i></i>' + esc(a.label || a.id) + "</span>"; });
+    html += '<span class="hint">Drag to move · ⌘ or Ctrl + scroll to zoom · select a box or a line · Walk it: pick an answer at each decision (keys 1 to 9, Backspace to step back)</span>';
+    document.getElementById("legend").innerHTML = html;
+  }
+
+  /* ---------- Lighting ---------- */
+  function paint(nodeHot, edgeHot, on, lit) {
+    var v = state.v, p = cur();
+    svg.classList.toggle("dim", !!on);
+    p.nodes.forEach(function (nd) {
+      var g = v.g[nd.id];
+      g.classList.toggle("hot", !!on && !!nodeHot[nd.id]);
+      g.classList.toggle("sel", nd.id === state.sel || nd.id === state.focus);
+      g.classList.remove("cur", "opt");
+    });
+    p.edges.forEach(function (ed) {
+      var hot = !!on && !!edgeHot[ed._id];
+      (v.eg[ed._id] || []).forEach(function (g, i) {
+        g.classList.toggle("hot", hot);
+        g.classList.toggle("lit", hot && !!lit);
+        if (!i) g.querySelector("path.line").setAttribute("marker-end", "url(#" + markerOf(ed, hot) + ")");
+      });
+    });
+  }
+  function highlight(sel) {
+    var p = cur(), nodes = {}, edges = {};
+    if (!sel) { paint({}, {}, false); return; }
+    if (sel.indexOf("edge:") === 0) {
+      var ed = p.edgeById[sel.slice(5)];
+      if (ed) { edges[ed._id] = true; nodes[ed.from] = nodes[ed.to] = true; }
+      paint(nodes, edges, !!ed);
+      return;
+    }
+    if (!p.byId[sel]) { paint({}, {}, false); return; }
+    nodes[sel] = true;
+    p.out[sel].concat(p.inc[sel]).forEach(function (e) { edges[e._id] = true; nodes[e.from] = nodes[e.to] = true; });
+    paint(nodes, edges, true);
+  }
+  function lightPath(ids, eds) {
+    var nodes = {}, edges = {};
+    ids.forEach(function (id) { nodes[id] = true; });
+    eds.forEach(function (e) { edges[e._id] = true; });
+    paint(nodes, edges, true, true);
+  }
+  function flowById(id) { return FLOWS.filter(function (f) { return f.id === id; })[0]; }
+  /* a named path as nodes and the ways between them */
+  function flowPath(f) {
+    var p = P[f.process], ids = (f.steps || []).map(function (s) { return s.node; }), eds = [];
+    for (var i = 1; i < ids.length; i++) {
+      var e = (p.out[ids[i - 1]] || []).filter(function (x) { return x.to === ids[i]; })[0];
+      if (e) eds.push(e); else warn("Named path " + f.id + ": no way leads from " + ids[i - 1] + " to " + ids[i]);
+    }
+    return { nodes: ids.filter(function (id) { return p.byId[id]; }), edges: eds };
+  }
+  function activePath() {
+    if (!state.path) return null;
+    if (state.path.type === "flow") { var f = flowById(state.path.id); return f && f.process === state.proc ? flowPath(f) : null; }
+    return cur().paths[state.path.i] || null;
+  }
+  function restore() {
+    var p = cur(), v = state.v, pa;
+    if (state.walk) {
+      var w = state.walk, here = w.nodes[w.nodes.length - 1];
+      lightPath(w.nodes, w.edges);
+      v.g[here].classList.add("cur");
+      p.out[here].forEach(function (e) { v.g[e.to].classList.add("opt"); });
+    } else if ((pa = activePath())) lightPath(pa.nodes, pa.edges);
+    else if (state.sel) highlight(state.sel);
+    else if (state.hl) { var ns = {}; p.nodes.forEach(function (nd) { if (nd._lane === state.hl.actor) ns[nd.id] = true; }); paint(ns, {}, true); }
+    else if (state.q) find();
+    else paint({}, {}, false);
+  }
+  function matches(nd, q) {
+    var hay = [nd.title, nd.sub, nd.question, nd.oneLine, nd.status, actorLabel(nd), nd.id, nd.name].concat((nd.links || []).map(function (l) { return l.name; })).concat(nd.reads || []).concat(nd.changes || []).join("\n").toLowerCase();
+    return hay.indexOf(q) >= 0;
+  }
+  function find() {
+    var q = state.q.toLowerCase(), p = cur(), hits = {}, n = 0, other = 0;
+    p.nodes.forEach(function (nd) { if (matches(nd, q)) { hits[nd.id] = true; n++; } });
+    ORDER.forEach(function (id) { if (id !== p.id) P[id].nodes.forEach(function (nd) { if (matches(nd, q)) other++; }); });
+    paint(hits, {}, true);
+    document.getElementById("findn").textContent = n + " of " + p.nodes.length + (other ? " · " + other + " elsewhere" : "");
+  }
+  function reveal(id) {
+    var g = state.v && state.v.g[id];
+    if (!g) return;
+    var r = g.getBoundingClientRect(), s = scroller.getBoundingClientRect();
+    if (r.top >= s.top + 8 && r.bottom <= s.bottom - 8 && r.left >= s.left + 8 && r.right <= s.right - 8) return;
+    scroller.scrollBy({ top: r.top + r.height / 2 - (s.top + s.height / 2), left: r.left + r.width / 2 - (s.left + s.width / 2), behavior: "smooth" });
+  }
+
+  /* ---------- Moving about ---------- */
+  function go(procId, sel) {
+    if (!P[procId]) return;
+    if (procId !== state.proc) { state.path = null; state.walk = null; state.hl = null; if (!state.lanesSet) state.lanes = lanesDefault(procId); }
+    var moved = procId !== state.proc;
+    state.proc = procId; state.sel = sel || null; state.focus = null;
+    render();
+    if (moved) { startZoom(); applyZoom(); }
+    showDetail();
+    if (sel) reveal(sel);
+  }
+  function open(procId) { state.from = state.proc; go(procId); }
+  /* a click on the chart: in a walk it takes that way; otherwise it selects */
+  function pick(id) {
+    if (state.walk) {
+      var w = state.walk, here = w.nodes[w.nodes.length - 1], p = cur();
+      var e = id.indexOf("edge:") === 0 ? (p.edgeById[id.slice(5)] && p.edgeById[id.slice(5)].from === here ? p.edgeById[id.slice(5)] : null) : p.out[here].filter(function (x) { return x.to === id; })[0];
+      if (e) step(e);
+      return;
+    }
+    select(id);
+  }
+  function select(id) {
+    state.sel = id; state.focus = null; state.path = null; state.hl = null;
+    restore();
+    showDetail();
+  }
+  function setPath(pa) {
+    state.sel = null; state.focus = null; state.hl = null; state.walk = null; state.path = pa;
+    syncWalk();
+    restore();
+    showDetail();
+  }
+  function startWalk() {
+    var p = cur();
+    if (!p.start) return;
+    state.sel = null; state.focus = null; state.path = null; state.hl = null;
+    state.walk = { nodes: [p.start.id], edges: [] };
+    syncWalk(); restore(); showDetail(); reveal(p.start.id);
+  }
+  function step(e) {
+    var w = state.walk;
+    w.edges.push(e); w.nodes.push(e.to);
+    restore(); showDetail(); reveal(e.to);
+  }
+  function back() {
+    var w = state.walk;
+    if (w.edges.length) { w.edges.pop(); w.nodes.pop(); }
+    restore(); showDetail(); reveal(w.nodes[w.nodes.length - 1]);
+  }
+  function leaveWalk() { state.walk = null; syncWalk(); restore(); showDetail(); }
+  function syncWalk() {
+    var b = document.getElementById("walk");
+    b.setAttribute("aria-pressed", String(!!state.walk));
+    b.textContent = state.walk ? "Leave the walk" : "Walk it";
+  }
+  document.getElementById("walk").onclick = function () { if (state.walk) leaveWalk(); else startWalk(); };
+
+  function renderNav() {
+    var layers = document.getElementById("layers"), p = cur();
+    layers.innerHTML = ORDER.map(function (id) {
+      var s = P[id].src, n = numbers(P[id]);
+      return '<button type="button" data-proc="' + esc(id) + '" aria-pressed="' + (state.proc === id) + '" title="' + esc(plain(s.title || s.label || id)) + '">' + esc(plain(s.label || s.title || id)) + '<span class="n">' + pathsText(n) + "</span></button>";
+    }).join("");
+    layers.querySelectorAll("button").forEach(function (b) { b.onclick = function () { state.from = null; go(b.getAttribute("data-proc")); }; });
+    var ln = document.getElementById("lanes");
+    ln.innerHTML = [[false, "Off"], [true, "By who does it"]].map(function (x) {
+      return '<button type="button" data-lanes="' + (x[0] ? 1 : 0) + '" aria-pressed="' + (state.lanes === x[0]) + '">' + x[1] + "</button>";
+    }).join("");
+    ln.querySelectorAll("button").forEach(function (b) { b.onclick = function () { state.lanes = b.getAttribute("data-lanes") === "1"; state.lanesSet = true; render(); startZoom(); applyZoom(); }; });
+    var fa = document.getElementById("foldall"), anyOpen = state.v.lanes.some(function (l) { return !l.lane.folded; });
+    fa.hidden = !state.lanes;
+    fa.textContent = anyOpen ? "Collapse lanes" : "Expand lanes";
+    fa.onclick = function () { state.v.lanes.forEach(function (l) { state.fold[p.id + "|" + l.lane.id] = anyOpen; }); render(); };
+    syncWalk();
+  }
+
+  function showErrors() {
+    var bx = document.getElementById("dataerr");
+    if (!errors.length) { bx.hidden = true; return; }
+    bx.hidden = false;
+    bx.innerHTML = "<b>The design data has problems:</b> " + errors.map(esc).join(" · ");
+  }
+
+  /* ---------- Detail panel ---------- */
+  function refs(r) { return (r || []).map(function (x) { return '<span class="chip ref">' + esc(x) + "</span>"; }).join(""); }
+  function list(items) { return '<ul class="plain">' + (items || []).map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ul>"; }
+  /* a section of the panel: it opens and closes, and stays as the reader left it */
+  function sec(title, body) {
+    if (!body) return "";
+    var k = String(title).split(" · ")[0];
+    return '<details class="sec" data-k="' + esc(k) + '"' + (state.closed[k] ? "" : " open") + "><summary><h4>" + esc(title) + "</h4></summary>" + body + "</details>";
+  }
+  function example(text) { return text ? '<div class="example"><b>Example</b><span>' + fmt(text) + "</span></div>" : ""; }
+  function sourcesList(items) {
+    if (!items || !items.length) return "";
+    return sec("Why it is there and where it comes from", '<ul class="srcs">' + items.map(function (s) {
+      var i = DOC_IDS.indexOf(s.doc), name = DOCS[s.doc];
+      if (name == null) warn("A source names doc " + s.doc + ", which is not in docs");
+      return '<li class="t' + (i < 0 ? 5 : i % 6) + '"><span class="sd">' + esc(name == null ? s.doc : name) + '</span><span class="sw">' + esc(s.where) + '</span><span class="ss">' + fmt(s.says) + "</span></li>";
+    }).join("") + "</ul>");
+  }
+  function factsBlock(f) {
+    var keys = Object.keys(f || {}).filter(function (k) { return f[k]; });
+    return keys.length ? '<dl class="facts">' + keys.map(function (k) { return "<dt>" + esc(k) + "</dt><dd>" + fmt(f[k]) + "</dd>"; }).join("") + "</dl>" : "";
+  }
+  function back1(label) { return '<button class="cta" type="button" data-overview="1">' + esc(label || "Back to the overview") + "</button>"; }
+  function actorChip(nd) { return nd._lane && nd.actor ? '<span class="chip grp ' + ACTOR_CLASS[nd._lane] + '">' + esc(actorLabel(nd)) + "</span>" : ""; }
+  function kindChip(nd) {
+    if (nd.kind === "end") { var o = OUTCOMES[nd.outcome] ? nd.outcome : "other"; return '<span class="chip ' + (o === "other" ? "" : o) + '">End · ' + esc(OUTCOMES[o].toLowerCase()) + "</span>"; }
+    return '<span class="chip ' + nd.kind + '">' + esc(KIND_NAMES[nd.kind]) + "</span>";
+  }
+  function statusChip(s) { return s ? '<span class="chip status">' + esc(plain(s)) + "</span>" : ""; }
+  function edgeChip(e) { return e.kind === "error" ? '<span class="chip k error">error</span>' : e.kind === "timeout" ? '<span class="chip k timeout">nothing came</span>' : e._back ? '<span class="chip k">goes back</span>' : ""; }
+  function title(p, id) { var n = p.byId[id]; return n ? plain(n.title || id) : id; }
+  function wayButtons(p, eds, far) {
+    return '<div class="toollist">' + eds.map(function (e) {
+      var o = p.byId[e[far]];
+      return '<button type="button" data-edge="edge:' + esc(e._id) + '"><span class="tn plainname">' + (far === "to" ? (e.label ? esc(plain(e.label)) + " → " : "→ ") : "") + esc(title(p, o.id)) + (far === "from" && e.label ? " · " + esc(plain(e.label)) : "") + edgeChip(e) + '</span><span class="td">' + esc(KIND_NAMES[o.kind]) + (e.says ? " · " + fmt(e.says) : "") + "</span></button>";
+    }).join("") + "</div>";
+  }
+  function pathLine(p, pa) {
+    var picks = pa.edges.filter(function (e) { return p.byId[e.from].kind === "decision" || e.kind; }).map(function (e) { return title(p, e.from) + " " + plain(e.label || e.kind || ""); });
+    return count(pa.nodes.length, "node", "nodes") + (picks.length ? " · " + picks.join(" · ") : "");
+  }
+  function pathButtons(p, paths) {
+    var shown = paths.slice(0, LIST_CAP);
+    return '<div class="toollist">' + shown.map(function (pa) {
+      var end = p.byId[pa.end];
+      return '<button type="button" data-path="' + pa.i + '"><span class="tn plainname">' + (pa.i + 1) + " · → " + esc(title(p, pa.end)) + '</span><span class="td">' + esc(pathLine(p, pa)) + "</span>" + (end.status ? '<span class="tb">ends ' + esc(plain(end.status)) + "</span>" : "") + "</button>";
+    }).join("") + "</div>" + (paths.length > shown.length ? '<p class="note">' + (paths.length - shown.length) + " more. Select a step or an end to see only the paths through it, or walk the chart.</p>" : "");
+  }
+  function stepsList(p, ids, eds, says) {
+    var status = "";
+    return '<ol class="steps">' + ids.map(function (id, i) {
+      var nd = p.byId[id], e = eds[i];
+      if (nd.status) status = nd.status;
+      var took = e && (e.label || e.kind) ? ' <span class="chip k' + (e.kind ? " " + e.kind : "") + '">' + esc(plain(e.label || e.kind)) + "</span>" : "";
+      return '<li><button type="button" data-step="' + esc(id) + '"><span class="sn">' + (i + 1) + '</span><span class="st">' + esc(title(p, id)) + took + '</span><span class="ss">' + (says && says[i] ? fmt(says[i]) : esc(nd.kind === "decision" ? plain(nd.question || "") : actorLabel(nd))) + (nd.status ? " " + statusChip(nd.status) : "") + "</span></button></li>";
+    }).join("") + "</ol>";
+  }
+  function lastStatus(p, ids) { var s = ""; ids.forEach(function (id) { if (p.byId[id].status) s = p.byId[id].status; }); return s; }
+
+  function nodeDetail(id) {
+    var p = cur(), nd = p.byId[id], a = ACTOR[nd.actor];
+    var h = '<div class="kindrow">' + kindChip(nd) + actorChip(nd) + statusChip(nd.status) + refs(nd.refs) + "</div>";
+    h += "<h3>" + esc(plain(nd.title || id)) + "</h3>";
+    if (nd.kind === "decision" && nd.question) h += '<p class="question">' + fmt(nd.question) + "</p>";
+    if (nd.oneLine) h += '<p class="desc"><b>' + fmt(nd.oneLine) + "</b></p>";
+    if (nd.desc) h += '<p class="desc">' + fmt(nd.desc) + "</p>";
+    if (nd.kind === "end" && nd.means) h += '<p class="desc"><b>What it means.</b> ' + fmt(nd.means) + "</p>";
+    var f = {};
+    if (nd.kind === "start") f["Started by"] = nd.trigger || p.src.trigger;
+    f[nd.kind === "decision" ? "Who decides" : nd.kind === "wait" ? "Waits for" : nd.kind === "start" ? "Who starts it" : "Done by"] = a ? (a.label || a.id) + (ACTOR_KINDS[a.kind] ? " (" + ACTOR_KINDS[a.kind].toLowerCase() + ")" : "") + (a.name ? " · `" + a.name + "`" : "") : "";
+    if (nd.name) f["In the code"] = "`" + nd.name + "`";
+    if (nd.kind === "decision") f["How it is decided"] = (DECIDERS[nd.decidedBy] || "") + (nd.rule ? (DECIDERS[nd.decidedBy] ? ": " : "") + nd.rule : "");
+    if (nd.kind === "wait") { f["Kind of wait"] = WAITS[nd.waitFor] || ""; f["What it waits for"] = nd.waitsFor; f["When nothing comes"] = nd.timeout; }
+    f[nd.kind === "end" ? "Status at the end" : "Status after it"] = nd.status ? "`" + plain(nd.status) + "`" : "";
+    h += factsBlock(f);
+    if (nd.kind === "sub" && nd.process && P[nd.process]) h += '<button class="cta go" type="button" data-open="' + esc(nd.process) + '">Open ' + esc(plain(P[nd.process].src.label || P[nd.process].src.title || nd.process)) + " ›</button>";
+    if ((nd.reads || []).length) h += sec("Reads · " + nd.reads.length, list(nd.reads));
+    if ((nd.changes || []).length) h += sec("Changes · " + nd.changes.length, list(nd.changes));
+    h += linksBlock(nd.links);
+    if (p.out[id].length) h += sec((nd.kind === "decision" ? "Answers" : "Ways out") + " · " + p.out[id].length, wayButtons(p, p.out[id], "to"));
+    if (p.inc[id].length) h += sec("Ways in · " + p.inc[id].length, wayButtons(p, p.inc[id], "from"));
+    var through = p.paths.filter(function (pa) { return pa.nodes.indexOf(id) >= 0; });
+    if (p.paths.length) h += sec((nd.kind === "end" ? "Paths that end here" : "Paths through it") + " · " + through.length + " of " + pathsText(numbers(p)), through.length ? pathButtons(p, through) : '<p class="note">No path from the start to an end passes here without passing a node twice.</p>');
+    h += sourcesList(nd.sources);
+    if (nd.note) h += '<p class="note">' + fmt(nd.note) + "</p>";
+    return h + back1();
+  }
+  function edgeDetail(sel) {
+    var p = cur(), e = p.edgeById[sel.slice(5)];
+    if (!e) return overview();
+    var A = p.byId[e.from], B = p.byId[e.to];
+    var h = '<div class="kindrow"><span class="chip">' + (A.kind === "decision" ? "Answer" : "Way") + "</span>" + edgeChip(e) + "</div>";
+    h += "<h3>" + esc(title(p, e.from)) + (e.label ? " · " + esc(plain(e.label)) : "") + " → " + esc(title(p, e.to)) + "</h3>";
+    if (A.kind === "decision" && A.question) h += '<p class="desc">' + fmt(A.question) + " <b>" + fmt(e.label || "") + ".</b></p>";
+    if (e.says) h += '<p class="desc">' + fmt(e.says) + "</p>";
+    h += factsBlock({ "Taken when": e.kind === "error" ? "The step fails" + (e.label ? ": " + e.label : "") : e.kind === "timeout" ? "Nothing comes in time" + (e.label ? ": " + e.label : "") : A.kind === "decision" ? "The answer is " + (e.label || "") : e.label, "Goes back": e._back ? "Yes: it leads to a node the process has already passed" : "", "What stops the loop": e.stops });
+    h += '<div class="toollist"><button type="button" data-node="' + esc(e.from) + '"><span class="tn plainname">' + esc(title(p, e.from)) + '</span><span class="td">From · ' + esc(KIND_NAMES[A.kind]) + "</span></button>";
+    h += '<button type="button" data-node="' + esc(e.to) + '"><span class="tn plainname">' + esc(title(p, e.to)) + '</span><span class="td">To · ' + esc(KIND_NAMES[B.kind]) + "</span></button></div>";
+    h += sourcesList(e.sources);
+    return h + back1();
+  }
+  function pathDetail() {
+    var p = cur(), isFlow = state.path.type === "flow", f = isFlow ? flowById(state.path.id) : null, pa = activePath();
+    if (!pa) return overview();
+    var last = pa.nodes[pa.nodes.length - 1], end = p.byId[last];
+    var h = '<div class="kindrow"><span class="chip">' + (isFlow ? "Named path" : "Path " + (state.path.i + 1) + " of " + pathsText(numbers(p))) + "</span>" + (end.kind === "end" ? kindChip(end) : "") + "</div>";
+    h += "<h3>" + esc(isFlow ? plain(f.title) : "→ " + title(p, last)) + "</h3>";
+    if (isFlow) h += example(f.example);
+    if (end.kind === "end" && end.means) h += '<p class="desc">' + fmt(end.means) + "</p>";
+    var ls = lastStatus(p, pa.nodes);
+    h += factsBlock({ "Nodes passed": String(pa.nodes.length), "Decisions taken": String(pa.nodes.filter(function (id) { return p.byId[id].kind === "decision"; }).length), "Status at the end": ls ? "`" + plain(ls) + "`" : "" });
+    h += stepsList(p, pa.nodes, pa.edges, isFlow ? f.steps.map(function (s) { return s.says; }) : null);
+    if (isFlow && f.note) h += '<p class="note">' + fmt(f.note) + "</p>";
+    return h + back1();
+  }
+  function walkDetail() {
+    var p = cur(), w = state.walk, here = w.nodes[w.nodes.length - 1], nd = p.byId[here], outs = p.out[here];
+    var h = '<div class="kindrow"><span class="chip decision">Walk · node ' + w.nodes.length + "</span>" + kindChip(nd) + actorChip(nd) + "</div>";
+    h += "<h3>" + esc(plain(nd.title || here)) + "</h3>";
+    if (nd.kind === "decision" && nd.question) h += '<p class="question">' + fmt(nd.question) + "</p>";
+    else if (nd.oneLine) h += '<p class="desc"><b>' + fmt(nd.oneLine) + "</b></p>";
+    if (nd.kind === "end") h += '<p class="desc"><b>The path ends here.</b> ' + fmt(nd.means || "") + "</p>";
+    if (nd.kind === "wait") h += factsBlock({ "What it waits for": nd.waitsFor, "When nothing comes": nd.timeout });
+    var ls = lastStatus(p, w.nodes);
+    h += factsBlock({ "Status now": ls ? "`" + plain(ls) + "`" : "" });
+    if (outs.length) h += sec(nd.kind === "decision" ? "Pick an answer" : outs.length > 1 ? "Pick a way on" : "Next", '<div class="toollist">' + outs.map(function (e, i) {
+      return '<button type="button" data-walk="go:' + esc(e._id) + '"><span class="tn plainname"><span class="tk">' + (i + 1) + "</span> " + (e.label ? esc(plain(e.label)) + " → " : "→ ") + esc(title(p, e.to)) + edgeChip(e) + '</span><span class="td">' + esc(KIND_NAMES[p.byId[e.to].kind]) + (e.says ? " · " + fmt(e.says) : "") + "</span></button>";
+    }).join("") + "</div>");
+    else if (nd.kind !== "end") h += '<p class="note">No way leads on from here, and it is not an end.</p>';
+    if (nd.kind === "sub" && nd.process && P[nd.process]) h += '<button class="cta go" type="button" data-open="' + esc(nd.process) + '">Open ' + esc(plain(P[nd.process].src.label || nd.process)) + " ›</button>";
+    h += '<div class="rowbtns"><button type="button" class="tool" data-walk="back"' + (w.edges.length ? "" : " disabled") + '>Step back</button><button type="button" class="tool" data-walk="restart"' + (w.edges.length ? "" : " disabled") + '>Start again</button><button type="button" class="tool" data-walk="leave">Leave the walk</button></div>';
+    h += sec("The way so far · " + w.nodes.length, stepsList(p, w.nodes, w.edges, null));
+    return h;
+  }
+  function overview() {
+    var p = cur(), s = p.src, n = numbers(p), h;
+    h = '<div class="kindrow"><span class="chip">Overview</span>' + refs(s.refs) + "</div><h3>" + esc(plain(s.title || s.label || p.id)) + "</h3>";
+    if (state.from && P[state.from] && state.from !== p.id) h += '<button class="cta" type="button" data-proc="' + esc(state.from) + '">Back to ' + esc(plain(P[state.from].src.label || state.from)) + "</button>";
+    h += '<p class="desc">' + (s.desc ? fmt(s.desc) + " " : "") + "Select a box for what it does, a line for the way it takes, or walk the chart: pick an answer at each decision and follow one path to its end.</p>";
+    if (p.start) h += '<button class="cta go" type="button" data-walk="start">Walk it from the start</button>';
+    h += factsBlock({ "Starts when": s.trigger || (p.start && p.start.trigger), "What it follows": s.subject,
+      "In numbers": count(n.steps, "step", "steps") + " · " + count(n.decisions, "decision", "decisions") + " · " + count(n.ends, "end", "ends") + " · " + pathsText(n) + " " + plural(n.paths, "path", "paths") + (n.loops ? " · " + count(n.loops, "loop", "loops") : "") });
+    (s.about || []).forEach(function (b) { h += sec(b.title, (b.text ? '<p class="desc">' + fmt(b.text) + "</p>" : "") + (b.items ? list(b.items) : "")); });
+    var ends = p.nodes.filter(function (nd) { return nd.kind === "end"; });
+    if (ends.length) h += sec("Ends · " + ends.length, '<div class="toollist">' + ends.map(function (nd) {
+      var k = p.paths.filter(function (pa) { return pa.end === nd.id; }).length, o = OUTCOMES[nd.outcome] ? nd.outcome : "other";
+      return '<button type="button" data-node="' + esc(nd.id) + '"><span class="tn plainname">' + esc(plain(nd.title || nd.id)) + ' <span class="chip k ' + (o === "other" ? "" : o) + '">' + esc(OUTCOMES[o].toLowerCase()) + '</span></span><span class="td">' + fmt(nd.means || "") + '</span><span class="tb">' + count(k, "path ends", "paths end") + " here</span></button>";
+    }).join("") + "</div>");
+    var fl = FLOWS.filter(function (f) { return f.process === p.id; });
+    if (fl.length) h += sec("Named paths · " + fl.length, '<div class="toollist">' + fl.map(function (f) {
+      return '<button type="button" data-flow="' + esc(f.id) + '"><span class="tn plainname">' + esc(plain(f.title)) + '</span><span class="td">' + fmt(f.example || (f.steps || []).length + " nodes") + "</span></button>";
+    }).join("") + "</div>");
+    if (p.paths.length) h += sec("Every path · " + pathsText(n), '<p class="note">Each way from the start to an end that passes no node twice. A loop adds no path: walk the chart to go round one.</p>' + pathButtons(p, p.paths));
+    var loops = p.edges.filter(function (e) { return e._back; });
+    if (loops.length) h += sec("Loops · " + loops.length, '<div class="toollist">' + loops.map(function (e) {
+      return '<button type="button" data-edge="edge:' + esc(e._id) + '"><span class="tn plainname">' + esc(title(p, e.from)) + (e.label ? " · " + esc(plain(e.label)) : "") + " → " + esc(title(p, e.to)) + '</span><span class="td">' + (e.stops ? "Stops: " + fmt(e.stops) : "Nothing says what stops it.") + "</span></button>";
+    }).join("") + "</div>");
+    var who = ACTORS.filter(function (a) { return p.nodes.some(function (nd) { return nd.actor === a.id; }); });
+    if (who.length) h += sec("Who does what · " + who.length, '<div class="toollist">' + who.map(function (a) {
+      var k = p.nodes.filter(function (nd) { return nd.actor === a.id; }).length;
+      return '<button type="button" class="' + ACTOR_CLASS[a.id] + '" data-actor="' + esc(a.id) + '"><span class="tn plainname">' + esc(a.label || a.id) + ' <span class="chip k grp">' + esc((ACTOR_KINDS[a.kind] || "").toLowerCase() || "doer") + '</span></span><span class="td">' + fmt(a.desc || "") + '</span><span class="tb">' + count(k, "node", "nodes") + " here</span></button>";
+    }).join("") + "</div>");
+    var sts = {}, stOrder = [];
+    p.nodes.forEach(function (nd) { if (nd.status) { var k = plain(nd.status); if (!sts[k]) { sts[k] = []; stOrder.push(k); } sts[k].push(title(p, nd.id)); } });
+    if (stOrder.length) h += sec("Statuses · " + stOrder.length, '<ul class="plain">' + stOrder.map(function (k) { return "<li><code>" + esc(k) + "</code> after " + sts[k].map(esc).join(", ") + "</li>"; }).join("") + "</ul>");
+    if (ORDER.length > 1) h += sec("Processes · " + ORDER.length, '<div class="toollist">' + ORDER.map(function (id) {
+      var x = P[id].src, m = numbers(P[id]);
+      return '<button type="button" data-proc="' + esc(id) + '"' + (id === p.id ? " disabled" : "") + '><span class="tn plainname">' + esc(plain(x.title || x.label || id)) + '</span><span class="td">' + fmt(x.sub || "") + '</span><span class="tb">' + count(m.steps, "step", "steps") + " · " + count(m.decisions, "decision", "decisions") + " · " + pathsText(m) + " " + plural(m.paths, "path", "paths") + "</span></button>";
+    }).join("") + "</div>");
+    h += linksBlock(s.links);
+    h += sourcesList(s.sources);
+    if (s.note) h += '<p class="note">' + fmt(s.note) + "</p>";
+    return h;
+  }
+  function actorDetail(id) {
+    var p = cur(), a = ACTOR[id], mine = p.nodes.filter(function (nd) { return nd.actor === id; });
+    var h = '<div class="kindrow"><span class="chip grp ' + ACTOR_CLASS[id] + '">' + esc(ACTOR_KINDS[a.kind] || "Doer") + "</span></div><h3>" + esc(a.label || id) + "</h3>";
+    if (a.desc) h += '<p class="desc">' + fmt(a.desc) + "</p>";
+    h += factsBlock({ "Its name in the code": a.name ? "`" + a.name + "`" : "" }) + linksBlock(a.links);
+    h += sec("What it does here · " + mine.length, '<div class="toollist">' + mine.map(function (nd) {
+      return '<button type="button" data-node="' + esc(nd.id) + '"><span class="tn plainname">' + esc(plain(nd.title || nd.id)) + '</span><span class="td">' + esc(KIND_NAMES[nd.kind]) + (nd.oneLine ? " · " + fmt(nd.oneLine) : nd.question ? " · " + fmt(nd.question) : "") + "</span></button>";
+    }).join("") + "</div>");
+    return h + back1();
+  }
+
+  function showDetail() {
+    var p = cur(), h;
+    if (!p) return;
+    if (state.walk) h = walkDetail();
+    else if (state.path) h = pathDetail();
+    else if (state.sel && state.sel.indexOf("edge:") === 0) h = edgeDetail(state.sel);
+    else if (state.sel && p.byId[state.sel]) h = nodeDetail(state.sel);
+    else if (state.hl && ACTOR[state.hl.actor]) h = actorDetail(state.hl.actor);
+    else h = overview();
+    panel.innerHTML = h;
+    panel.scrollTop = 0;
+    showErrors();
+    saySelected();
+  }
+  /* what the reader has selected: a node, a way, or else the process in view */
+  function saySelected() {
+    var p = cur(), id = p.id, name = plain(p.src.name || p.src.title || p.src.label || p.id);
+    if (state.sel && state.sel.indexOf("edge:") === 0 && p.edgeById[state.sel.slice(5)]) { id = p.id + "::" + state.sel; name = null; }
+    else if (state.sel && p.byId[state.sel]) { id = p.id + "::" + state.sel; name = plain(p.byId[state.sel].name || p.byId[state.sel].title || state.sel); }
+    if (!kitReady || id === said) return;
+    said = id;
+    kitSay({ type: "selected", id: id, name: name });
+  }
+  var LINK_KINDS = { database: "Database", langgraph: "Agent graph", architecture: "Architecture", sequence: "Sequence", "release-pipeline": "Release pipeline", flowchart: "Flowchart" };
+  /* what the element is in other designs: buttons the hub opens, plain chips when the page is opened alone */
+  function linksBlock(links) {
+    if (!links || !links.length) return "";
+    return sec("In other designs · " + links.length, '<div class="xlinks">' + links.map(function (l) {
+      var text = "<b>" + esc(LINK_KINDS[l.kind] || l.kind) + "</b>" + esc(l.name), tip = l.note ? ' title="' + esc(plain(l.note)) + '"' : "";
+      return KIT ? '<button type="button" data-lk="' + esc(l.kind) + '" data-ln="' + esc(l.name) + '"' + tip + ">" + text + "</button>" : '<span class="chip ref"' + tip + ">" + text + "</span>";
+    }).join("") + "</div>" + links.filter(function (l) { return l.note; }).map(function (l) { return '<p class="note"><code>' + esc(l.name) + "</code> " + fmt(l.note) + "</p>"; }).join(""));
+  }
+
+  panel.addEventListener("toggle", function (ev) {
+    var d = ev.target;
+    if (d && d.matches && d.matches("details.sec")) state.closed[d.getAttribute("data-k")] = !d.open;
+  }, true);
+  panel.addEventListener("click", function (ev) {
+    var t = ev.target.closest("button"), p = cur();
+    if (!t || t.disabled) return;
+    if (t.hasAttribute("data-lk")) { kitSay({ type: "open", kind: t.getAttribute("data-lk"), name: t.getAttribute("data-ln") }); return; }
+    if (t.hasAttribute("data-walk")) {
+      var w = t.getAttribute("data-walk");
+      if (w === "start" || w === "restart") startWalk();
+      else if (w === "back") back();
+      else if (w === "leave") leaveWalk();
+      else if (w.indexOf("go:") === 0 && p.edgeById[w.slice(3)]) step(p.edgeById[w.slice(3)]);
+    }
+    else if (t.hasAttribute("data-node")) { state.walk = null; syncWalk(); select(t.getAttribute("data-node")); reveal(t.getAttribute("data-node")); }
+    else if (t.hasAttribute("data-edge")) { select(t.getAttribute("data-edge")); }
+    else if (t.hasAttribute("data-step")) {
+      state.focus = t.getAttribute("data-step");
+      restore(); reveal(state.focus);
+      panel.querySelectorAll("[data-step]").forEach(function (b) { b.style.borderColor = b === t ? "var(--accent)" : ""; });
+    }
+    else if (t.hasAttribute("data-path")) setPath({ type: "path", i: Number(t.getAttribute("data-path")) });
+    else if (t.hasAttribute("data-flow")) setPath({ type: "flow", id: t.getAttribute("data-flow") });
+    else if (t.hasAttribute("data-open")) open(t.getAttribute("data-open"));
+    else if (t.hasAttribute("data-proc")) { var back2 = t.getAttribute("data-proc") === state.from; go(t.getAttribute("data-proc")); if (back2) state.from = null; showDetail(); }
+    else if (t.hasAttribute("data-actor")) { state.sel = null; state.path = null; state.hl = { actor: t.getAttribute("data-actor") }; restore(); showDetail(); }
+    else if (t.hasAttribute("data-overview")) { state.hl = null; state.path = null; select(null); }
+  });
+
+  /* ---------- The steps at a glance ---------- */
+  (function () {
+    var many = ORDER.length > 1, rows = "";
+    ORDER.forEach(function (pid) {
+      var p = P[pid];
+      p.nodes.forEach(function (nd) {
+        if (nd.kind === "start") return;
+        var outs = p.out[nd.id].map(function (e) { return (e.label ? plain(e.label) + " → " : "→ ") + title(p, e.to); }).join("; ");
+        rows += '<tr><td><button type="button" class="link" data-p="' + esc(pid) + '" data-n="' + esc(nd.id) + '">' + esc(plain(nd.title || nd.id)) + "</button></td>" + (many ? "<td>" + esc(plain(p.src.label || pid)) + "</td>" : "") + "<td>" + kindChip(nd) + "</td><td>" + (nd.actor && ACTOR[nd.actor] ? '<span class="chip grp ' + ACTOR_CLASS[nd.actor] + '">' + esc(actorLabel(nd)) + "</span>" : "") +
+          "</td><td>" + fmt(nd.kind === "decision" ? nd.question || "" : nd.kind === "end" ? nd.means || "" : nd.oneLine || nd.waitsFor || "") + "</td><td>" + (nd.changes || []).map(fmt).join("; ") + "</td><td>" + (nd.status ? "<code>" + esc(plain(nd.status)) + "</code>" : "") + "</td><td>" + esc(outs) + "</td></tr>";
+      });
+    });
+    var gl = document.getElementById("glance");
+    gl.innerHTML = '<table class="rules"><thead><tr><th>Node</th>' + (many ? "<th>Process</th>" : "") + "<th>Kind</th><th>Who</th><th>What it does, asks or means</th><th>Changes</th><th>Status after</th><th>Ways out</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    gl.addEventListener("click", function (ev) {
+      var t = ev.target.closest("button[data-n]");
+      if (!t) return;
+      state.walk = null; state.path = null; state.hl = null;
+      go(t.getAttribute("data-p"), t.getAttribute("data-n"));
+      document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  })();
+
+  /* ---------- Zoom and pan ---------- */
+  var zoom = null;
+  function fitZoom() {
+    var b = state.v.box, cw = scroller.clientWidth || 1000, ch = scroller.clientHeight || 700;
+    return Math.min(1, ((ch - 8) * b[2]) / ((cw - 8) * b[3]));
+  }
+  function applyZoom() {
+    if (!state.v) return;
+    var z = zoom == null ? fitZoom() : zoom;
+    svg.style.width = (z * 100) + "%";
+    document.getElementById("zlabel").textContent = zoom == null ? "Fit" : Math.round(z * 100) + "%";
+  }
+  function setZoom(z) { zoom = Math.max(0.3, Math.min(4, z)); applyZoom(); }
+  /* a chart too long to read whole starts at a size that can be read, and scrolls; Fit still shows all of it */
+  function startZoom() {
+    zoom = null;
+    if (!state.v) return;
+    var b = state.v.box, cw = scroller.clientWidth || 1000;
+    if (fitZoom() * cw / b[2] < 0.6) zoom = Math.max(0.3, Math.min(4, 0.8 * b[2] / cw));
+    scroller.scrollTop = 0; scroller.scrollLeft = 0;
+  }
+  document.getElementById("zin").onclick = function () { setZoom((zoom == null ? fitZoom() : zoom) * 1.25); };
+  document.getElementById("zout").onclick = function () { setZoom((zoom == null ? fitZoom() : zoom) / 1.25); };
+  document.getElementById("zfit").onclick = function () { zoom = null; applyZoom(); };
+  document.getElementById("zfull").onclick = function () { setZoom(1); };
+  window.addEventListener("resize", function () { if (zoom == null) applyZoom(); });
+  scroller.addEventListener("wheel", function (ev) {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    ev.preventDefault();
+    setZoom((zoom == null ? fitZoom() : zoom) * (ev.deltaY < 0 ? 1.1 : 1 / 1.1));
+  }, { passive: false });
+  var drag = null, dragged = false;
+  scroller.addEventListener("pointerdown", function (ev) {
+    if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+    drag = { x: ev.clientX, y: ev.clientY, l: scroller.scrollLeft, t: scroller.scrollTop };
+    dragged = false;
+  });
+  window.addEventListener("pointermove", function (ev) {
+    if (!drag) return;
+    var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!dragged && Math.abs(dx) + Math.abs(dy) > 5) { dragged = true; scroller.classList.add("dragging"); }
+    if (dragged) { scroller.scrollLeft = drag.l - dx; scroller.scrollTop = drag.t - dy; }
+  });
+  window.addEventListener("pointerup", function () { drag = null; scroller.classList.remove("dragging"); setTimeout(function () { dragged = false; }, 0); });
+  scroller.addEventListener("click", function (ev) { if (dragged) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+
+  /* ---------- Making room: legend, details, full screen, search, cards that fold ---------- */
+  function press(id, on) { document.getElementById(id).setAttribute("aria-pressed", String(on)); }
+  /* the colour theme: the reader's system setting, unless they pick one; remembered where the browser allows it */
+  var theme = "auto";
+  try { theme = window.localStorage.getItem("design-theme") || "auto"; } catch (err) { /* no storage here: the choice lasts until a reload */ }
+  function setTheme(t, fromHub) {
+    theme = t === "light" || t === "dark" ? t : "auto";
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
+    if (!fromHub) try { window.localStorage.setItem("design-theme", theme); } catch (err) { /* as above */ }
+    var bx = document.getElementById("theme");
+    bx.innerHTML = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(function (x) {
+      return '<button type="button" data-theme-pick="' + x[0] + '" aria-pressed="' + (theme === x[0]) + '">' + x[1] + "</button>";
+    }).join("");
+    bx.querySelectorAll("button").forEach(function (b) { b.onclick = function () { setTheme(b.getAttribute("data-theme-pick")); }; });
+  }
+  setTheme(theme);
+  document.getElementById("lgtoggle").onclick = function () {
+    var lg = document.getElementById("legend");
+    lg.hidden = !lg.hidden;
+    this.setAttribute("aria-expanded", String(!lg.hidden));
+  };
+  document.getElementById("ptoggle").onclick = function () {
+    var off = document.querySelector(".stage").classList.toggle("nopanel");
+    press("ptoggle", off);
+    this.textContent = off ? "Show details" : "Hide details";
+    applyZoom();
+  };
+  function setFocus(on) {
+    document.body.classList.toggle("focus", on);
+    press("fstoggle", on);
+    document.getElementById("fstoggle").textContent = on ? "Exit full screen" : "Full screen";
+    if (on) window.scrollTo(0, 0);
+    applyZoom();
+  }
+  document.getElementById("fstoggle").onclick = function () { setFocus(!document.body.classList.contains("focus")); };
+  window.addEventListener("keydown", function (ev) {
+    var typing = document.activeElement && document.activeElement.tagName === "INPUT";
+    if (ev.key === "Escape" && document.body.classList.contains("focus")) setFocus(false);
+    if (ev.key === "/" && !typing) { ev.preventDefault(); document.getElementById("find").focus(); }
+    if (state.walk && !typing && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+      var w = state.walk, outs = cur().out[w.nodes[w.nodes.length - 1]], k = Number(ev.key);
+      if (k >= 1 && k <= outs.length) { ev.preventDefault(); step(outs[k - 1]); }
+      else if (ev.key === "Backspace") { ev.preventDefault(); back(); }
+    }
+  });
+  document.getElementById("find").addEventListener("input", function () {
+    state.q = this.value.trim();
+    if (!state.q) document.getElementById("findn").textContent = "";
+    if (state.q && (state.sel || state.path || state.hl || state.walk)) { state.sel = null; state.path = null; state.hl = null; state.walk = null; state.focus = null; syncWalk(); showDetail(); }
+    restore();
+  });
+  document.querySelectorAll(".build .bcard > h3").forEach(function (h) {
+    h.setAttribute("role", "button"); h.tabIndex = 0; h.setAttribute("aria-expanded", "true");
+    function flip() { h.setAttribute("aria-expanded", String(!h.parentNode.classList.toggle("closed"))); }
+    h.addEventListener("click", flip);
+    h.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(); } });
+  });
+  document.querySelectorAll(".build").forEach(function (s) {
+    var heads = s.querySelectorAll(".bcard > h3");
+    if (heads.length < 2) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tool"; b.textContent = "Collapse all";
+    b.onclick = function () {
+      var close = b.textContent === "Collapse all";
+      heads.forEach(function (h) { h.parentNode.classList.toggle("closed", close); h.setAttribute("aria-expanded", String(!close)); });
+      b.textContent = close ? "Expand all" : "Collapse all";
+    };
+    s.querySelector(".build-head").appendChild(b);
+  });
+
+  /* a select id is "<process id>" for a process, "<process id>::<node id>" for a node and "<process id>::edge:<edge id>" for a way */
+  function kitSelect(id) {
+    id = String(id == null ? "" : id);
+    var cut = id.indexOf("::"), pid = cut < 0 ? id : id.slice(0, cut), rest = cut < 0 ? "" : id.slice(cut + 2), p = P[pid];
+    if (!p) return;
+    if (rest && !(rest.indexOf("edge:") === 0 ? p.edgeById[rest.slice(5)] : p.byId[rest])) return;
+    state.walk = null; state.from = null;
+    if (pid !== state.proc) go(pid);
+    syncWalk();
+    select(rest || null);
+    if (rest) reveal(rest);
+  }
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    if (!m || m.source !== "design-kit-hub") return;
+    if (m.type === "theme") setTheme(m.theme, true);
+    if (m.type === "select") kitSelect(m.id);
+  });
+  function fromHash() { var m = /[#&]select=([^&]+)/.exec(location.hash); if (m) kitSelect(decodeURIComponent(m[1])); }
+  window.addEventListener("hashchange", fromHash);
+  if (KIT) document.body.classList.add("in-kit");
+
+  render();
+  startZoom();
+  applyZoom();
+  showDetail();
+  fromHash();
+  kitSay({ type: "ready", kind: META.kind, title: META.title });
+  kitReady = true;
+  if (state.proc) saySelected();
+})();
+</script>
+</body>
+</html>

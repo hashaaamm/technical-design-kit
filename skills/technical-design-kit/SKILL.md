@@ -1,0 +1,183 @@
+---
+name: technical-design-kit
+description: Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, sequences, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, or to check that designs agree with each other. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code.
+argument-hint: "[what to design or document] [requirements: <paths>] [rules: <paths>] [designs: <existing design files>] [out: <hub file>] [bundle]"
+---
+
+# Build a technical design kit
+
+What to design, and what to read: $ARGUMENTS
+
+A technical design kit is a set of design files and one **hub page** over them. Each design is
+made by its own skill and stays its own file and its own source of truth. The hub is one HTML
+file that shows each design in a frame under a single navigation bar, so a reader moves between
+them without opening a second tab; it links what the designs share by name, searches all of them,
+sets one colour theme for all of them, and gathers their open questions, their differences and the
+contradictions between them on its home page.
+
+This skill does two jobs: it **conducts** (decides with the person which designs to make, and
+runs the skill for each), and it **composes** (builds the hub with
+[`build_kit.py`](build_kit.py) from [`hub.html`](hub.html)). [`contract.md`](contract.md) is what
+a design page must do to take part; [`verify_kit.py`](verify_kit.py) checks a kit before it is handed over.
+
+Each design is made by a fresh sub-agent or session of its own, on the model and effort set in
+`.claude/skill-config/technical-design-kit.yaml` ([`config.example.yaml`](config.example.yaml)
+is its shape and its defaults).
+
+It assumes nothing about the project, and carries no conventions: each design skill reads the
+repository's own rules. It ends at the hub, built and looked at. It writes no application code,
+commits nothing and publishes nothing unless the person asks.
+
+## The members
+
+A member is a skill that makes one kind of design file and whose page speaks the contract. Find
+the ones installed: skill folders beside this one whose `schema.md` ends with a section "In a
+design kit". The kinds this skill knows, and the order it proposes them in:
+
+| Order | Kind | What it settles | Usually needs |
+| --- | --- | --- | --- |
+| 1 | `architecture` | The services, where they run, what they talk to, the boundaries | The requirements |
+| 2 | `database` | What is stored: tables, relations, keys, lifecycle | The architecture's stores |
+| 2 | `langgraph` | An agent graph: nodes, state, routing, tools | The architecture's services |
+| 3 | `sequence` | Who calls whom, in time order, for one request | Services, tables, agent nodes |
+| 3 | `flowchart` | A process: its steps, decisions and ends | Services, tables |
+| 4 | `release-pipeline` | How a change travels from a commit to production | Services, environments |
+
+Later designs name things earlier ones own, which is why the order matters. A kind with no skill
+installed is not offered; say which are missing. A design file of an unknown kind, or one whose
+page does not speak the contract, can still be put in a kit: the hub frames it as it is and says
+so.
+
+## Three ways to run it
+
+| Mode | When | What happens |
+| --- | --- | --- |
+| **Design** | A system, or a new part of one, is being designed | Steps 1 to 6 |
+| **Document** | A repository exists and its design was never drawn | Steps 1 to 6, each member run in its reflect mode |
+| **Compose** | The design files exist; only the hub is wanted, or one changed | Steps 4 to 6 |
+
+## 1. Find the inputs, once
+
+Do what each member would do, once for all of them: the subject; the requirements; the
+repository's own rules; what exists in code (services, infrastructure, schema, workflows); and
+design files already made (search for `id="design-data"`). Use what the arguments name and look
+for the rest. Then tell the person what you found, each with its path, and what you did not find.
+Every member you run is handed these same inputs, so none searches again or reads a different
+document.
+
+## 2. Propose the kit
+
+From the inputs, propose to the person which designs this project needs, in order, each with one
+line of why and what it will be built from, and which you would leave out and why (no agent, so
+no agent graph; one deployable, so a small architecture). Propose where the files go: one folder,
+the hub beside the designs, since the hub finds them by relative path. Ask the person to change
+the list. Nothing is run before their yes.
+
+## 3. Run the members, in order
+
+**Every design is made by a fresh worker of its own**: one sub-agent or one session per design
+file, started for that design and used for nothing else. Never make a design in this session, and
+never make two with one worker, even two of the same kind: a worker that starts clean reads the
+inputs it is handed, not what an earlier design left in its context. This holds in every mode,
+and for a design that is revised later.
+
+How the worker runs comes from `.claude/skill-config/technical-design-kit.yaml` at the
+repository root (shape and defaults: [`config.example.yaml`](config.example.yaml)). No file, or a
+key left out, means the default. A setting the person gives in the arguments or in the
+conversation wins over the file.
+
+| Key | Default | What it sets |
+| --- | --- | --- |
+| `members.run` | `subagent` | `subagent`: a background sub-agent. `session`: a separate session the person can open and answer |
+| `members.model` | `opus` | The `model` every worker is started with. Never let a worker inherit this session's model |
+| `members.effort` | `medium` | The reasoning effort every worker is started with |
+
+Say the three values to the person once, before the first worker starts. If the client cannot
+set one of them (no effort setting, no session tool), say which and go on with what it can.
+
+Each worker's brief stands on its own, since it starts with nothing: the member skill to run and
+its mode (design, revise or reflect), the shared inputs by path, the design files already made,
+where to write its file, and to run the member's own checker before it reports.
+
+- Give each worker the exact names earlier designs own (the service names, the table names), and
+  ask it to use them unchanged and to declare `links` where one of its elements is something
+  another design owns.
+- Names are the join between designs. Workers run at the same time still take the exact names
+  from the architecture file once it exists: run the architecture first, or run an alignment pass
+  after (`verify_kit.py` lists every link to fix), itself in a fresh worker per design it changes.
+- Members that depend on nothing in each other (the two of order 2, the two of order 3) run at
+  the same time, each writing only its own file; a member that needs an earlier design waits
+  for it.
+- Each member keeps its own checkpoints with the person; this skill does not answer for them. A
+  sub-agent cannot ask the person itself: it hands its questions back, this session puts them to
+  the person as they are, and sends the answers on to that same worker.
+- A member that ends with open questions is not a reason to stop: the hub gathers them.
+
+## 4. Build the hub
+
+0. **Verify the kit before building**: `python3 -I <this skill's folder>/verify_kit.py <folder of
+   designs>`. It exits 1 on an error and prints each unresolved link with the nearest names the
+   target kind owns, each design that lacks `meta.kind` or the contract, and each part that
+   names a technology but shows the neutral glyph. Fix what it finds in the design that is wrong,
+   by its own skill: align a link to the exact owned name, fetch the missing logos (the design
+   skill's "Icons" step: the cloud provider's own icon set, the project's own brand page), then
+   verify again. A kit with errors, or with logoless parts nobody explained, is not handed over.
+1. Run each member's own checker on its file first. A design that fails its checker is fixed in
+   its own skill before it goes in a kit.
+2. Build, with the designs in the order of the table above:
+
+   `python3 -I <this skill's folder>/build_kit.py build <hub file> --title "<title>" --lede "<one line>" <design file> [...]`
+
+   After any design changes: `build_kit.py refresh <hub file>`. To only read the findings:
+   `build_kit.py check <design file> [...]`.
+3. The hub is **derived**: the builder is the only thing that writes it. Never edit it by hand;
+   change a design and rebuild.
+4. Only when the person asks for a copy to send: `build ... --bundle` writes a single file that
+   carries the designs inside it. Name it as a copy, keep it out of the repository unless the
+   person wants it there, and never treat it as a source.
+
+## 5. Read the findings
+
+The builder prints, and the hub's home page lists, what the designs say about each other:
+
+- **error: a link lands on nothing.** One design says a thing is in another, and it is not: a
+  sequence writes a table the database design does not have. One of the two is wrong. Take it to
+  the person with both sides; fix it in the design that is wrong, by its own skill, and rebuild.
+- **warn: a link to a kind the kit does not hold.** Either that design is missing from the kit,
+  or the link should go.
+- **warn: a name owned twice.** Two designs of one kind both define it. Ask which is the source.
+- **note: a design that is framed as it is.** Its kind is unknown or its page does not speak the
+  contract; the hub shows it without cross-reference.
+
+A finding is never settled by editing the hub, and never by guessing which design is right.
+
+## 6. Verify and hand over
+
+1. **Render the hub** from a local web server or by opening the file: no script error; the home
+   page lists every design with its numbers; each design opens in its frame; a thing selected in
+   one design shows where else it is; a link opens the other design at the right thing; the
+   search finds a name; Light and Dark change every design. If you cannot render it, say so.
+2. **Count:** the designs, names and cross-references on the home page match what the builder
+   printed.
+3. Tell the person where the hub is, how to open it, the kit in numbers, the findings, and every
+   open question still open. Anything the repository's own instructions ask after a design step
+   follows those instructions, not this skill.
+
+**Publishing it as a Claude artifact** happens only when the person says yes: publish the hub and
+the design files together, as they are, and publish again from the repository after any change.
+
+## Adding a member
+
+A new design skill joins by following [`contract.md`](contract.md), and by one addition here: a
+reader for its kind in `build_kit.py` (`EXTRACTORS`), written from the "In a design kit" section
+of its `schema.md`, plus its row in the table above. Until then the hub frames its files with no
+cross-reference, and says so.
+
+## Never
+
+- Edit the hub by hand, or keep anything in it that is not in a design: it is rebuilt from them.
+- Settle a contradiction between designs by guessing: it goes to the person.
+- Run a member the person did not approve, or answer a member's questions for the person.
+- Make a design in this session, or two designs with one worker.
+- Change a design file except through its own skill.
+- Publish, commit or push without the person's yes.

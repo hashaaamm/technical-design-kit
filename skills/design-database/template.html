@@ -1,0 +1,1836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Database Design</title>
+<!--
+  A database design, made with the design-database skill. Open this file in a browser for the
+  clickable diagram. This file is the design's single source of truth.
+
+  For Claude Code and other readers of the source:
+  - The JSON block <script type="application/json" id="design-data"> near the end holds the design:
+    meta (the page header), store (the engine), docs (the sources cited), groups (the domains),
+    entities (every table or collection: its fields, indexes, constraints, owner and lifecycle),
+    relations (every reference between them), access (the queries the design serves) and flows
+    (what one request reads and writes, in order). Its schema is
+    <this skill's folder>/schema.md.
+  - The <section class="build"> parts hold the lists and decisions in plain HTML: the migration
+    plan, the rules applied, personal data and lifecycle, decided, open questions, document updates
+    needed, requirements and where they live, and differences found.
+  - To change the design, edit those two places in this file; the script below draws the page from
+    them and needs no change. Check the JSON with
+    python3 <this skill's folder>/check_design.py <this file>.
+  - Self-contained: no external script, stylesheet, font or network call.
+-->
+<style>
+/* Layout: a view switcher, then a canvas (left) and a detail panel (right) that stack on phones */
+:root {
+  --bg: #f5f5f7; --surface: #ffffff; --raised: #fbfbfd; --fg: #1d1d1f; --muted: #6e6e73; --faint: #86868b;
+  --line: #e3e3e8; --grid: #e2e2e7; --seg: #e8e8ed; --seg-on: #ffffff;
+  --accent: #0071e3; --accent-bg: #e8f2fd;
+  --agent: #5e5ce6; --agent-bg: #efeffd;
+  --py: #248a3d; --py-bg: #e7f6ea;
+  --exit: #d70015; --exit-bg: #fdecec;
+  --svc: #0071e3; --svc-bg: #e8f2fd;
+  --io: #b25000; --io-bg: #fdf1e3;
+  --human: #c9245d; --human-bg: #fdeaf1;
+  --edge: #a1a1a6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .06);
+  --shadow-s: 0 1px 2px rgba(0, 0, 0, .10);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark }
+
+/* One colour per group of entities, in the order the groups are listed; gx is an entity with no group */
+.g0 { --c: var(--agent); --cb: var(--agent-bg); }
+.g1 { --c: var(--py); --cb: var(--py-bg); }
+.g2 { --c: var(--svc); --cb: var(--svc-bg); }
+.g3 { --c: var(--io); --cb: var(--io-bg); }
+.g4 { --c: var(--human); --cb: var(--human-bg); }
+.g5 { --c: var(--exit); --cb: var(--exit-bg); }
+.gx { --c: var(--faint); --cb: var(--bg); }
+
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.47; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; }
+.wrap { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(28px, 3.8vw, 40px); font-weight: 700; letter-spacing: -.028em; }
+p { margin: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.lede { color: var(--muted); max-width: 70ch; margin-top: 8px; font-size: 16px; line-height: 1.45; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.topright { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.draft { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; max-width: 46ch; }
+.dataerr { background: var(--exit-bg); color: var(--exit); border: 0; border-radius: 14px; padding: 10px 14px; font-size: 13.5px; }
+.dataerr[hidden] { display: none; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.stat { background: var(--surface); box-shadow: var(--shadow); border-radius: 999px; padding: 6px 14px; display: inline-flex; align-items: baseline; gap: 6px; }
+.stat b { font-family: var(--font-display); font-size: 17px; line-height: 1.2; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.layers { display: inline-flex; background: var(--seg); border-radius: 10px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+.layers button { font: inherit; font-size: 13px; font-weight: 500; color: var(--fg); background: none; border: 0; border-radius: 8px; padding: 5px 12px; transition: background .15s; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.layers button .n { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.layers button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; }
+.layers button[aria-pressed="true"] { background: var(--seg-on); box-shadow: var(--shadow-s); font-weight: 600; }
+.layers button[aria-pressed="true"] .n { color: var(--muted); }
+.barlabel { font-size: 12px; color: var(--faint); }
+button:focus-visible, .node:focus-visible, .edge:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.canvas { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; overflow: hidden; min-width: 0; }
+.canvas-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.canvas-head h2 { font-size: 17px; }
+.canvas-head p { font-size: 13px; color: var(--muted); max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); align-items: center; flex-basis: 100%; padding-top: 8px; border-top: 1px dashed var(--line); }
+.legend[hidden] { display: none; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.tool { font: inherit; font-size: 13px; font-weight: 500; height: 30px; padding: 0 13px; color: var(--fg); background: var(--seg); border: 0; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
+.tool:hover { background: var(--accent-bg); color: var(--accent); }
+.tool[aria-pressed="true"], .tool[aria-expanded="true"] { background: var(--accent); color: #ffffff; }
+.find { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.find input { font: inherit; font-size: 13.5px; width: 240px; max-width: 100%; height: 34px; padding: 0 14px; color: var(--fg); background: var(--seg); border: 0; border-radius: 999px; }
+.find input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.find span { font-size: 12px; color: var(--faint); min-width: 64px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 2px solid var(--c); background: var(--cb); margin-right: 5px; vertical-align: -1px; }
+.legend b { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg); margin-right: 4px; }
+.scroll { overflow: auto; height: clamp(560px, 84vh, 1300px); cursor: grab; touch-action: pan-x pan-y; }
+.scroll.dragging { cursor: grabbing; user-select: none; }
+.zoom { display: inline-flex; align-items: center; gap: 2px; }
+.zoom { background: var(--seg); border-radius: 999px; padding: 0 3px; }
+.zoom button { font: inherit; font-size: 13px; font-weight: 500; min-width: 30px; height: 30px; padding: 0 9px; color: var(--fg); background: none; border: 0; border-radius: 999px; cursor: pointer; }
+.zoom button:hover { color: var(--accent); }
+.zoom .zl { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 44px; text-align: center; }
+.hint { font-size: 11.5px; color: var(--faint); }
+/* Room for the diagram: the details can be hidden, and the canvas can take the whole window */
+.stage.nopanel { grid-template-columns: minmax(0, 1fr); }
+.stage.nopanel .panel { display: none; }
+body.focus { padding-block: 8px; }
+body.focus .wrap { max-width: none; gap: 8px; }
+body.focus .top, body.focus .stats, body.focus .build, body.focus .foot { display: none; }
+body.focus .scroll { height: calc(100vh - 142px); }
+body.focus .panel { max-height: calc(100vh - 62px); }
+.build { display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+.build-head h2 { font-size: clamp(22px, 2.8vw, 30px); font-weight: 700; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.bcard { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bcard.wide { grid-column: 1 / -1; }
+.tablewrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.bcard h3 { font-size: 17px; }
+ol.plain { margin: 0; padding-left: 20px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+pre.code { margin: 0; overflow-x: auto; background: var(--bg); border: 0; border-radius: 12px; padding: 14px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--fg); }
+pre.code code { background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: normal; }
+table.rules { min-width: 0; font-size: 13px; width: 100%; border-collapse: collapse; }
+table.rules th, table.rules td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+table.rules th { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+table.rules tr:last-child td { border-bottom: 0; }
+.bcard table.rules { min-width: 640px; }
+.bcard table.rules.two { min-width: 0; table-layout: fixed; }
+.bcard table.rules.two th:first-child { width: 34%; }
+table.rules.two code { white-space: normal; overflow-wrap: anywhere; }
+table.rules td.num { font-family: var(--font-mono); font-size: 12px; text-align: right; }
+table.rules th.num { text-align: right; }
+table.rules button.link { font: inherit; font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.panel table.rules { font-size: 12.5px; }
+.panel table.rules td, .panel table.rules th { padding: 5px 6px; }
+.panel table.rules td:first-child { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.panel table.rules td.ty { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.fnote { display: block; font-family: var(--font-body); font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+svg.diagram { display: block; width: 100%; height: auto; margin: 0 auto; }
+svg.diagram text { font-family: var(--font-body); }
+
+.node { cursor: pointer; outline: none; }
+.node { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .05)) drop-shadow(0 5px 12px rgba(0, 0, 0, .07)); }
+.node rect.box { fill: var(--surface); stroke: var(--c); stroke-opacity: .55; stroke-width: 1.2; transition: stroke-width .15s, stroke-opacity .15s; }
+.node path.head { fill: var(--cb); }
+.node line.rule { stroke: var(--c); stroke-opacity: .18; }
+.node.external rect.box { stroke-dasharray: 5 3; }
+.node.view rect.box { stroke-dasharray: 2 3; stroke-linecap: round; }
+.node.ghost { opacity: .72; }
+.node.ghost rect.box { stroke-dasharray: 4 4; }
+.node.removed .title, .node .f.removed { text-decoration: line-through; }
+.node.removed { opacity: .6; }
+.node .kind { font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; fill: var(--c); }
+.node .title { font-family: var(--font-body); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; fill: var(--fg); }
+.node .sub { font-size: 11px; fill: var(--muted); }
+.node .st { font-size: 9px; font-weight: 700; letter-spacing: .08em; fill: var(--c); }
+.node .f { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); }
+.node .f.new { fill: var(--py); font-weight: 600; }
+.node .f.changed { fill: var(--io); font-weight: 600; }
+.node .ty { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+.node .bd { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; fill: var(--c); }
+.node .bd.fk { fill: var(--muted); }
+.node .pii { fill: var(--human); }
+.node .more { font-size: 11px; fill: var(--faint); font-style: italic; }
+.node rect.rowhit { fill: transparent; }
+.node rect.rowhit:hover { fill: var(--cb); }
+.node rect.rowhit.fk { cursor: alias; }
+.node .f.fhot { fill: var(--accent); font-weight: 700; }
+.node rect.foldhit { fill: transparent; }
+.node .fold { font-size: 12px; fill: var(--c); }
+.node rect.foldhit:hover + .fold { fill: var(--fg); }
+.node:hover rect.box, .node:focus-visible rect.box { stroke-width: 2; stroke-opacity: 1; }
+.node.sel rect.box { stroke-width: 2.6; stroke-opacity: 1; }
+.dim .node:not(.hot) { opacity: .28; }
+.dim .edge:not(.hot), .dim .elabel:not(.hot) { opacity: .18; }
+.node, .edge, .elabel { transition: opacity .18s; }
+.edge { cursor: pointer; outline: none; }
+.edge path.line { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+.edge path.hit { fill: none; stroke: transparent; stroke-width: 14; }
+.edge.logical path.line { stroke-dasharray: 6 4; }
+.edge.embed path.line { stroke-dasharray: 2 4; stroke-linecap: round; }
+.edge.hot path.line, .edge:hover path.line { stroke: var(--accent); stroke-width: 2.2; }
+.mk { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+.mk.hot { stroke: var(--accent); stroke-width: 2; }
+.mk.o { fill: var(--surface); }
+.elabel rect { fill: var(--surface); stroke: var(--line); }
+.elabel text { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+
+.panel { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: max(12px, env(safe-area-inset-top, 0px)); max-height: calc(100vh - 24px); overflow: auto; min-width: 0; }
+@media (max-width: 980px) { .panel { position: static; max-height: none; } }
+.kindrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; color: var(--muted); background: var(--bg); }
+.chip.grp { color: var(--c); background: var(--cb); }
+.chip.io, .chip.update, .chip.changed { color: var(--io); background: var(--io-bg); }
+.chip.read { color: var(--svc); background: var(--svc-bg); }
+.chip.insert, .chip.new { color: var(--py); background: var(--py-bg); }
+.chip.delete, .chip.removed { color: var(--exit); background: var(--exit-bg); }
+.chip.pii { color: var(--human); background: var(--human-bg); }
+.chip.ref { font-family: var(--font-mono); font-weight: 500; }
+.chip.k { font-family: var(--font-mono); font-size: 10px; padding: 0 6px; margin-left: 4px; }
+.panel h3 { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.panel h3.mono { font-family: var(--font-mono); font-size: 18px; }
+.desc { color: var(--muted); font-size: 14px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; margin: 0; }
+.facts dt { color: var(--faint); }
+.facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.sec { display: flex; flex-direction: column; gap: 8px; }
+details.sec { display: block; }
+details.sec > * + * { margin-top: 8px; }
+details.sec > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::before { content: "▸"; font-size: 11px; color: var(--faint); width: 10px; }
+details.sec[open] > summary::before { content: "▾"; }
+details.sec > summary:hover h4 { color: var(--fg); }
+.bcard > h3[role="button"] { cursor: pointer; }
+.bcard > h3[role="button"]::before { content: "▾"; font-size: 13px; color: var(--faint); margin-right: 8px; }
+.bcard.closed > h3[role="button"]::before { content: "▸"; }
+.bcard.closed > :not(h3) { display: none; }
+.build-head .tool { margin-top: 10px; }
+.sec h4 { margin: 0; font-size: 13px; letter-spacing: -.005em; color: var(--muted); font-weight: 600; }
+.toollist { display: flex; flex-direction: column; gap: 6px; }
+.toollist button { text-align: left; font: inherit; color: inherit; background: var(--bg); border: 0; border-radius: 12px; padding: 10px 13px; transition: background .15s; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.toollist button:hover { background: var(--accent-bg); }
+.toollist .tn { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); font-weight: 500; overflow-wrap: anywhere; }
+.toollist .tn.plainname { font-family: var(--font-body); font-weight: 600; font-size: 14px; }
+.toollist .td { font-size: 13px; color: var(--muted); }
+.toollist .tb { font-size: 12px; color: var(--svc); }
+.note { font-size: 12px; color: var(--faint); }
+.toollist .kitlink { background: var(--bg); border-radius: 12px; padding: 10px 13px; display: flex; flex-direction: column; gap: 2px; }
+/* In a design kit the hub owns the theme */
+body.in-kit #theme { display: none; }
+.cta { font: inherit; font-size: 13.5px; font-weight: 500; color: var(--accent); background: none; border: 0; border-radius: 999px; padding: 4px 0; cursor: pointer; align-self: flex-start; }
+.cta::before { content: "‹ "; }
+.cta:hover { text-decoration: underline; }
+ul.plain { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--bg); border: 0; border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+.foot { font-size: 12.5px; color: var(--faint); max-width: 100ch; }
+.example { background: var(--bg); border: 0; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.example b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.srcs { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.srcs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 9px 12px; border-left: 3px solid var(--line); background: var(--bg); border-radius: 4px 12px 12px 4px; font-size: 13px; }
+.srcs li.t0 { border-left-color: var(--io); }
+.srcs li.t1 { border-left-color: var(--agent); }
+.srcs li.t2 { border-left-color: var(--py); }
+.srcs li.t3 { border-left-color: var(--svc); }
+.srcs li.t4 { border-left-color: var(--human); }
+.srcs li.t5 { border-left-color: var(--faint); }
+.srcs .sd { font-weight: 600; }
+.srcs .sw { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.srcs .ss { color: var(--muted); }
+.steps { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.steps button { width: 100%; text-align: left; font: inherit; color: inherit; background: var(--bg); border: 1px solid transparent; border-radius: 12px; padding: 9px 13px; cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+.steps button:hover { background: var(--accent-bg); }
+.steps .sn { grid-row: span 2; font-family: var(--font-mono); font-size: 12px; color: var(--accent); padding-top: 2px; }
+.steps .st { font-weight: 600; font-size: 13.5px; }
+.steps .ss { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="meta-eyebrow"></div>
+      <h1 id="meta-title"></h1>
+      <p class="lede" id="meta-lede"></p>
+    </div>
+    <div class="topright">
+      <div class="layers" id="theme" role="group" aria-label="Colour theme"></div>
+      <p class="draft" id="meta-status"></p>
+    </div>
+  </div>
+  <p class="dataerr" id="dataerr" role="alert" hidden></p>
+
+  <div class="stats" id="stats" aria-label="The schema in numbers"></div>
+
+  <div class="bar">
+    <div class="layers" id="layers" role="group" aria-label="Which entities to draw"></div>
+    <span class="barlabel">Fields</span>
+    <div class="layers" id="cols" role="group" aria-label="Which fields to draw"></div>
+    <label class="find"><input type="search" id="find" placeholder="Find a table or a field" aria-label="Find a table or a field"><span id="findn"></span></label>
+  </div>
+
+  <div class="stage">
+    <section class="canvas">
+      <div class="canvas-head">
+        <div><h2 id="vtitle"></h2><p id="vsub"></p></div>
+        <div class="tools">
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" id="zout" aria-label="Zoom out">−</button>
+            <span class="zl" id="zlabel">Fit</span>
+            <button type="button" id="zin" aria-label="Zoom in">+</button>
+            <button type="button" id="zfit">Fit</button>
+            <button type="button" id="zfull">100%</button>
+          </div>
+          <button type="button" class="tool" id="foldall">Collapse tables</button>
+          <button type="button" class="tool" id="lgtoggle" aria-expanded="false">Legend</button>
+          <button type="button" class="tool" id="ptoggle" aria-pressed="false">Hide details</button>
+          <button type="button" class="tool" id="fstoggle" aria-pressed="false">Full screen</button>
+        </div>
+        <div class="legend" id="legend" hidden></div>
+      </div>
+      <div class="scroll" id="scroller"><svg class="diagram" id="svg" role="img"></svg></div>
+    </section>
+    <aside class="panel" id="panel" aria-label="Details" aria-live="polite"></aside>
+  </div>
+
+  <section class="build" aria-labelledby="glanceh">
+    <div class="build-head">
+      <div class="eyebrow">Every entity</div>
+      <h2 id="glanceh">The schema at a glance</h2>
+      <p class="lede">Drawn from the design data. Select a name to see it in the diagram.</p>
+    </div>
+    <div class="bgrid"><article class="bcard wide"><div class="tablewrap" id="glance"></div></article></div>
+  </section>
+
+  <section class="build" aria-labelledby="buildh">
+    <div class="build-head">
+      <div class="eyebrow">How to make it work</div>
+      <h2 id="buildh">How to build it</h2>
+      <p class="lede">What a developer needs to turn this design into a schema, and what is decided and what is not. Placeholder content: replace every card, and delete a card that has nothing to say.</p>
+    </div>
+
+    <div class="bgrid">
+      <article class="bcard wide">
+        <h3>1 · Migration plan</h3>
+        <p class="desc">The order the schema changes ship in. Each step leaves the database usable by the release before it.</p>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Step</th><th>Change</th><th>Why in this order</th><th>Undo</th></tr></thead>
+          <tbody>
+            <tr><td><b>1</b></td><td>Create <code>customers</code> and <code>sessions</code></td><td>Everything else refers to <code>customers</code>, and signing in ships first</td><td>Drop both tables</td></tr>
+            <tr><td><b>2</b></td><td>Create <code>orders</code> and <code>parcels</code>, with their checks and indexes</td><td>They refer to <code>customers</code>; <code>OrderService</code> needs both in one transaction</td><td>Drop both tables</td></tr>
+            <tr><td><b>3</b></td><td>Create <code>labels</code> and <code>tracking_events</code></td><td>They refer to <code>parcels</code>; the tables are there before <code>LabelWorker</code> is deployed</td><td>Drop both tables</td></tr>
+            <tr><td><b>4</b></td><td>Create <code>conversations</code>, <code>messages</code> and <code>handoffs</code></td><td>The assistant ships last, and nothing earlier reads them</td><td>Drop the three tables</td></tr>
+            <tr><td><b>5</b></td><td>Create <code>ix_parcels_waiting</code> and <code>ix_labels_failed</code>, built without blocking writes</td><td>The sweep and the operator's page ship after the first orders exist</td><td>Drop the two indexes</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">Every step only adds, so the release already running keeps working. The pipeline runs the migrations before it deploys, in <code>staging</code> first.</p>
+      </article>
+
+      <article class="bcard wide">
+        <h3>2 · Rules applied</h3>
+        <p class="desc">The repository's own rules for data, and how this design meets each one. The rules live in the files named; this page repeats none of them as its own.</p>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Rule</th><th>From</th><th>How the design meets it</th></tr></thead>
+          <tbody>
+            <tr><td>Placeholder rule: every table records when a row was made</td><td><code>CONTRIBUTING.md</code> · Data</td><td>Every table has <code>created_at</code>, or the event's own name for it (<code>placed_at</code>, <code>started_at</code>, <code>received_at</code>)</td></tr>
+            <tr><td>Placeholder rule: a time is stored with its time zone</td><td><code>CONTRIBUTING.md</code> · Data</td><td>Every time is <code>timestamptz</code>; <code>parcels.delivery_date</code> is a day, not a time</td></tr>
+            <tr><td>Placeholder rule: a status column lists its values in a check</td><td><code>CONTRIBUTING.md</code> · Data</td><td><code>ck_orders_status</code>, <code>ck_parcels_status</code>, <code>ck_labels_status</code>, <code>ck_conversations_status</code>, and the same for <code>kind</code>, <code>role</code> and <code>reason</code></td></tr>
+            <tr><td>Placeholder rule: a migration only adds; a removal is a later release</td><td><code>docs/migrations.md</code> · Order</td><td>The five steps of the migration plan each create and never alter</td></tr>
+            <tr><td>Placeholder rule: no secret is stored as it was given</td><td><code>docs/security.md</code> · Secrets</td><td><code>sessions.token_hash</code> holds a hash; passwords stay with the sign-in service</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">When the repository has no rules for data, say so here in one line and delete the table: the design then follows only the checks of <code>check_design.py</code>.</p>
+      </article>
+
+      <article class="bcard">
+        <h3>3 · Personal data and lifecycle</h3>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Data</th><th>Kept until, and how it goes</th></tr></thead>
+          <tbody>
+            <tr><td><code>customers.email</code>, <code>customers.name</code></td><td>Until the customer asks; the row is deleted, and sessions and conversations go with it</td></tr>
+            <tr><td><code>orders.delivery_name</code>, <code>delivery_address</code>, <code>delivery_postcode</code></td><td>Until the customer is deleted; emptied in the same transaction, and the order stays (OQ-3)</td></tr>
+            <tr><td><code>messages.text</code></td><td>12 months after the conversation closed, or when the customer is deleted; deleted with its conversation (OQ-2)</td></tr>
+            <tr><td><code>handoffs.summary</code></td><td>As long as its conversation; deleted with it</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard">
+        <h3>4 · Decided</h3>
+        <ul class="plain">
+          <li><b>An order outlives its customer:</b> <code>orders.customer_id</code> may be empty, and the delivery fields are emptied with it. Decided by the product owner.</li>
+          <li><b>One label per parcel, in the database:</b> <code>labels.parcel_id</code> is unique, so a job delivered twice makes one label. Decided by the developer.</li>
+          <li><b>Files stay outside:</b> a label's file is in <code>label-files</code>; the row keeps the key, written after the file.</li>
+          <li><b>One open conversation per customer:</b> the database enforces it with <code>uq_conversations_one_open</code>, not the application.</li>
+          <li><b>An answer is stored when it is complete:</b> nothing is written while it is streamed, and <code>uq_messages_reply_to</code> keeps a second try from storing a second answer.</li>
+        </ul>
+      </article>
+
+      <article class="bcard wide">
+        <h3>5 · Open questions</h3>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>#</th><th>Question</th><th>Who answers</th><th>What it blocks</th><th>Drawn here as</th></tr></thead>
+          <tbody>
+            <tr><td><b>OQ-1</b></td><td>Where is the assistant's saved state kept: in this database, or elsewhere?</td><td>The developer of the assistant</td><td>Whether the migration plan needs a sixth step</td><td>Not drawn; <code>conversations.thread_id</code> is the only pointer to it</td></tr>
+            <tr><td><b>OQ-2</b></td><td>How long is a closed conversation kept?</td><td>Product owner</td><td>The lifecycle of <code>conversations</code>, <code>messages</code> and <code>handoffs</code></td><td>12 months after it closed</td></tr>
+            <tr><td><b>OQ-3</b></td><td>Are the delivery fields of a delivered order emptied after some time, before the customer asks?</td><td>Product owner</td><td>The lifecycle of <code>orders</code>, and a nightly job</td><td>Kept until the customer is deleted</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">An open question is never guessed in the design: the diagram draws the assumption in the last column until it is answered.</p>
+      </article>
+
+      <article class="bcard wide">
+        <h3>6 · Document updates needed</h3>
+        <p class="desc">Changes this design makes to what other documents say, to apply when they are next updated.</p>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Document · topic</th><th>What it should say</th></tr></thead>
+          <tbody>
+            <tr><td>Requirements · PD-5, label tries</td><td>The three tries are counted on the label (<code>labels.attempts</code>), not on the queue's message.</td></tr>
+            <tr><td>Requirements · PD-10, deleting a customer</td><td>Orders are kept without the customer and without the delivery fields; everything else of the customer is deleted.</td></tr>
+            <tr><td>Architecture notes · AN-3, label jobs</td><td>A message carries the parcel's id, not the label's: the label row is made by the worker.</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard wide">
+        <h3>7 · Requirements and where they live</h3>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Requirement</th><th>Where in the design</th></tr></thead>
+          <tbody>
+            <tr><td>PD-1 · A customer signs in with an e-mail address</td><td><code>customers.email</code>, unique</td></tr>
+            <tr><td>PD-2 · A sign-in lasts until it expires or the customer signs out</td><td><code>sessions.expires_at</code> and <code>sessions.revoked_at</code></td></tr>
+            <tr><td>PD-3 · A repeated request does not make a second order</td><td><code>uq_orders_customer_id_idempotency_key</code></td></tr>
+            <tr><td>PD-4 · Each parcel of an order gets a label from the carrier</td><td><code>labels</code>, one per parcel; its file in <code>label-files</code></td></tr>
+            <tr><td>PD-5 · A label is tried three times, then an operator is told</td><td><code>labels.attempts</code> with <code>ck_labels_attempts</code>; <code>ix_labels_failed</code> for the operator's page</td></tr>
+            <tr><td>PD-6 · A customer follows a parcel by its tracking code</td><td><code>parcels.tracking_code</code>, unique, and <code>tracking_events</code></td></tr>
+            <tr><td>PD-7 · The assistant answers where a parcel is, and remembers the chat</td><td><code>conversations</code> and <code>messages</code></td></tr>
+            <tr><td>PD-8 · The assistant can move a delivery date, with the customer's yes</td><td><code>parcels.delivery_date</code>; the yes is a row of <code>messages</code></td></tr>
+            <tr><td>PD-9 · A conversation can be handed to a person, who sees why</td><td><code>handoffs</code>, with <code>reason</code> and <code>summary</code></td></tr>
+            <tr><td>PD-10 · A customer's personal data goes when the customer asks</td><td>The flow "A customer asks for their data to go", and card 3</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard wide">
+        <h3>8 · Differences found</h3>
+        <p class="desc">Only for a design read back from an existing schema: where the code, the migrations and the documents disagree. Delete this card for a new design.</p>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Where</th><th>The code says</th><th>The document says</th><th>Who decides</th></tr></thead>
+          <tbody>
+            <tr><td><code>parcels.status</code></td><td>Six values, with <code>failed</code></td><td>Five values: PD-4 names no failed parcel</td><td>Product owner</td></tr>
+            <tr><td><code>labels.attempts</code></td><td>At most three, by a check</td><td>AN-3 says the queue counts the tries</td><td>Developer</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+    </div>
+  </section>
+
+  <p class="foot" id="meta-foot"></p>
+</div>
+
+<script type="application/json" id="design-data">
+{
+ "meta": {
+  "kind": "database",
+  "eyebrow": "example · database design",
+  "title": "Parcel desk database",
+  "lede": "Placeholder design: Parcel desk, a small made-up service that takes orders, asks a carrier for parcel labels and answers \"where is my parcel?\", to show what the page draws. Replace the whole JSON block with the design.",
+  "status": { "label": "Placeholder", "text": "Not a design: the template's example." },
+  "foot": "Placeholder. Built from: nothing. Parcel desk is invented, and so are the requirements it cites."
+ },
+ "store": {
+  "engine": "PostgreSQL 16",
+  "kind": "relational",
+  "facts": {
+   "Ids": "`uuid`, made by the database with `gen_random_uuid()`",
+   "Times": "`timestamptz`, stored in UTC",
+   "Schema": "One schema, `public`, in the database `orders-db`",
+   "Enumerations": "`varchar` with a check constraint, so a new value is one migration",
+   "Migrations": "Numbered files, run by the pipeline before each deploy"
+  },
+  "note": "One database for the whole service. Files and queue messages stay outside it: a row keeps only the key or the id."
+ },
+ "docs": {
+  "req": "Parcel desk requirements (placeholder)",
+  "arch": "Architecture notes (placeholder)",
+  "choice": "A design choice on this page"
+ },
+ "diagram": {
+  "title": "The whole schema",
+  "sub": "Nine tables in four domains, and the two stores outside the database that rows point at.",
+  "direction": "TB", "columns": "all", "perRow": 5
+ },
+ "about": [
+  { "title": "What every table shares", "items": [
+   "A key named `id`, a `uuid` the database makes.",
+   "A time the row was made (`created_at`, or the event's own name for it), and `updated_at` where a row changes.",
+   "A status is a `varchar` with a check constraint that lists its values."
+  ] },
+  { "title": "What is not stored", "items": [
+   "A label's file: it is in `label-files`, and `labels.file_key` points at it.",
+   "A session token: only its hash is kept.",
+   "A password: the sign-in service holds it.",
+   "The carrier's full answer: only its reference and the events it reports."
+  ] }
+ ],
+ "groups": [
+  { "id": "people", "label": "People", "desc": "Who can sign in, and each sign-in." },
+  { "id": "orders", "label": "Orders", "desc": "What a customer ordered, and the parcels it ships in." },
+  { "id": "carrier", "label": "Carrier", "desc": "The label the carrier made for a parcel, and what it reported since." },
+  { "id": "assistant", "label": "Assistant", "desc": "A customer's chat with the assistant, and its handing over to a person." },
+  { "id": "outside", "label": "Outside the database", "desc": "What a row points at but the database does not hold." }
+ ],
+ "entities": {
+  "customers": {
+   "name": "customers", "group": "people", "rank": 0,
+   "oneLine": "A person who can sign in.",
+   "desc": "The person behind every order and every conversation. The sign-in service holds the password; this row holds who the person is.",
+   "owner": "AuthService",
+   "readers": ["OrderService", "AssistantService"],
+   "volume": "Thousands; a few new rows a day.",
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "email", "type": "varchar(320)", "unique": true, "pii": true, "note": "Lower-cased before it is stored." },
+    { "name": "name", "type": "varchar(200)", "pii": true },
+    { "name": "created_at", "type": "timestamptz", "default": "now()" },
+    { "name": "updated_at", "type": "timestamptz", "default": "now()" }
+   ],
+   "lifecycle": {
+    "created": "At the first sign-in.",
+    "changed": "When the person changes their name or e-mail address.",
+    "deleted": "On the person's request, as a hard delete: sessions and conversations go with it, orders stay without it.",
+    "retention": "Until the person asks for it to go.",
+    "personal": "The e-mail address and the name."
+   },
+   "refs": ["PD-1", "PD-10"],
+   "sources": [
+    { "doc": "req", "where": "PD-1", "says": "A customer signs in with an e-mail address." },
+    { "doc": "req", "where": "PD-10", "says": "A customer's personal data goes when the customer asks." }
+   ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ]
+  },
+  "sessions": {
+   "name": "sessions", "group": "people", "rank": 1, "order": 0,
+   "oneLine": "One sign-in.",
+   "desc": "Checked on every request. A session ends when it expires or when it is revoked, whichever comes first.",
+   "owner": "AuthService",
+   "volume": "A few per customer; expired rows are removed every night.",
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "customer_id", "type": "uuid" },
+    { "name": "token_hash", "type": "char(64)", "unique": true, "note": "SHA-256 of the session token. The token itself is never stored." },
+    { "name": "created_at", "type": "timestamptz", "default": "now()" },
+    { "name": "expires_at", "type": "timestamptz" },
+    { "name": "revoked_at", "type": "timestamptz", "nullable": true, "note": "Set at sign-out." }
+   ],
+   "indexes": [
+    { "name": "ix_sessions_customer_id", "fields": ["customer_id"], "why": "A customer's sessions, to revoke them all at once." },
+    { "name": "ix_sessions_expires_at", "fields": ["expires_at"], "why": "The nightly removal of sessions that expired more than 30 days ago." }
+   ],
+   "constraints": [ { "name": "ck_sessions_expires_after_created", "rule": "expires_at > created_at" } ],
+   "lifecycle": {
+    "created": "At sign-in.",
+    "changed": "Once at most: `revoked_at` is set at sign-out.",
+    "deleted": "By the nightly removal, 30 days after it expired; or with its customer.",
+    "retention": "30 days after expiry."
+   },
+   "refs": ["PD-2"],
+   "sources": [ { "doc": "req", "where": "PD-2", "says": "A sign-in lasts until it expires or the customer signs out." } ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ]
+  },
+  "orders": {
+   "name": "orders", "group": "orders", "rank": 1, "order": 1,
+   "oneLine": "One order.",
+   "desc": "What a customer asked to have sent, and where to. A repeated request with the same `idempotency_key` gives the same order.",
+   "owner": "OrderService",
+   "writers": ["LabelWorker (status, when every parcel has its label)", "TrackingService (status, from the carrier's events)"],
+   "readers": ["AssistantService"],
+   "volume": "Tens of thousands a year.",
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "customer_id", "type": "uuid", "nullable": true, "note": "Empty once the customer is deleted." },
+    { "name": "status", "type": "varchar(16)", "enum": ["placed", "labelled", "shipped", "delivered", "cancelled"], "default": "'placed'" },
+    { "name": "idempotency_key", "type": "varchar(64)", "note": "Made by the web app, once per press of the order button." },
+    { "name": "delivery_name", "type": "varchar(200)", "nullable": true, "pii": true },
+    { "name": "delivery_address", "type": "text", "nullable": true, "pii": true },
+    { "name": "delivery_postcode", "type": "varchar(16)", "nullable": true, "pii": true },
+    { "name": "total_cents", "type": "integer" },
+    { "name": "placed_at", "type": "timestamptz", "default": "now()" },
+    { "name": "updated_at", "type": "timestamptz", "default": "now()" }
+   ],
+   "indexes": [
+    { "name": "uq_orders_customer_id_idempotency_key", "fields": ["customer_id", "idempotency_key"], "unique": true, "why": "The order already placed with this key, so a repeated request makes no second order." },
+    { "name": "ix_orders_customer_id_placed_at", "fields": ["customer_id", "placed_at"], "why": "A customer's orders, newest first." }
+   ],
+   "constraints": [
+    { "name": "ck_orders_status", "rule": "status IN ('placed', 'labelled', 'shipped', 'delivered', 'cancelled')" },
+    { "name": "ck_orders_total_cents", "rule": "total_cents >= 0" }
+   ],
+   "lifecycle": {
+    "created": "When a customer places it.",
+    "changed": "Its status moves forward only: placed, labelled, shipped, delivered; or cancelled before it ships.",
+    "deleted": "Never. When its customer is deleted, `customer_id` and the three delivery fields are emptied in the same transaction.",
+    "retention": "Kept for the books.",
+    "personal": "The delivery name, address and postcode."
+   },
+   "refs": ["PD-3", "PD-10"],
+   "sources": [
+    { "doc": "req", "where": "PD-3", "says": "A customer places an order; a repeated request does not make a second one." },
+    { "doc": "choice", "where": "Decided", "says": "An order outlives its customer, without the personal data." }
+   ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ],
+   "note": "How long the delivery fields of a delivered order are kept is open (OQ-3): keeping them until the customer is deleted is an assumption."
+  },
+  "parcels": {
+   "name": "parcels", "group": "orders", "rank": 2, "order": 1,
+   "oneLine": "One parcel of an order.",
+   "desc": "What the carrier moves and the customer follows. It has no tracking code until the carrier has made its label.",
+   "owner": "OrderService",
+   "writers": ["LabelWorker (status, tracking_code, carrier_ref)", "TrackingService (status, from the carrier's events)", "AssistantService (delivery_date)"],
+   "readers": ["TrackingService", "AssistantService"],
+   "volume": "One or two per order.",
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "order_id", "type": "uuid" },
+    { "name": "tracking_code", "type": "varchar(32)", "nullable": true, "unique": true, "note": "Given by the carrier with the label." },
+    { "name": "status", "type": "varchar(20)", "enum": ["pending", "label_requested", "labelled", "in_transit", "delivered", "failed"], "default": "'pending'" },
+    { "name": "carrier_ref", "type": "varchar(64)", "nullable": true, "note": "The carrier's own id for the parcel." },
+    { "name": "delivery_date", "type": "date", "nullable": true, "note": "The day the carrier plans to deliver; the customer can move it." },
+    { "name": "weight_grams", "type": "integer" },
+    { "name": "created_at", "type": "timestamptz", "default": "now()" },
+    { "name": "updated_at", "type": "timestamptz", "default": "now()" }
+   ],
+   "indexes": [
+    { "name": "ix_parcels_order_id", "fields": ["order_id"], "why": "The parcels of an order." },
+    { "name": "ix_parcels_waiting", "fields": ["status", "updated_at"], "where": "status IN ('pending', 'label_requested')", "why": "Parcels still waiting for a label, oldest first: the sweep that puts a lost job back on the queue." }
+   ],
+   "constraints": [
+    { "name": "ck_parcels_status", "rule": "status IN ('pending', 'label_requested', 'labelled', 'in_transit', 'delivered', 'failed')" },
+    { "name": "ck_parcels_tracking_code_when_labelled", "rule": "status NOT IN ('labelled', 'in_transit', 'delivered') OR tracking_code IS NOT NULL", "why": "A parcel on its way can always be followed." },
+    { "name": "ck_parcels_weight_grams", "rule": "weight_grams > 0" }
+   ],
+   "lifecycle": {
+    "created": "With its order, in the same transaction.",
+    "changed": "By the label worker when the label is made or refused, by the carrier's events, and when the customer moves the delivery date.",
+    "deleted": "Never: it stays with its order.",
+    "retention": "As long as its order."
+   },
+   "refs": ["PD-4", "PD-6", "PD-8"],
+   "sources": [
+    { "doc": "req", "where": "PD-4", "says": "Each parcel of an order gets a label from the carrier." },
+    { "doc": "req", "where": "PD-6", "says": "A customer follows a parcel by its tracking code." },
+    { "doc": "req", "where": "PD-8", "says": "The assistant can move a delivery date, with the customer's yes." }
+   ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ]
+  },
+  "labels": {
+   "name": "labels", "group": "carrier", "rank": 3, "order": 1,
+   "oneLine": "The label of a parcel.",
+   "desc": "One per parcel, made by the label worker when it first takes the parcel's job. It counts the tries and, once printed, points at the file.",
+   "owner": "LabelWorker",
+   "readers": ["OrderService"],
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "parcel_id", "type": "uuid", "unique": true },
+    { "name": "file_key", "type": "varchar(255)", "nullable": true, "note": "The key of the file in `label-files`. Empty until the label is printed." },
+    { "name": "status", "type": "varchar(16)", "enum": ["requested", "printed", "failed"], "default": "'requested'" },
+    { "name": "attempts", "type": "smallint", "default": "0", "note": "How many times the carrier was asked." },
+    { "name": "last_error", "type": "text", "nullable": true, "note": "What the carrier answered the last time it refused." },
+    { "name": "printed_at", "type": "timestamptz", "nullable": true },
+    { "name": "created_at", "type": "timestamptz", "default": "now()" },
+    { "name": "updated_at", "type": "timestamptz", "default": "now()" }
+   ],
+   "indexes": [
+    { "name": "ix_labels_failed", "fields": ["updated_at"], "where": "status = 'failed'", "why": "The labels that failed, newest first, for the operator." }
+   ],
+   "constraints": [
+    { "name": "ck_labels_status", "rule": "status IN ('requested', 'printed', 'failed')" },
+    { "name": "ck_labels_attempts", "rule": "attempts BETWEEN 0 AND 3", "why": "Three tries, then the job goes to the dead letters." },
+    { "name": "ck_labels_file_key_when_printed", "rule": "status <> 'printed' OR file_key IS NOT NULL" }
+   ],
+   "lifecycle": {
+    "created": "When the label worker first takes the parcel's job. A second delivery of the same job finds the row and makes no other.",
+    "changed": "On every try: `attempts` goes up, then the status becomes printed or, after the third refusal, failed.",
+    "deleted": "With its parcel, which is never.",
+    "retention": "As long as its parcel. The file it points at is removed after 90 days; the row stays."
+   },
+   "refs": ["PD-4", "PD-5"],
+   "sources": [
+    { "doc": "req", "where": "PD-5", "says": "A label is tried three times; after that an operator is told." },
+    { "doc": "arch", "where": "AN-2", "says": "Label files are kept in object storage, one file per label." }
+   ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ]
+  },
+  "tracking_events": {
+   "name": "tracking_events", "group": "carrier", "rank": 3, "order": 2,
+   "oneLine": "Something the carrier reported about a parcel.",
+   "desc": "Written once and never changed. The newest event decides the parcel's status.",
+   "owner": "TrackingService",
+   "readers": ["AssistantService"],
+   "volume": "About six per parcel: the largest table.",
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "parcel_id", "type": "uuid" },
+    { "name": "kind", "type": "varchar(24)", "enum": ["picked_up", "in_transit", "out_for_delivery", "delivered", "delivery_failed", "date_changed"] },
+    { "name": "happened_at", "type": "timestamptz", "note": "When the carrier says it happened." },
+    { "name": "carrier_event_id", "type": "varchar(64)", "note": "The carrier's id for the event." },
+    { "name": "place", "type": "varchar(120)", "nullable": true, "note": "The depot or town, as the carrier names it." },
+    { "name": "received_at", "type": "timestamptz", "default": "now()" }
+   ],
+   "indexes": [
+    { "name": "ix_tracking_events_parcel_id_happened_at", "fields": ["parcel_id", "happened_at"], "why": "A parcel's events, newest first." },
+    { "name": "uq_tracking_events_parcel_id_carrier_event_id", "fields": ["parcel_id", "carrier_event_id"], "unique": true, "why": "The carrier reports an event twice: the second one is not stored." }
+   ],
+   "constraints": [ { "name": "ck_tracking_events_kind", "rule": "kind IN ('picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'delivery_failed', 'date_changed')" } ],
+   "lifecycle": {
+    "created": "When the carrier reports it.",
+    "changed": "Never.",
+    "deleted": "With its parcel, which is never.",
+    "retention": "As long as its parcel."
+   },
+   "refs": ["PD-6", "PD-7"],
+   "sources": [ { "doc": "req", "where": "PD-6", "says": "A customer sees what happened to a parcel, and when." } ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ]
+  },
+  "conversations": {
+   "name": "conversations", "group": "assistant", "rank": 1, "order": 2,
+   "oneLine": "A customer's chat with the assistant.",
+   "desc": "A customer has one open conversation at a time. The assistant's saved state is found by `thread_id`.",
+   "owner": "AssistantService",
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "customer_id", "type": "uuid" },
+    { "name": "status", "type": "varchar(16)", "enum": ["open", "handed_off", "closed"], "default": "'open'" },
+    { "name": "thread_id", "type": "varchar(64)", "unique": true, "note": "The name the assistant's state is saved under." },
+    { "name": "started_at", "type": "timestamptz", "default": "now()" },
+    { "name": "closed_at", "type": "timestamptz", "nullable": true }
+   ],
+   "indexes": [
+    { "name": "uq_conversations_one_open", "fields": ["customer_id"], "unique": true, "where": "status = 'open'", "why": "A customer's open conversation; and no second one can be opened beside it." },
+    { "name": "ix_conversations_customer_id_started_at", "fields": ["customer_id", "started_at"], "why": "A customer's earlier conversations, newest first." }
+   ],
+   "constraints": [
+    { "name": "ck_conversations_status", "rule": "status IN ('open', 'handed_off', 'closed')" },
+    { "name": "ck_conversations_closed_at", "rule": "(status = 'closed') = (closed_at IS NOT NULL)" }
+   ],
+   "lifecycle": {
+    "created": "With the customer's first message, when none is open.",
+    "changed": "Its status: open, then handed off or closed. A closed conversation does not open again.",
+    "deleted": "With its customer; or 12 months after it closed, with its messages.",
+    "retention": "12 months after it closed (an assumption: OQ-2)."
+   },
+   "refs": ["PD-7", "PD-9"],
+   "sources": [ { "doc": "req", "where": "PD-7", "says": "The assistant answers where a parcel is, and remembers what was said earlier in the chat." } ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ],
+   "note": "Where the assistant's saved state itself is kept is open (OQ-1). It is not drawn: `thread_id` is the only pointer to it."
+  },
+  "messages": {
+   "name": "messages", "group": "assistant", "rank": 2, "order": 2,
+   "oneLine": "One message of a conversation.",
+   "desc": "What the customer wrote and what the assistant answered. An answer points at the message it answers.",
+   "owner": "AssistantService",
+   "volume": "About eight per conversation.",
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "conversation_id", "type": "uuid" },
+    { "name": "role", "type": "varchar(16)", "enum": ["customer", "assistant"] },
+    { "name": "text", "type": "text", "pii": true, "note": "Whatever the customer typed: it can hold an address or a name." },
+    { "name": "client_message_id", "type": "uuid", "nullable": true, "note": "Made by the web app for each message the customer sends." },
+    { "name": "reply_to", "type": "uuid", "nullable": true, "note": "On an answer: the customer's message it answers." },
+    { "name": "created_at", "type": "timestamptz", "default": "now()" }
+   ],
+   "indexes": [
+    { "name": "ix_messages_conversation_id_created_at", "fields": ["conversation_id", "created_at"], "why": "A conversation's messages, oldest first." },
+    { "name": "uq_messages_conversation_id_client_message_id", "fields": ["conversation_id", "client_message_id"], "unique": true, "where": "client_message_id IS NOT NULL", "why": "A message the web app sends twice is stored once." },
+    { "name": "uq_messages_reply_to", "fields": ["reply_to"], "unique": true, "where": "reply_to IS NOT NULL", "why": "The answer to a message; and a second try of the model cannot store a second answer." }
+   ],
+   "constraints": [
+    { "name": "ck_messages_role", "rule": "role IN ('customer', 'assistant')" },
+    { "name": "ck_messages_customer_fields", "rule": "role <> 'customer' OR (client_message_id IS NOT NULL AND reply_to IS NULL)" },
+    { "name": "ck_messages_assistant_fields", "rule": "role <> 'assistant' OR client_message_id IS NULL" }
+   ],
+   "lifecycle": {
+    "created": "When the customer sends a message, and when the assistant's answer is complete.",
+    "changed": "Never.",
+    "deleted": "With its conversation.",
+    "retention": "12 months after the conversation closed (an assumption: OQ-2).",
+    "personal": "The text, which is whatever the customer typed."
+   },
+   "refs": ["PD-7", "PD-10"],
+   "sources": [
+    { "doc": "req", "where": "PD-7", "says": "The assistant answers where a parcel is, and remembers what was said earlier in the chat." },
+    { "doc": "choice", "where": "Decided", "says": "An answer is stored when it is complete, not while it is streamed." }
+   ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ],
+   "note": "The 12 months are an assumption until OQ-2 is answered."
+  },
+  "handoffs": {
+   "name": "handoffs", "group": "assistant", "rank": 2, "order": 3,
+   "oneLine": "A conversation given to a person.",
+   "desc": "Written when the assistant stops and an operator takes over. A conversation is handed over once.",
+   "owner": "AssistantService",
+   "fields": [
+    { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+    { "name": "conversation_id", "type": "uuid", "unique": true },
+    { "name": "reason", "type": "varchar(24)", "enum": ["customer_asked", "no_answer", "model_unavailable"] },
+    { "name": "summary", "type": "text", "nullable": true, "pii": true, "note": "What the assistant tells the operator about the chat so far." },
+    { "name": "created_at", "type": "timestamptz", "default": "now()" },
+    { "name": "picked_up_at", "type": "timestamptz", "nullable": true, "note": "When an operator took it." }
+   ],
+   "indexes": [
+    { "name": "ix_handoffs_waiting", "fields": ["created_at"], "where": "picked_up_at IS NULL", "why": "The handoffs nobody has picked up, oldest first." }
+   ],
+   "constraints": [ { "name": "ck_handoffs_reason", "rule": "reason IN ('customer_asked', 'no_answer', 'model_unavailable')" } ],
+   "lifecycle": {
+    "created": "When the assistant hands the conversation over; the conversation's status changes in the same transaction.",
+    "changed": "Once: `picked_up_at` is set when an operator takes it.",
+    "deleted": "With its conversation.",
+    "retention": "As long as its conversation.",
+    "personal": "The summary, which repeats parts of the chat."
+   },
+   "refs": ["PD-9"],
+   "sources": [ { "doc": "req", "where": "PD-9", "says": "A conversation can be handed to a person, who sees why." } ],
+   "links": [ { "kind": "architecture", "name": "orders-db" } ]
+  },
+  "label_files": {
+   "name": "label-files", "kind": "external", "group": "outside", "rank": 2, "order": 0,
+   "oneLine": "One file per printed label, in object storage.",
+   "desc": "The label worker writes the file first and the key second, so a key always has its file. Files are removed after 90 days.",
+   "sources": [ { "doc": "arch", "where": "AN-2", "says": "Label files are kept in object storage, one file per label." } ]
+  },
+  "label_jobs": {
+   "name": "label-jobs", "kind": "external", "group": "outside", "rank": 3, "order": 0,
+   "oneLine": "A queue: one message per label to make.",
+   "desc": "A message carries a parcel's id and nothing else. After three failed tries it moves to the dead letters.",
+   "sources": [ { "doc": "arch", "where": "AN-3", "says": "Labels are made by a worker that takes its jobs from a queue." } ]
+  }
+ },
+ "relations": [
+  { "id": "session-customer", "from": "sessions", "fields": ["customer_id"], "to": "customers", "card": "N:1", "onDelete": "CASCADE" },
+  { "id": "order-customer", "from": "orders", "fields": ["customer_id"], "to": "customers", "card": "N:1", "onDelete": "SET NULL",
+    "note": "May be empty: the order stays when its customer is deleted.",
+    "sources": [ { "doc": "choice", "where": "Decided", "says": "An order outlives its customer, without the personal data." } ] },
+  { "id": "parcel-order", "from": "parcels", "fields": ["order_id"], "to": "orders", "card": "N:1", "onDelete": "RESTRICT" },
+  { "id": "label-parcel", "from": "labels", "fields": ["parcel_id"], "to": "parcels", "card": "1:1", "onDelete": "CASCADE" },
+  { "id": "event-parcel", "from": "tracking_events", "fields": ["parcel_id"], "to": "parcels", "card": "N:1", "onDelete": "CASCADE" },
+  { "id": "conversation-customer", "from": "conversations", "fields": ["customer_id"], "to": "customers", "card": "N:1", "onDelete": "CASCADE" },
+  { "id": "message-conversation", "from": "messages", "fields": ["conversation_id"], "to": "conversations", "card": "N:1", "onDelete": "CASCADE" },
+  { "id": "message-reply", "from": "messages", "fields": ["reply_to"], "to": "messages", "card": "1:1", "onDelete": "CASCADE", "label": "answers",
+    "note": "Empty on a customer's message. An answer goes when the message it answers goes." },
+  { "id": "handoff-conversation", "from": "handoffs", "fields": ["conversation_id"], "to": "conversations", "card": "1:1", "onDelete": "CASCADE" },
+  { "id": "label-file", "from": "labels", "fields": ["file_key"], "to": "label_files", "card": "1:1", "kind": "logical",
+    "note": "A key, not a constraint: the database cannot check that the file exists. The worker writes the file before the key.",
+    "sources": [ { "doc": "arch", "where": "AN-2", "says": "Label files are kept in object storage, one file per label." } ] },
+  { "id": "job-parcel", "from": "label_jobs", "fields": [], "to": "parcels", "card": "N:1", "kind": "logical", "label": "parcel id",
+    "note": "A message names the parcel by its id. The same message can arrive twice: `labels.parcel_id` is unique, so it makes one label." }
+ ],
+ "access": [
+  { "id": "session-by-token", "title": "The session behind a token", "by": "AuthService", "op": "read", "entities": ["sessions"],
+    "uses": "sessions.token_hash (unique)", "how": "One row by the token's hash, not expired and not revoked.", "freq": "Every request.",
+    "sources": [ { "doc": "req", "where": "PD-2", "says": "A sign-in lasts until it expires or the customer signs out." } ] },
+  { "id": "revoke-sessions", "title": "Revoke all of a customer's sessions", "by": "AuthService", "op": "write", "entities": ["sessions"],
+    "uses": "ix_sessions_customer_id", "how": "Sets `revoked_at` on every row of the customer that has none." },
+  { "id": "remove-expired-sessions", "title": "Remove the sessions that expired long ago", "by": "AuthService", "op": "write", "entities": ["sessions"],
+    "uses": "ix_sessions_expires_at", "how": "Deletes rows whose `expires_at` is more than 30 days back.", "freq": "Once a night." },
+  { "id": "order-by-key", "title": "The order already placed with this key", "by": "OrderService", "op": "read", "entities": ["orders"],
+    "uses": "uq_orders_customer_id_idempotency_key", "how": "One row by customer and key, before inserting.", "freq": "Every order placed.",
+    "sources": [ { "doc": "req", "where": "PD-3", "says": "A repeated request does not make a second order." } ] },
+  { "id": "my-orders", "title": "A customer's orders with their parcels, newest first", "by": "OrderService", "op": "read", "entities": ["orders", "parcels"],
+    "uses": "ix_orders_customer_id_placed_at, then ix_parcels_order_id", "how": "A page of orders, then the parcels of those orders in one query." },
+  { "id": "parcels-waiting", "title": "Parcels still waiting for a label", "by": "OrderService", "op": "read", "entities": ["parcels"],
+    "uses": "ix_parcels_waiting", "how": "Those not updated for ten minutes, oldest first; each gets a new job.", "freq": "Every five minutes." },
+  { "id": "parcel-by-code", "title": "A parcel by its tracking code", "by": "TrackingService", "op": "read", "entities": ["parcels"],
+    "uses": "parcels.tracking_code (unique)", "how": "One row by the code.", "note": "Also what the assistant's tool `find_parcel` asks.",
+    "sources": [ { "doc": "req", "where": "PD-6", "says": "A customer follows a parcel by its tracking code." } ] },
+  { "id": "parcel-events", "title": "A parcel's events, newest first", "by": "TrackingService", "op": "read", "entities": ["tracking_events"],
+    "uses": "ix_tracking_events_parcel_id_happened_at", "how": "All rows of the parcel, in the index's order, backwards.", "note": "Also what the assistant's tool `get_tracking_events` asks." },
+  { "id": "label-of-parcel", "title": "The label of a parcel", "by": "LabelWorker", "op": "write", "entities": ["labels"],
+    "uses": "labels.parcel_id (unique)", "how": "Insert, or do nothing when the row is there; then read it.", "freq": "Every job taken." },
+  { "id": "failed-labels", "title": "The labels that failed, newest first", "by": "OrderService", "op": "read", "entities": ["labels", "parcels"],
+    "uses": "ix_labels_failed", "how": "For the operator's page: each failed label with its parcel.",
+    "sources": [ { "doc": "req", "where": "PD-5", "says": "A label is tried three times; after that an operator is told." } ] },
+  { "id": "open-conversation", "title": "A customer's open conversation", "by": "AssistantService", "op": "read", "entities": ["conversations"],
+    "uses": "uq_conversations_one_open", "how": "One row or none.", "freq": "Every message." },
+  { "id": "earlier-conversations", "title": "A customer's earlier conversations, newest first", "by": "AssistantService", "op": "read", "entities": ["conversations"],
+    "uses": "ix_conversations_customer_id_started_at" },
+  { "id": "thread", "title": "A conversation's messages, oldest first", "by": "AssistantService", "op": "read", "entities": ["messages"],
+    "uses": "ix_messages_conversation_id_created_at" },
+  { "id": "message-once", "title": "Store a customer's message once", "by": "AssistantService", "op": "write", "entities": ["messages"],
+    "uses": "uq_messages_conversation_id_client_message_id", "how": "Insert, or do nothing when the web app sent it before." },
+  { "id": "answer-once", "title": "Store one answer to a message", "by": "AssistantService", "op": "write", "entities": ["messages"],
+    "uses": "uq_messages_reply_to", "how": "Insert, or do nothing when the message has its answer." },
+  { "id": "handoffs-waiting", "title": "The handoffs nobody has picked up", "by": "AssistantService", "op": "read", "entities": ["handoffs", "conversations"],
+    "uses": "ix_handoffs_waiting", "how": "For the operator's page, oldest first.",
+    "sources": [ { "doc": "req", "where": "PD-9", "says": "A conversation can be handed to a person, who sees why." } ] }
+ ],
+ "flows": [
+  {
+   "id": "place-order", "title": "A customer places an order", "example": "One order with one parcel, sent with the key `k-7f3a`.",
+   "steps": [
+    { "entity": "sessions", "op": "read", "says": "Who is asking: the session behind the token." },
+    { "entity": "orders", "op": "read", "says": "No order with this customer and key yet." },
+    { "entity": "orders", "op": "insert", "says": "The order, placed." },
+    { "entity": "parcels", "op": "insert", "says": "Its parcel, pending. Same transaction as the order." },
+    { "entity": "label_jobs", "op": "insert", "says": "After the commit: one message with the parcel's id." },
+    { "entity": "parcels", "op": "update", "says": "The parcel is label_requested." },
+    { "entity": "labels", "op": "insert", "says": "The worker takes the job: the label, requested, first try." },
+    { "entity": "label_files", "op": "insert", "says": "The carrier's label, as a file." },
+    { "entity": "labels", "op": "update", "says": "Printed, with the file's key." },
+    { "entity": "parcels", "op": "update", "says": "Labelled, with its tracking code and the carrier's reference." },
+    { "entity": "orders", "op": "update", "says": "Every parcel has its label: the order is labelled." }
+   ],
+   "note": "Two transactions and a message between them: the order with its parcels, then the worker's label, parcel and order. A second request with the same key stops at the second step and returns the order found."
+  },
+  {
+   "id": "label-refused", "title": "The carrier refuses a label", "example": "The carrier answers \"address not found\" three times.",
+   "steps": [
+    { "entity": "label_jobs", "op": "read", "says": "The worker takes the job." },
+    { "entity": "labels", "op": "insert", "says": "The label, requested. On a later delivery the row is there and nothing is inserted." },
+    { "entity": "labels", "op": "update", "says": "A refusal: `attempts` goes up and `last_error` keeps the carrier's answer. The job goes back on the queue." },
+    { "entity": "labels", "op": "update", "says": "The third refusal: the label is failed." },
+    { "entity": "parcels", "op": "update", "says": "The parcel is failed. Same transaction as the label." },
+    { "entity": "label_jobs", "op": "delete", "says": "The message moves to the dead letters, and the operator is told." }
+   ],
+   "note": "Not the happy path. One transaction per try. Nothing is written to `label-files`, so `file_key` stays empty; the order stays placed until an operator decides."
+  },
+  {
+   "id": "move-date", "title": "A customer moves a delivery date", "example": "\"Where is my parcel? Can it come on Friday instead?\"",
+   "steps": [
+    { "entity": "conversations", "op": "read", "says": "The customer's open conversation." },
+    { "entity": "messages", "op": "insert", "says": "The customer's message, stored once by its `client_message_id`." },
+    { "entity": "parcels", "op": "read", "says": "The parcel, by its tracking code." },
+    { "entity": "tracking_events", "op": "read", "says": "What the carrier reported, newest first." },
+    { "entity": "messages", "op": "insert", "says": "The answer: where the parcel is, and the question \"move it to Friday?\"." },
+    { "entity": "messages", "op": "insert", "says": "The customer's yes." },
+    { "entity": "parcels", "op": "update", "says": "The new `delivery_date`, once the carrier has accepted it." },
+    { "entity": "messages", "op": "insert", "says": "The answer that confirms the new date." }
+   ],
+   "note": "One short transaction per write. Between the question and the yes nothing is held open in the database: the assistant's saved state waits under the conversation's `thread_id`."
+  },
+  {
+   "id": "delete-customer", "title": "A customer asks for their data to go", "example": "A customer with two orders and one closed conversation.",
+   "steps": [
+    { "entity": "orders", "op": "update", "says": "The delivery name, address and postcode of every order are emptied." },
+    { "entity": "customers", "op": "delete", "says": "The person's row." },
+    { "entity": "sessions", "op": "delete", "says": "By the database: every sign-in goes with the customer." },
+    { "entity": "conversations", "op": "delete", "says": "By the database: every conversation." },
+    { "entity": "messages", "op": "delete", "says": "By the database: with the conversations." },
+    { "entity": "handoffs", "op": "delete", "says": "By the database: with the conversations." },
+    { "entity": "orders", "op": "update", "says": "By the database: `customer_id` is emptied. The orders, parcels, labels and events stay." }
+   ],
+   "note": "Not the happy path. One transaction: either the person is gone from every table, or nothing changed."
+  }
+ ]
+}
+</script>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+
+  /* ---------- Content ---------- */
+  /* The design lives in the JSON block <script id="design-data"> above: edit it there, not here. */
+  var DATA, errors = [];
+  try { DATA = JSON.parse(document.getElementById("design-data").textContent); }
+  catch (err) { DATA = { meta: { title: "The design data does not parse" }, entities: {} }; errors.push("The design-data JSON block does not parse: " + err.message); }
+  var META = DATA.meta || {}, STORE = DATA.store || {}, DOCS = DATA.docs || {}, ENT = DATA.entities || {};
+  var GROUPS = DATA.groups || [], ACCESS = DATA.access || [], FLOWS = DATA.flows || [], DIAG = DATA.diagram || {};
+  var IDS = Object.keys(ENT), DOC_IDS = Object.keys(DOCS);
+  function warn(msg) { if (errors.indexOf(msg) < 0) { errors.push(msg); if (window.console) console.warn(msg); } }
+  var RELS = (DATA.relations || []).map(function (r, i) {
+    var c = {}; for (var k in r) c[k] = r[k];
+    c._id = r.id || "r" + (i + 1);
+    c.fields = r.fields || [];
+    return c;
+  }).filter(function (r) {
+    var ok = ENT[r.from] && ENT[r.to];
+    if (!ok) warn("Relation " + r.from + " → " + r.to + " names an entity that is not in entities");
+    return ok;
+  });
+  var GROUP_BY_ID = {}, GROUP_CLASS = {};
+  GROUPS.forEach(function (g, i) { GROUP_BY_ID[g.id] = g; GROUP_CLASS[g.id] = "g" + (i % 6); });
+  /* FK[entity][field] = the relation that field belongs to */
+  var FK = {};
+  RELS.forEach(function (r) { r.fields.forEach(function (f) { (FK[r.from] = FK[r.from] || {})[f] = r; }); });
+
+  var KIND_NAMES = { table: "Table", collection: "Collection", view: "View", external: "Outside the database" };
+  function kindOf(e) { return e.kind || "table"; }
+  function nameOf(id) { return ENT[id] ? ENT[id].name || id : id; }
+  function classOf(e) { return e.group && GROUP_CLASS[e.group] ? GROUP_CLASS[e.group] : "gx"; }
+  function fieldsOf(e) { return e.fields || []; }
+  function stored(id) { return kindOf(ENT[id]) !== "external"; }
+
+  /* ---------- Header ---------- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* Text from the data is escaped; `backticks` become <code>. */
+  function fmt(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
+  document.getElementById("meta-eyebrow").textContent = META.eyebrow || "";
+  document.getElementById("meta-title").textContent = META.title || "";
+  document.getElementById("meta-lede").innerHTML = fmt(META.lede || "");
+  document.getElementById("meta-foot").innerHTML = fmt(META.foot || "");
+  if (META.title) document.title = META.title;
+  if (META.status) document.getElementById("meta-status").innerHTML = '<span class="chip io">' + esc(META.status.label) + "</span><span>" + fmt(META.status.text) + "</span>";
+
+  /* ---------- The numbers ---------- */
+  function plural(n, one, many) { return n === 1 ? one : many; }
+  function counts() {
+    var c = { table: 0, collection: 0, view: 0, external: 0, fields: 0, indexes: 0, constraints: 0, pii: 0 };
+    IDS.forEach(function (id) {
+      var e = ENT[id];
+      c[kindOf(e)] = (c[kindOf(e)] || 0) + 1;
+      c.fields += fieldsOf(e).length;
+      c.indexes += (e.indexes || []).length;
+      c.constraints += (e.constraints || []).length;
+      c.pii += fieldsOf(e).filter(function (f) { return f.pii; }).length;
+    });
+    return c;
+  }
+  (function () {
+    var c = counts(), tiles = [];
+    if (c.table) tiles.push([c.table, plural(c.table, "table", "tables")]);
+    if (c.collection) tiles.push([c.collection, plural(c.collection, "collection", "collections")]);
+    if (c.view) tiles.push([c.view, plural(c.view, "view", "views")]);
+    tiles.push([RELS.length, plural(RELS.length, "relation", "relations")]);
+    tiles.push([c.fields, plural(c.fields, "field", "fields")]);
+    tiles.push([c.indexes, plural(c.indexes, "index", "indexes")]);
+    tiles.push([c.constraints, plural(c.constraints, "check or constraint", "checks and constraints")]);
+    if (GROUPS.length) tiles.push([GROUPS.length, plural(GROUPS.length, "group", "groups")]);
+    if (c.pii) tiles.push([c.pii, plural(c.pii, "field with personal data", "fields with personal data")]);
+    if (c.external) tiles.push([c.external, plural(c.external, "store outside the database", "stores outside the database")]);
+    document.getElementById("stats").innerHTML = tiles.map(function (t) { return '<div class="stat"><b>' + t[0] + "</b><span>" + esc(t[1]) + "</span></div>"; }).join("");
+  })();
+
+  /* ---------- State ---------- */
+  var svg = document.getElementById("svg");
+  var panel = document.getElementById("panel");
+  var state = {
+    view: "all",                                   /* "all" or "group:<id>" */
+    cols: DIAG.columns || (IDS.length > 14 ? "keys" : "all"),  /* all, keys or none */
+    sel: null,                                     /* an entity id, or "rel:<id>" */
+    hl: null,                                      /* { type: "flow" | "access", id } */
+    fold: {},                                      /* entity id -> "all" or "none": one box opened or closed by hand */
+    closed: {},                                    /* panel sections the reader closed, by title */
+    q: "",                                         /* the search box */
+    v: null
+  };
+
+  /* ---------- Sizes ---------- */
+  var HEAD = 46, ROW = 22, PAD = 8;
+  function typeText(f) { var t = String(f.type || ""); if (t.length > 26) t = t.slice(0, 25) + "…"; return t + (f.nullable ? " ?" : ""); }
+  function isKey(id, f) { return f.pk || f.unique || !!(FK[id] && FK[id][f.name]); }
+  function badge(id, f) {
+    var fk = !!(FK[id] && FK[id][f.name]);
+    return f.pk && fk ? "PK FK" : f.pk ? "PK" : fk ? "FK" : f.unique ? "UQ" : "";
+  }
+  function sizeNode(nd) {
+    var e = nd.e, all = fieldsOf(e), mode = nd.ghost ? "none" : state.fold[nd.id] || state.cols;
+    nd.mode = mode;
+    var rows = mode === "all" ? all : mode === "keys" ? all.filter(function (f) { return isKey(nd.id, f); }) : [];
+    nd.rows = rows;
+    nd.more = mode === "none" ? 0 : all.length - rows.length;
+    nd.badgeW = rows.some(function (f) { return badge(nd.id, f).length > 2; }) ? 48 : 30;
+    nd.sub = mode === "none" || !all.length ? (all.length ? all.length + " " + plural(all.length, "field", "fields") : e.oneLine || "") : "";
+    var w = String(e.name || nd.id).length * 8.2 + 54;
+    w = Math.max(w, String(nd.kicker).length * 6.6 + 54 + (e.status ? 70 : 0));
+    rows.forEach(function (f) { w = Math.max(w, nd.badgeW + String(f.name).length * 7.4 + (f.pii ? 12 : 0) + 20 + typeText(f).length * 6.8 + 24); });
+    if (nd.sub) w = Math.max(w, Math.min(300, String(nd.sub).length * 5.8 + 30));
+    nd.w = e.w || Math.round(Math.max(210, Math.min(460, w)));
+    nd.h = nd.sub ? HEAD + 18 : HEAD + (rows.length + (nd.more ? 1 : 0)) * ROW + PAD;
+  }
+  function box(nd) { return { l: nd.x - nd.w / 2, r: nd.x + nd.w / 2, t: nd.y - nd.h / 2, b: nd.y + nd.h / 2 }; }
+
+  /* ---------- Automatic layout: what is referred to sits above (or left of) what refers to it ---------- */
+  function autoLayout(nodes, edges) {
+    var LR = DIAG.direction === "LR", byId = {}, idx = {};
+    nodes.forEach(function (nd, i) { byId[nd.id] = nd; idx[nd.id] = i; });
+    var out = {}, inc = {};
+    nodes.forEach(function (nd) { out[nd.id] = []; inc[nd.id] = []; });
+    edges.forEach(function (ed) { if (ed.from !== ed.to) { out[ed.from].push(ed.to); inc[ed.to].push(ed.from); } });
+    /* back edges: an edge to a node still on the DFS stack */
+    var back = {}, seen = {}, onStack = {};
+    function dfs(id) {
+      seen[id] = onStack[id] = true;
+      out[id].forEach(function (t) {
+        if (onStack[t]) back[id + ">" + t] = true;
+        else if (!seen[t]) dfs(t);
+      });
+      onStack[id] = false;
+    }
+    nodes.filter(function (nd) { return !inc[nd.id].length; }).forEach(function (nd) { if (!seen[nd.id]) dfs(nd.id); });
+    nodes.forEach(function (nd) { if (!seen[nd.id]) dfs(nd.id); });
+    /* longest path over forward edges */
+    var rank = {}, indeg = {}, queue = [];
+    nodes.forEach(function (nd) { rank[nd.id] = 0; indeg[nd.id] = 0; });
+    edges.forEach(function (ed) { if (!back[ed.from + ">" + ed.to] && ed.from !== ed.to) indeg[ed.to]++; });
+    nodes.forEach(function (nd) { if (!indeg[nd.id]) queue.push(nd.id); });
+    while (queue.length) {
+      var id = queue.shift();
+      if (byId[id].e.rank != null) rank[id] = Math.max(rank[id], byId[id].e.rank);
+      out[id].forEach(function (t) {
+        if (back[id + ">" + t]) return;
+        rank[t] = Math.max(rank[t], rank[id] + 1);
+        if (!--indeg[t]) queue.push(t);
+      });
+    }
+    nodes.forEach(function (nd) { if (nd.e.rank != null) rank[nd.id] = Math.max(rank[nd.id], nd.e.rank); });
+    var rows = [];
+    nodes.forEach(function (nd) { (rows[rank[nd.id]] = rows[rank[nd.id]] || []).push(nd); });
+    rows = rows.filter(Boolean);
+    /* order inside a row: an explicit order, else the mean position of what it refers to */
+    var pos = {};
+    rows.forEach(function (row) {
+      row.forEach(function (nd) {
+        var preds = inc[nd.id].filter(function (p) { return !back[p + ">" + nd.id] && pos[p] != null; });
+        nd._key = nd.e.order != null ? nd.e.order : preds.length ? preds.reduce(function (s, p) { return s + pos[p]; }, 0) / preds.length : idx[nd.id];
+      });
+      row.sort(function (a, b) { return (a._key - b._key) || (idx[a.id] - idx[b.id]); });
+      row.forEach(function (nd, i) { pos[nd.id] = i - (row.length - 1) / 2; });
+    });
+    /* a row too long to read is cut into several */
+    var per = DIAG.perRow || 5, cut = [];
+    rows.forEach(function (row) { for (var i = 0; i < row.length; i += per) cut.push(row.slice(i, i + per)); });
+    rows = cut;
+    var GAP_ALONG = 84, GAP_ACROSS = 96, M = 50;
+    function along(nd) { return LR ? nd.w : nd.h; }
+    function across(nd) { return LR ? nd.h : nd.w; }
+    var widths = rows.map(function (row) { return row.reduce(function (s, nd) { return s + across(nd); }, 0) + GAP_ACROSS * (row.length - 1); });
+    var span = Math.max.apply(null, widths.concat([0]));
+    var cursor = M;
+    rows.forEach(function (row, r) {
+      var depth = Math.max.apply(null, row.map(along));
+      var c = M + (span - widths[r]) / 2;
+      row.forEach(function (nd) {
+        var a = across(nd);
+        if (LR) { nd.x = cursor + nd.w / 2; nd.y = c + nd.h / 2; }
+        else { nd.y = cursor + nd.h / 2; nd.x = c + a / 2; }
+        c += a + GAP_ACROSS;
+      });
+      cursor += depth + GAP_ALONG;
+    });
+  }
+
+  /* ---------- Lines run from the field that holds a reference to the field it refers to, out of the sides of the boxes ---------- */
+  function crossings(pts, boxes, skip) {
+    var n = 0;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      var x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+      boxes.forEach(function (bx) {
+        if (skip.indexOf(bx.id) >= 0) return;
+        if (x1 > bx.l - 4 && x0 < bx.r + 4 && y1 > bx.t - 4 && y0 < bx.b + 4) n++;
+      });
+    }
+    return n;
+  }
+  function length(pts) { var s = 0; for (var i = 1; i < pts.length; i++) s += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]); return s; }
+  /* the height of a field's row in its box, or of the box's name when the field is not drawn */
+  function rowY(nd, names) {
+    for (var i = 0; i < (names || []).length; i++) if (nd.rowAt[names[i]] != null) return nd.rowAt[names[i]];
+    return nd.y - nd.h / 2 + (nd.sub ? nd.h / 2 : HEAD / 2);
+  }
+  function route(A, B, ya, yb, rel, ctx) {
+    var a = box(A), b = box(B);
+    if (A.id === B.id) {
+      var n = ctx.loops[A.id] = (ctx.loops[A.id] || 0) + 1, x = a.r + 14 + n * 14;
+      if (Math.abs(ya - yb) < 10) yb = ya + 16;
+      return [[a.r, ya], [x, ya], [x, yb], [a.r, yb]];
+    }
+    if (rel.via) return [[rel.fromSide === "l" ? a.l : a.r, ya]].concat(rel.via).concat([[rel.toSide === "r" ? b.r : b.l, yb]]);
+    var cands = [];
+    function lane(key) { return ctx.lanes[key] || 0; }
+    function add(pts, bias, key) { cands.push({ pts: pts, bias: bias, key: key }); }
+    function between(x0, x1, from, to) {
+      var key = "m" + Math.round((x0 + x1) / 60), k = lane(key), mx = (x0 + x1) / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 11;
+      mx = Math.max(Math.min(x0, x1) + 14, Math.min(Math.max(x0, x1) - 14, mx));
+      add([[from, ya], [mx, ya], [mx, yb], [to, yb]], -60, key);
+    }
+    if (b.l - a.r >= 40) between(a.r, b.l, a.r, b.l);
+    if (a.l - b.r >= 40) between(b.r, a.l, a.l, b.r);
+    var kr = "r" + Math.round(Math.max(a.r, b.r) / 40), kl = "l" + Math.round(Math.min(a.l, b.l) / 40);
+    var xr = Math.max(a.r, b.r) + 26 + lane(kr) * 11, xl = Math.min(a.l, b.l) - 26 - lane(kl) * 11;
+    add([[a.r, ya], [xr, ya], [xr, yb], [b.r, yb]], 0, kr);
+    add([[a.l, ya], [xl, ya], [xl, yb], [b.l, yb]], 6, kl);
+    var best = null;
+    cands.forEach(function (c) {
+      c.score = crossings(c.pts, ctx.boxes, [A.id, B.id]) * 2000 + length(c.pts) + c.bias;
+      if (!best || c.score < best.score) best = c;
+    });
+    ctx.lanes[best.key] = lane(best.key) + 1;
+    return best.pts;
+  }
+  function roundPath(pts, r) {
+    var d = "M" + pts[0][0] + "," + pts[0][1];
+    for (var i = 1; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+      var d1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), d2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      if (!d1 || !d2) continue;
+      var rr = Math.min(r, d1 / 2, d2 / 2);
+      var a = [p1[0] - (p1[0] - p0[0]) / d1 * rr, p1[1] - (p1[1] - p0[1]) / d1 * rr];
+      var b = [p1[0] + (p2[0] - p1[0]) / d2 * rr, p1[1] + (p2[1] - p1[1]) / d2 * rr];
+      d += " L" + a[0] + "," + a[1] + " Q" + p1[0] + "," + p1[1] + " " + b[0] + "," + b[1];
+    }
+    var last = pts[pts.length - 1];
+    return d + " L" + last[0] + "," + last[1];
+  }
+  function labelWidth(label) { return String(label || "").length * 6.5 + 16; }
+  /* on the longest segment, away from the ends where the marks are */
+  function labelPoint(pts) {
+    var best = -1, at = [pts[0][0], pts[0][1]];
+    for (var i = 1; i < pts.length; i++) {
+      var L = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]);
+      if (L > best) { best = L; at = [(pts[i][0] + pts[i - 1][0]) / 2, (pts[i][1] + pts[i - 1][1]) / 2]; }
+    }
+    return at;
+  }
+  function targetFields(r) {
+    if ((r.toFields || []).length) return r.toFields;
+    return fieldsOf(ENT[r.to]).filter(function (f) { return f.pk; }).map(function (f) { return f.name; });
+  }
+
+  /* ---------- Views: every entity, or one group with what it touches drawn small ---------- */
+  function viewGroup() { return state.view.indexOf("group:") === 0 ? state.view.slice(6) : null; }
+  function buildView() {
+    var gid = viewGroup(), g = gid ? GROUP_BY_ID[gid] : null;
+    var members = gid ? IDS.filter(function (id) { return ENT[id].group === gid; }) : IDS.slice();
+    var inView = {}; members.forEach(function (id) { inView[id] = "full"; });
+    if (gid) RELS.forEach(function (r) {
+      if (inView[r.from] === "full" && !inView[r.to]) inView[r.to] = "ghost";
+      if (inView[r.to] === "full" && !inView[r.from]) inView[r.from] = "ghost";
+    });
+    var ids = IDS.filter(function (id) { return inView[id]; });
+    var v = { id: state.view, title: g ? g.label : (DIAG.title || "Every entity"), sub: g ? (g.desc || "") : (DIAG.sub || "") };
+    var nodes = ids.map(function (id) {
+      var e = ENT[id];
+      var nd = { id: id, e: e, ghost: inView[id] === "ghost", cls: classOf(e) };
+      var gl = GROUP_BY_ID[e.group] ? GROUP_BY_ID[e.group].label : "", kn = KIND_NAMES[kindOf(e)] || "Table";
+      nd.kicker = !gl ? kn : kindOf(e) === "table" || gl.toLowerCase() === kn.toLowerCase() ? gl : gl + " · " + kn;
+      return nd;
+    });
+    nodes.forEach(sizeNode);
+    var byId = {};
+    nodes.forEach(function (nd) { byId[nd.id] = nd; });
+    var rels = RELS.filter(function (r) { return byId[r.from] && byId[r.to] && !(byId[r.from].ghost && byId[r.to].ghost); });
+    var manual = DIAG.layout === "manual" && nodes.every(function (nd) { return nd.e.x != null && nd.e.y != null; });
+    if (manual) nodes.forEach(function (nd) { nd.x = nd.e.x; nd.y = nd.e.y; });
+    else autoLayout(nodes, rels.map(function (r) { return { from: r.to, to: r.from }; }));
+    nodes.forEach(function (nd) {
+      nd.rowAt = {};
+      nd.rows.forEach(function (f, i) { nd.rowAt[f.name] = nd.y - nd.h / 2 + HEAD + PAD / 2 + i * ROW + ROW / 2; });
+    });
+    var boxes = nodes.map(function (nd) { var b = box(nd); b.id = nd.id; return b; });
+    var ext = boxes.reduce(function (e, b) { return { l: Math.min(e.l, b.l), r: Math.max(e.r, b.r), t: Math.min(e.t, b.t), b: Math.max(e.b, b.b) }; }, { l: 1e9, r: -1e9, t: 1e9, b: -1e9 });
+    var ctx = { boxes: boxes, ext: ext, lanes: {}, loops: {} };
+    var routed = rels.map(function (r) {
+      var A = byId[r.from], B = byId[r.to];
+      var pts = route(A, B, rowY(A, r.fields), rowY(B, targetFields(r)), r, ctx);
+      var drawn = r.fields.some(function (n) { return A.rowAt[n] != null; });
+      return { rel: r, a: r.from, b: r.to, pts: pts, label: r.label && !drawn ? r.label : drawn ? "" : r.fields.join(", "), labelAt: r.labelAt };
+    });
+    routed.forEach(function (r) { r.lpos = r.labelAt || labelPoint(r.pts); });
+    var xs = [ext.l, ext.r], ys = [ext.t, ext.b];
+    routed.forEach(function (r) { r.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    var minX = Math.min.apply(null, xs) - 40, minY = Math.min.apply(null, ys) - 40;
+    var maxX = Math.max.apply(null, xs) + 40, maxY = Math.max.apply(null, ys) + 40;
+    if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 600; maxY = 300; }
+    v.box = [minX, minY, maxX - minX, maxY - minY];
+    v.nodes = nodes; v.edges = routed; v.byId = byId;
+    return v;
+  }
+
+  /* ---------- Rendering ---------- */
+  function el(tag, attrs, parent) {
+    var x = document.createElementNS(NS, tag);
+    for (var k in attrs) x.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(x);
+    return x;
+  }
+  function nullableRef(r) {
+    var fs = fieldsOf(ENT[r.from]);
+    return r.fields.some(function (n) { var f = fs.filter(function (x) { return x.name === n; })[0]; return f && f.nullable; });
+  }
+  /* the mark at each end of a relation: [at the entity that holds the reference, at the one referred to] */
+  function ends(r) {
+    var card = r.card || "N:1";
+    return [card === "1:1" ? "one" : "many", card === "N:M" ? "many" : nullableRef(r) ? "opt" : "one"];
+  }
+  function markerDefs(defs) {
+    ["", "Hot"].forEach(function (s) {
+      var cls = "mk" + (s ? " hot" : "");
+      var one = el("marker", { id: "one" + s, viewBox: "0 0 16 16", refX: "16", refY: "8", markerWidth: "16", markerHeight: "16", markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M10,2 L10,14", class: cls }, one);
+      var opt = el("marker", { id: "opt" + s, viewBox: "0 0 22 16", refX: "22", refY: "8", markerWidth: "22", markerHeight: "16", markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M17,2 L17,14", class: cls }, opt);
+      el("circle", { cx: "8", cy: "8", r: "4", class: cls + " o" }, opt);
+      var many = el("marker", { id: "many" + s, viewBox: "0 0 16 16", refX: "16", refY: "8", markerWidth: "16", markerHeight: "16", markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M4,8 L16,2 M4,8 L16,14", class: cls }, many);
+    });
+  }
+  function setMarkers(g, hot) {
+    var p = g.querySelector("path.line");
+    if (!p) return;
+    p.setAttribute("marker-start", "url(#" + g.getAttribute("data-ms") + (hot ? "Hot" : "") + ")");
+    p.setAttribute("marker-end", "url(#" + g.getAttribute("data-me") + (hot ? "Hot" : "") + ")");
+  }
+
+  function render() {
+    var v = buildView();
+    state.v = v;
+    svg.innerHTML = "";
+    svg.setAttribute("viewBox", v.box.join(" "));
+    svg.setAttribute("aria-label", v.title);
+    document.getElementById("vtitle").textContent = v.title;
+    document.getElementById("vsub").textContent = v.sub;
+    renderLegend(v);
+
+    var defs = el("defs", {}, svg);
+    markerDefs(defs);
+    var pat = el("pattern", { id: "dots", width: "22", height: "22", patternUnits: "userSpaceOnUse" }, defs);
+    el("circle", { cx: "1.5", cy: "1.5", r: "1.2", style: "fill:var(--grid)" }, pat);
+    el("rect", { x: v.box[0], y: v.box[1], width: v.box[2], height: v.box[3], fill: "url(#dots)" }, svg);
+
+    var edgeLayer = el("g", {}, svg), nodeLayer = el("g", {}, svg), labelLayer = el("g", {}, svg);
+    v.edges.forEach(function (ed) {
+      var r = ed.rel, e2 = ends(r), sid = "rel:" + r._id;
+      var g = el("g", { class: "edge" + (r.kind ? " " + r.kind : ""), tabindex: "0", role: "button", "data-a": ed.a, "data-b": ed.b, "data-rel": sid, "data-ms": e2[0], "data-me": e2[1],
+        "aria-label": nameOf(r.from) + " refers to " + nameOf(r.to) }, edgeLayer);
+      var d = roundPath(ed.pts, 12);
+      el("path", { d: d, class: "line", "marker-start": "url(#" + e2[0] + ")", "marker-end": "url(#" + e2[1] + ")" }, g);
+      el("path", { d: d, class: "hit" }, g);
+      g.addEventListener("click", function () { select(sid); });
+      g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(sid); } });
+      if (ed.label) {
+        var lp = ed.lpos, tw = labelWidth(ed.label);
+        var lg = el("g", { class: "elabel", "data-a": ed.a, "data-b": ed.b, "data-rel": sid }, labelLayer);
+        el("rect", { x: lp[0] - tw / 2, y: lp[1] - 10, width: tw, height: 20, rx: 10 }, lg);
+        el("text", { x: lp[0], y: lp[1] + 4, "text-anchor": "middle" }, lg).textContent = ed.label;
+      }
+    });
+
+    v.nodes.forEach(function (nd) {
+      var e = nd.e, L = nd.x - nd.w / 2, T = nd.y - nd.h / 2, R = nd.x + nd.w / 2;
+      var cls = "node " + nd.cls + " " + kindOf(e) + (nd.ghost ? " ghost" : "") + (e.status === "removed" ? " removed" : "");
+      var g = el("g", { class: cls, tabindex: "0", role: "button", "data-id": nd.id, "aria-label": (e.name || nd.id) + ", " + fieldsOf(e).length + " fields" }, nodeLayer);
+      el("rect", { class: "box", x: L, y: T, width: nd.w, height: nd.h, rx: 14 }, g);
+      var body = nd.h > HEAD + 18;
+      if (body) {
+        el("path", { class: "head", d: "M" + (L + 1) + "," + (T + HEAD) + " V" + (T + 14) + " Q" + (L + 1) + "," + (T + 1) + " " + (L + 14) + "," + (T + 1) + " H" + (R - 14) + " Q" + (R - 1) + "," + (T + 1) + " " + (R - 1) + "," + (T + 14) + " V" + (T + HEAD) + " Z" }, g);
+        el("line", { class: "rule", x1: L, x2: R, y1: T + HEAD, y2: T + HEAD }, g);
+      }
+      el("text", { x: L + 12, y: T + 17, class: "kind" }, g).textContent = nd.kicker;
+      el("text", { x: L + 12, y: T + 35, class: "title" }, g).textContent = e.name || nd.id;
+      if (e.status) el("text", { x: R - 30, y: T + 17, class: "st", "text-anchor": "end" }, g).textContent = String(e.status).toUpperCase();
+      if (!nd.ghost && fieldsOf(e).length) {
+        var fh = el("rect", { class: "foldhit", x: R - 28, y: T + 5, width: 24, height: 24, rx: 6 }, g);
+        el("title", {}, fh).textContent = nd.mode === "none" ? "Show its fields" : "Hide its fields";
+        el("text", { x: R - 16, y: T + 21, class: "fold", "text-anchor": "middle", "pointer-events": "none" }, g).textContent = nd.mode === "none" ? "▸" : "▾";
+        fh.addEventListener("click", function (ev) { ev.stopPropagation(); state.fold[nd.id] = nd.mode === "none" ? "all" : "none"; render(); });
+      }
+      if (nd.sub) {
+        var s = String(nd.sub); if (s.length > 48) s = s.slice(0, 47) + "…";
+        el("text", { x: L + 12, y: T + 53, class: "sub" }, g).textContent = s;
+      }
+      nd.rows.forEach(function (f, i) {
+        var y = T + HEAD + PAD / 2 + i * ROW + 15, b = badge(nd.id, f), rel = FK[nd.id] && FK[nd.id][f.name];
+        var hit = el("rect", { class: "rowhit" + (rel ? " fk" : ""), x: L + 2, y: y - 15, width: nd.w - 4, height: ROW }, g);
+        if (rel) hit.addEventListener("click", function (ev) { ev.stopPropagation(); select("rel:" + rel._id); });
+        if (b) el("text", { x: L + 12, y: y, class: "bd" + (b === "FK" || b === "UQ" ? " fk" : "") }, g).textContent = b;
+        var nm = el("text", { x: L + 12 + nd.badgeW, y: y, class: "f" + (f.status ? " " + f.status : ""), "data-f": f.name, "pointer-events": "none" }, g);
+        nm.textContent = f.name;
+        if (f.pii) el("circle", { cx: L + 12 + nd.badgeW + String(f.name).length * 7.4 + 7, cy: y - 4, r: 3, class: "pii" }, g);
+        el("text", { x: R - 12, y: y, class: "ty", "text-anchor": "end" }, g).textContent = typeText(f);
+      });
+      if (nd.more) el("text", { x: L + 12 + nd.badgeW, y: T + HEAD + PAD / 2 + nd.rows.length * ROW + 15, class: "more" }, g).textContent = "+ " + nd.more + " more " + plural(nd.more, "field", "fields");
+      g.addEventListener("click", function () { select(nd.id); });
+      g.addEventListener("dblclick", function () { if (!nd.ghost && fieldsOf(e).length) { state.fold[nd.id] = nd.mode === "none" ? "all" : "none"; render(); } });
+      g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(nd.id); } });
+      g.addEventListener("mouseenter", function () { highlight(nd.id); });
+      g.addEventListener("mouseleave", function () { restore(); });
+    });
+
+    restore();
+    markSel();
+    renderNav();
+    applyZoom();
+    showErrors();
+  }
+
+  function renderLegend(v) {
+    var used = {}, html = "";
+    v.nodes.forEach(function (nd) { if (nd.e.group && GROUP_BY_ID[nd.e.group]) used[nd.e.group] = true; });
+    GROUPS.forEach(function (g) { if (used[g.id]) html += '<span class="' + GROUP_CLASS[g.id] + '"><i></i>' + esc(g.label) + "</span>"; });
+    html += "<span><b>PK</b>key</span><span><b>FK</b>reference</span><span><b>UQ</b>unique</span><span><b>?</b>may be empty</span>";
+    if (counts().pii) html += '<span><b style="color:var(--human)">●</b>personal data</span>';
+    html += "<span>Line ends: fork = many · bar = one · ring = or none</span><span>Dashed line: not checked by the database</span>";
+    html += '<span class="hint">Drag to move · ⌘ or Ctrl + scroll to zoom · select a box, a line or a reference field · double-click a box to fold it</span>';
+    document.getElementById("legend").innerHTML = html;
+  }
+
+  /* ---------- Highlighting ---------- */
+  function lightFields(id, names) {
+    (names || []).forEach(function (n) {
+      svg.querySelectorAll('.node[data-id="' + id + '"] .f').forEach(function (t) { if (t.getAttribute("data-f") === n) t.classList.add("fhot"); });
+    });
+  }
+  function paint(isNodeHot, isEdgeHot, on) {
+    svg.querySelectorAll(".f.fhot").forEach(function (t) { t.classList.remove("fhot"); });
+    svg.classList.toggle("dim", on);
+    svg.querySelectorAll(".node").forEach(function (g) { g.classList.toggle("hot", on && isNodeHot(g.getAttribute("data-id"))); });
+    svg.querySelectorAll(".edge, .elabel").forEach(function (g) {
+      var hot = on && isEdgeHot(g.getAttribute("data-a"), g.getAttribute("data-b"), g.getAttribute("data-rel"));
+      g.classList.toggle("hot", hot);
+      if (g.classList.contains("edge")) setMarkers(g, hot);
+    });
+  }
+  function highlight(id) {
+    if (!id) { paint(null, null, false); return; }
+    if (id.indexOf("rel:") === 0) {
+      var r = RELS.filter(function (x) { return "rel:" + x._id === id; })[0];
+      paint(function (n) { return r && (n === r.from || n === r.to); }, function (a, b, rel) { return rel === id; }, !!r);
+      if (r) { lightFields(r.from, r.fields); lightFields(r.to, targetFields(r)); }
+      return;
+    }
+    var near = {}; near[id] = true;
+    RELS.forEach(function (r) { if (r.from === id) near[r.to] = true; if (r.to === id) near[r.from] = true; });
+    paint(function (n) { return near[n]; }, function (a, b) { return a === id || b === id; }, !!state.v.byId[id]);
+  }
+  function highlightSet(ids, pairs) {
+    paint(function (n) { return ids.indexOf(n) >= 0; }, function (a, b) {
+      return pairs ? !!(pairs[a + ">" + b] || pairs[b + ">" + a]) : ids.indexOf(a) >= 0 && ids.indexOf(b) >= 0;
+    }, true);
+  }
+  function flowById(id) { return FLOWS.filter(function (f) { return f.id === id; })[0]; }
+  function accessById(id) { return ACCESS.filter(function (a) { return a.id === id; })[0]; }
+  function restore() {
+    if (state.sel) { highlight(state.sel); return; }
+    if (state.hl && state.hl.type === "flow") {
+      var f = flowById(state.hl.id), ids = f.steps.map(function (s) { return s.entity; }), pairs = {};
+      for (var i = 1; i < ids.length; i++) pairs[ids[i - 1] + ">" + ids[i]] = true;
+      highlightSet(ids, pairs);
+    } else if (state.hl && state.hl.type === "access") highlightSet(accessById(state.hl.id).entities || [], null);
+    else if (state.q) find();
+    else highlight(null);
+  }
+  /* the search box: the entities whose name, or one of whose fields, holds the text */
+  function find() {
+    var q = state.q.toLowerCase(), hits = [];
+    IDS.forEach(function (id) {
+      var e = ENT[id];
+      if (String(e.name || id).toLowerCase().indexOf(q) >= 0 || fieldsOf(e).some(function (f) { return String(f.name).toLowerCase().indexOf(q) >= 0; })) hits.push(id);
+    });
+    highlightSet(hits, {});
+    hits.forEach(function (id) { lightFields(id, fieldsOf(ENT[id]).filter(function (f) { return String(f.name).toLowerCase().indexOf(q) >= 0; }).map(function (f) { return f.name; })); });
+    document.getElementById("findn").textContent = hits.length + " of " + IDS.length;
+  }
+  function markSel() {
+    svg.querySelectorAll(".node").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === state.sel); });
+  }
+
+  function go(view) {
+    state.view = view; state.sel = null; state.hl = null;
+    render();
+    showDetail();
+  }
+  function select(id) {
+    if (id && id.indexOf("rel:") !== 0 && !state.v.byId[id]) { state.view = "all"; state.sel = id; render(); showDetail(); return; }
+    state.sel = id;
+    markSel();
+    restore();
+    showDetail();
+  }
+
+  function renderNav() {
+    var layers = document.getElementById("layers");
+    var html = '<button type="button" data-view="all" aria-pressed="' + (state.view === "all") + '">Everything<span class="n">' + IDS.length + "</span></button>";
+    GROUPS.forEach(function (g) {
+      var n = IDS.filter(function (id) { return ENT[id].group === g.id; }).length;
+      if (!n) return;
+      html += '<button type="button" class="' + GROUP_CLASS[g.id] + '" data-view="group:' + esc(g.id) + '" aria-pressed="' + (state.view === "group:" + g.id) + '"><i></i>' + esc(g.label) + '<span class="n">' + n + "</span></button>";
+    });
+    layers.innerHTML = html;
+    layers.querySelectorAll("button").forEach(function (b) { b.onclick = function () { go(b.getAttribute("data-view")); }; });
+    var cols = document.getElementById("cols");
+    cols.innerHTML = [["all", "All"], ["keys", "Keys only"], ["none", "Names only"]].map(function (c) {
+      return '<button type="button" data-cols="' + c[0] + '" aria-pressed="' + (state.cols === c[0]) + '">' + c[1] + "</button>";
+    }).join("");
+    cols.querySelectorAll("button").forEach(function (b) { b.onclick = function () { state.cols = b.getAttribute("data-cols"); state.fold = {}; render(); }; });
+    var anyOpen = state.v.nodes.some(function (nd) { return !nd.ghost && nd.mode !== "none" && fieldsOf(nd.e).length; });
+    var fa = document.getElementById("foldall");
+    fa.textContent = anyOpen ? "Collapse tables" : "Expand tables";
+    fa.onclick = function () { state.v.nodes.forEach(function (nd) { if (!nd.ghost) state.fold[nd.id] = anyOpen ? "none" : "all"; }); render(); };
+  }
+
+  function showErrors() {
+    var bx = document.getElementById("dataerr");
+    if (!errors.length) { bx.hidden = true; return; }
+    bx.hidden = false;
+    bx.innerHTML = "<b>The design data has problems:</b> " + errors.map(esc).join(" · ");
+  }
+
+  /* ---------- Detail panel ---------- */
+  function refs(r) { return (r || []).map(function (x) { return '<span class="chip ref">' + esc(x) + "</span>"; }).join(""); }
+  function list(items) { return '<ul class="plain">' + (items || []).map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ul>"; }
+  /* a section of the panel: it opens and closes, and stays as the reader left it */
+  function sec(title, body) {
+    if (!body) return "";
+    var k = String(title).split(" · ")[0];
+    return '<details class="sec" data-k="' + esc(k) + '"' + (state.closed[k] ? "" : " open") + "><summary><h4>" + esc(title) + "</h4></summary>" + body + "</details>";
+  }
+  function example(text) { return text ? '<div class="example"><b>Example</b><span>' + fmt(text) + "</span></div>" : ""; }
+  function sourcesList(items) {
+    if (!items || !items.length) return "";
+    return sec("Why it exists and where it comes from", '<ul class="srcs">' + items.map(function (s) {
+      var i = DOC_IDS.indexOf(s.doc), name = DOCS[s.doc];
+      if (name == null) warn("A source names doc " + s.doc + ", which is not in docs");
+      return '<li class="t' + (i < 0 ? 5 : i % 6) + '"><span class="sd">' + esc(name == null ? s.doc : name) + '</span><span class="sw">' + esc(s.where) + '</span><span class="ss">' + fmt(s.says) + "</span></li>";
+    }).join("") + "</ul>");
+  }
+  function factsBlock(f) {
+    var keys = Object.keys(f || {}).filter(function (k) { return f[k]; });
+    return keys.length ? '<dl class="facts">' + keys.map(function (k) { return "<dt>" + esc(k) + "</dt><dd>" + fmt(f[k]) + "</dd>"; }).join("") + "</dl>" : "";
+  }
+  function linksBlock(links) {
+    if (!links || !links.length) return "";
+    return sec("In other designs", '<div class="toollist">' + links.map(function (l) {
+      var inner = '<span class="tn">' + esc(l.name) + '</span><span class="td">' + esc(l.kind) + " design" + (l.note ? " · " + fmt(l.note) : "") + "</span>";
+      return KIT ? '<button type="button" data-kit-kind="' + esc(l.kind) + '" data-kit-name="' + esc(l.name) + '">' + inner + "</button>" : '<div class="kitlink">' + inner + "</div>";
+    }).join("") + "</div>");
+  }
+  function groupChip(e) {
+    var g = GROUP_BY_ID[e.group];
+    return g ? '<span class="chip grp ' + GROUP_CLASS[e.group] + '">' + esc(g.label) + "</span>" : "";
+  }
+  function relLine(r) { return nameOf(r.from) + (r.fields.length ? "." + r.fields.join(", ") : "") + " → " + nameOf(r.to) + ((r.toFields || []).length ? "." + r.toFields.join(", ") : ""); }
+  function relWords(r) {
+    var card = r.card || "N:1", a = nameOf(r.from), b = nameOf(r.to);
+    if (card === "1:1") return "One " + a + " for one " + b + (nullableRef(r) ? ", or none" : "");
+    if (card === "N:M") return "Many " + a + " for many " + b;
+    return "Many " + a + " for one " + b + (nullableRef(r) ? ", or none" : "");
+  }
+  function relButtons(rels, other) {
+    return '<div class="toollist">' + rels.map(function (r) {
+      return '<button type="button" data-rel="rel:' + esc(r._id) + '"><span class="tn">' + esc(relLine(r)) + '</span><span class="td">' + esc(relWords(r)) + (r.onDelete ? " · on delete " + esc(r.onDelete) : "") + (r.kind === "logical" ? " · not enforced" : r.kind === "embed" ? " · embedded" : "") + "</span></button>";
+    }).join("") + "</div>";
+  }
+
+  function entityDetail(id) {
+    var e = ENT[id], fs = fieldsOf(e);
+    var h = '<div class="kindrow"><span class="chip">' + esc(KIND_NAMES[kindOf(e)] || "Table") + "</span>" + groupChip(e) + (e.status ? '<span class="chip ' + esc(e.status) + '">' + esc(e.status) + "</span>" : "") + refs(e.refs) + "</div>";
+    h += '<h3 class="mono">' + esc(e.name || id) + "</h3>";
+    if (e.oneLine) h += '<p class="desc"><b>' + fmt(e.oneLine) + "</b></p>";
+    if (e.desc) h += '<p class="desc">' + fmt(e.desc) + "</p>";
+    h += factsBlock({ "Owned by": e.owner, "Written by": (e.writers || []).join(", "), "Read by": (e.readers || []).join(", "), "Size": e.volume });
+    if (fs.length) h += sec("Fields · " + fs.length, '<div class="tablewrap"><table class="rules"><thead><tr><th>Field</th><th>Type</th></tr></thead><tbody>' + fs.map(function (f) {
+      var b = badge(id, f), marks = "";
+      b.split(" ").forEach(function (x) { if (x) marks += '<span class="chip k">' + x + "</span>"; });
+      if (f.pk && f.unique) marks += '<span class="chip k">UQ</span>';
+      if (f.pii) marks += '<span class="chip k pii">personal</span>';
+      if (f.status) marks += '<span class="chip k ' + esc(f.status) + '">' + esc(f.status) + "</span>";
+      var extra = [];
+      if (f["default"] != null) extra.push("Default " + "`" + f["default"] + "`" + ".");
+      if (f["enum"]) extra.push("One of " + f["enum"].map(function (x) { return "`" + x + "`"; }).join(", ") + ".");
+      var rel = FK[id] && FK[id][f.name];
+      if (rel) extra.push("Refers to `" + nameOf(rel.to) + "`.");
+      if (f.note) extra.push(f.note);
+      return "<tr><td>" + esc(f.name) + marks + (extra.length ? '<span class="fnote">' + fmt(extra.join(" ")) + "</span>" : "") + '</td><td class="ty">' + esc(f.type || "") + (f.nullable ? "<br>may be empty" : "") + "</td></tr>";
+    }).join("") + "</tbody></table></div>");
+    var outs = RELS.filter(function (r) { return r.from === id; }), ins = RELS.filter(function (r) { return r.to === id && r.from !== id; });
+    if (outs.length) h += sec("Refers to · " + outs.length, relButtons(outs));
+    if (ins.length) h += sec("Referred to by · " + ins.length, relButtons(ins));
+    if ((e.indexes || []).length) h += sec("Indexes · " + e.indexes.length, '<ul class="plain">' + e.indexes.map(function (ix) {
+      return "<li><code>" + esc(ix.name || (ix.fields || []).join(", ")) + "</code> on " + (ix.fields || []).map(function (x) { return "<code>" + esc(x) + "</code>"; }).join(", ") + (ix.unique ? ", unique" : "") + (ix.where ? ", where <code>" + esc(ix.where) + "</code>" : "") + (ix.why ? ". " + fmt(ix.why) : "") + "</li>";
+    }).join("") + "</ul>");
+    if ((e.constraints || []).length) h += sec("Checks and constraints · " + e.constraints.length, '<ul class="plain">' + e.constraints.map(function (c) {
+      if (typeof c === "string") return "<li>" + fmt(c) + "</li>";
+      return "<li>" + (c.name ? "<code>" + esc(c.name) + "</code>: " : "") + (c.rule ? "<code>" + esc(c.rule) + "</code>" : "") + (c.why ? ". " + fmt(c.why) : "") + "</li>";
+    }).join("") + "</ul>");
+    var lc = e.lifecycle || {};
+    h += sec("Lifecycle", factsBlock({ "Created": lc.created, "Changed": lc.changed, "Deleted": lc.deleted, "Kept": lc.retention, "Personal data": lc.personal }));
+    var acc = ACCESS.filter(function (a) { return (a.entities || []).indexOf(id) >= 0; });
+    if (acc.length) h += sec("Queries that use it", accessButtons(acc));
+    var fl = FLOWS.filter(function (f) { return f.steps.some(function (s) { return s.entity === id; }); });
+    if (fl.length) h += sec("Flows that touch it", flowButtons(fl));
+    h += linksBlock(e.links) + sourcesList(e.sources);
+    if (e.note) h += '<p class="note">' + fmt(e.note) + "</p>";
+    return h + '<button class="cta" type="button" data-overview="1">Back to the overview</button>';
+  }
+
+  function relDetail(id) {
+    var r = RELS.filter(function (x) { return "rel:" + x._id === id; })[0];
+    if (!r) return overview();
+    var h = '<div class="kindrow"><span class="chip">Relation</span><span class="chip ref">' + esc(r.card || "N:1") + "</span>" + (r.kind ? '<span class="chip">' + (r.kind === "logical" ? "not enforced" : "embedded") + "</span>" : "") + "</div>";
+    h += '<h3 class="mono">' + esc(relLine(r)) + '</h3><p class="desc"><b>' + esc(relWords(r)) + ".</b></p>";
+    if (r.label) h += '<p class="desc">' + fmt(r.label) + "</p>";
+    h += factsBlock({ "Holds the reference": nameOf(r.from) + (r.fields.length ? " (" + r.fields.join(", ") + ")" : ""), "Refers to": nameOf(r.to) + ((r.toFields || []).length ? " (" + r.toFields.join(", ") + ")" : ""),
+      "When the target is deleted": r.onDelete, "Enforced by": r.kind === "logical" ? "The application, not the database" : r.kind === "embed" ? "Nesting: it is stored inside" : "The database" });
+    if (r.note) h += '<p class="desc">' + fmt(r.note) + "</p>";
+    h += linksBlock(r.links) + sourcesList(r.sources);
+    h += '<div class="toollist"><button type="button" data-ent="' + esc(r.from) + '"><span class="tn">' + esc(nameOf(r.from)) + '</span><span class="td">' + fmt(ENT[r.from].oneLine || "") + "</span></button>";
+    if (r.to !== r.from) h += '<button type="button" data-ent="' + esc(r.to) + '"><span class="tn">' + esc(nameOf(r.to)) + '</span><span class="td">' + fmt(ENT[r.to].oneLine || "") + "</span></button>";
+    return h + '</div><button class="cta" type="button" data-overview="1">Back to the overview</button>';
+  }
+
+  function flowButtons(fl) {
+    return '<div class="toollist">' + fl.map(function (f) {
+      return '<button type="button" data-flow="' + esc(f.id) + '"><span class="tn plainname">' + esc(f.title) + '</span><span class="td">' + fmt(f.example || f.steps.length + " steps") + "</span></button>";
+    }).join("") + "</div>";
+  }
+  function accessButtons(acc) {
+    return '<div class="toollist">' + acc.map(function (a) {
+      return '<button type="button" data-access="' + esc(a.id) + '"><span class="tn plainname">' + esc(a.title) + '</span><span class="td">' + esc((a.entities || []).map(nameOf).join(", ")) + "</span>" + (a.uses ? '<span class="tb">' + esc(a.uses) + "</span>" : "") + "</button>";
+    }).join("") + "</div>";
+  }
+  function flowDetail(f) {
+    var h = '<div class="kindrow"><span class="chip">Flow</span></div><h3>' + esc(f.title) + "</h3>" + example(f.example);
+    h += '<ol class="steps">' + f.steps.map(function (s, i) {
+      if (!ENT[s.entity]) warn("Flow " + f.id + ": step " + (i + 1) + " names entity " + s.entity + ", which is not in entities");
+      return '<li><button type="button" data-step="' + esc(s.entity) + '"><span class="sn">' + (i + 1) + '</span><span class="st">' + esc(nameOf(s.entity)) + (s.op ? ' <span class="chip k ' + esc(s.op) + '">' + esc(s.op) + "</span>" : "") + '</span><span class="ss">' + fmt(s.says || "") + "</span></button></li>";
+    }).join("") + "</ol>";
+    if (f.note) h += '<p class="note">' + fmt(f.note) + "</p>";
+    return h + '<button class="cta" type="button" data-overview="1">Back to the overview</button>';
+  }
+  function accessDetail(a) {
+    var h = '<div class="kindrow"><span class="chip">Query</span>' + (a.op ? '<span class="chip ' + esc(a.op) + '">' + esc(a.op) + "</span>" : "") + "</div><h3>" + esc(a.title) + "</h3>";
+    if (a.how) h += '<p class="desc">' + fmt(a.how) + "</p>";
+    h += factsBlock({ "Asked by": a.by, "Uses": a.uses ? "`" + a.uses + "`" : "", "How often": a.freq });
+    h += sec("Entities", '<div class="toollist">' + (a.entities || []).map(function (id) {
+      return '<button type="button" data-step="' + esc(id) + '"><span class="tn">' + esc(nameOf(id)) + '</span><span class="td">' + fmt(ENT[id] ? ENT[id].oneLine || "" : "") + "</span></button>";
+    }).join("") + "</div>");
+    h += sourcesList(a.sources);
+    if (a.note) h += '<p class="note">' + fmt(a.note) + "</p>";
+    return h + '<button class="cta" type="button" data-overview="1">Back to the overview</button>';
+  }
+
+  function overview() {
+    var gid = viewGroup(), g = gid ? GROUP_BY_ID[gid] : null, c = counts();
+    var h = '<div class="kindrow"><span class="chip">Overview</span></div><h3>' + esc(g ? g.label : "The whole schema") + "</h3>";
+    h += '<p class="desc">' + (g && g.desc ? fmt(g.desc) + " " : "") + "Select a box for its fields, indexes and rules, or a line for the relation it draws.</p>";
+    if (!g) {
+      var facts = { "Engine": STORE.engine, "Kind": STORE.kind };
+      Object.keys(STORE.facts || {}).forEach(function (k) { facts[k] = STORE.facts[k]; });
+      h += sec("The store", factsBlock(facts) + (STORE.note ? '<p class="note">' + fmt(STORE.note) + "</p>" : ""));
+      (DATA.about || []).forEach(function (s) { h += sec(s.title, (s.text ? '<p class="desc">' + fmt(s.text) + "</p>" : "") + (s.items ? list(s.items) : "")); });
+    }
+    var ids = g ? IDS.filter(function (id) { return ENT[id].group === gid; }) : IDS;
+    h += sec((g ? "In this group" : "Entities") + " · " + ids.length, '<div class="toollist">' + ids.map(function (id) {
+      var e = ENT[id];
+      return '<button type="button" data-ent="' + esc(id) + '"><span class="tn">' + esc(e.name || id) + '</span><span class="td">' + fmt(e.oneLine || "") + "</span></button>";
+    }).join("") + "</div>");
+    if (!g && FLOWS.length) h += sec("Flows · what one request reads and writes", flowButtons(FLOWS));
+    if (!g && ACCESS.length) h += sec("Queries the design serves", accessButtons(ACCESS));
+    return h;
+  }
+
+  function showDetail() {
+    var h;
+    if (state.sel && state.sel.indexOf("rel:") === 0) h = relDetail(state.sel);
+    else if (state.sel && ENT[state.sel]) h = entityDetail(state.sel);
+    else if (state.hl && state.hl.type === "flow") h = flowDetail(flowById(state.hl.id));
+    else if (state.hl && state.hl.type === "access") h = accessDetail(accessById(state.hl.id));
+    else h = overview();
+    panel.innerHTML = h;
+    panel.scrollTop = 0;
+    showErrors();
+    var picked = state.sel && ENT[state.sel] ? state.sel : null;
+    kitSay({ type: "selected", id: state.sel || null, name: picked ? ENT[picked].name || picked : null });
+  }
+  function setHl(type, id) {
+    if (state.view !== "all") { state.view = "all"; state.sel = null; state.hl = { type: type, id: id }; render(); }
+    else { state.sel = null; state.hl = { type: type, id: id }; markSel(); restore(); }
+    showDetail();
+  }
+
+  panel.addEventListener("toggle", function (ev) {
+    var d = ev.target;
+    if (d && d.matches && d.matches("details.sec")) state.closed[d.getAttribute("data-k")] = !d.open;
+  }, true);
+  panel.addEventListener("click", function (ev) {
+    var t = ev.target.closest("button");
+    if (!t) return;
+    if (t.hasAttribute("data-ent")) { state.hl = null; select(t.getAttribute("data-ent")); }
+    else if (t.hasAttribute("data-rel")) { state.hl = null; select(t.getAttribute("data-rel")); }
+    else if (t.hasAttribute("data-step")) { var id = t.getAttribute("data-step"); if (ENT[id]) { state.sel = id; markSel(); highlight(id); panel.querySelectorAll("[data-step]").forEach(function (b) { b.style.borderColor = b === t ? "var(--accent)" : ""; }); state.sel = null; } }
+    else if (t.hasAttribute("data-flow")) setHl("flow", t.getAttribute("data-flow"));
+    else if (t.hasAttribute("data-access")) setHl("access", t.getAttribute("data-access"));
+    else if (t.hasAttribute("data-kit-name")) kitSay({ type: "open", kind: t.getAttribute("data-kit-kind"), name: t.getAttribute("data-kit-name") });
+    else if (t.hasAttribute("data-overview")) { state.hl = null; select(null); }
+  });
+
+  /* ---------- The schema at a glance ---------- */
+  (function () {
+    var rows = IDS.map(function (id) {
+      var e = ENT[id], g = GROUP_BY_ID[e.group];
+      var outs = RELS.filter(function (r) { return r.from === id; }).length, ins = RELS.filter(function (r) { return r.to === id && r.from !== id; }).length;
+      return "<tr><td><button type=\"button\" class=\"link\" data-ent=\"" + esc(id) + "\">" + esc(e.name || id) + "</button></td><td>" + (g ? '<span class="chip grp ' + GROUP_CLASS[e.group] + '">' + esc(g.label) + "</span>" : esc(KIND_NAMES[kindOf(e)])) + "</td><td>" + fmt(e.oneLine || "") + "</td><td>" + esc(e.owner || "") +
+        '</td><td class="num">' + fieldsOf(e).length + '</td><td class="num">' + outs + '</td><td class="num">' + ins + '</td><td class="num">' + (e.indexes || []).length + "</td></tr>";
+    }).join("");
+    var gl = document.getElementById("glance");
+    gl.innerHTML = '<table class="rules"><thead><tr><th>Entity</th><th>Group</th><th>What it is</th><th>Owned by</th><th class="num">Fields</th><th class="num">Refers to</th><th class="num">Referred to by</th><th class="num">Indexes</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    gl.addEventListener("click", function (ev) {
+      var t = ev.target.closest("button[data-ent]");
+      if (!t) return;
+      state.hl = null;
+      select(t.getAttribute("data-ent"));
+      document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  })();
+
+  /* ---------- Zoom and pan ---------- */
+  var scroller = document.getElementById("scroller");
+  var zoom = null;
+  function fitZoom() {
+    var b = state.v.box, cw = scroller.clientWidth || 1000, ch = scroller.clientHeight || 700;
+    return Math.min(1, ((ch - 8) * b[2]) / ((cw - 8) * b[3]));
+  }
+  function applyZoom() {
+    if (!state.v) return;
+    var z = zoom == null ? fitZoom() : zoom;
+    svg.style.width = (z * 100) + "%";
+    document.getElementById("zlabel").textContent = zoom == null ? "Fit" : Math.round(z * 100) + "%";
+  }
+  function setZoom(z) { zoom = Math.max(0.3, Math.min(4, z)); applyZoom(); }
+  document.getElementById("zin").onclick = function () { setZoom((zoom == null ? fitZoom() : zoom) * 1.25); };
+  document.getElementById("zout").onclick = function () { setZoom((zoom == null ? fitZoom() : zoom) / 1.25); };
+  document.getElementById("zfit").onclick = function () { zoom = null; applyZoom(); };
+  document.getElementById("zfull").onclick = function () { setZoom(1); };
+  window.addEventListener("resize", function () { if (zoom == null) applyZoom(); });
+  scroller.addEventListener("wheel", function (ev) {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    ev.preventDefault();
+    setZoom((zoom == null ? fitZoom() : zoom) * (ev.deltaY < 0 ? 1.1 : 1 / 1.1));
+  }, { passive: false });
+  var drag = null, dragged = false;
+  scroller.addEventListener("pointerdown", function (ev) {
+    if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+    drag = { x: ev.clientX, y: ev.clientY, l: scroller.scrollLeft, t: scroller.scrollTop };
+    dragged = false;
+  });
+  window.addEventListener("pointermove", function (ev) {
+    if (!drag) return;
+    var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!dragged && Math.abs(dx) + Math.abs(dy) > 5) { dragged = true; scroller.classList.add("dragging"); }
+    if (dragged) { scroller.scrollLeft = drag.l - dx; scroller.scrollTop = drag.t - dy; }
+  });
+  window.addEventListener("pointerup", function () { drag = null; scroller.classList.remove("dragging"); setTimeout(function () { dragged = false; }, 0); });
+  scroller.addEventListener("click", function (ev) { if (dragged) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+
+  /* ---------- Making room: legend, details, full screen, search, cards that fold ---------- */
+  function press(id, on) { document.getElementById(id).setAttribute("aria-pressed", String(on)); }
+  /* the colour theme: the reader's system setting, unless they pick one; remembered where the browser allows it */
+  var theme = "auto";
+  try { theme = window.localStorage.getItem("design-theme") || "auto"; } catch (err) { /* no storage here: the choice lasts until a reload */ }
+  function setTheme(t, fromHub) {
+    theme = t === "light" || t === "dark" ? t : "auto";
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
+    if (!fromHub) try { window.localStorage.setItem("design-theme", theme); } catch (err) { /* as above */ }
+    var box = document.getElementById("theme");
+    box.innerHTML = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(function (x) {
+      return '<button type="button" data-theme-pick="' + x[0] + '" aria-pressed="' + (theme === x[0]) + '">' + x[1] + "</button>";
+    }).join("");
+    box.querySelectorAll("button").forEach(function (b) { b.onclick = function () { setTheme(b.getAttribute("data-theme-pick")); }; });
+  }
+  setTheme(theme);
+  document.getElementById("lgtoggle").onclick = function () {
+    var lg = document.getElementById("legend");
+    lg.hidden = !lg.hidden;
+    this.setAttribute("aria-expanded", String(!lg.hidden));
+  };
+  document.getElementById("ptoggle").onclick = function () {
+    var off = document.querySelector(".stage").classList.toggle("nopanel");
+    press("ptoggle", off);
+    this.textContent = off ? "Show details" : "Hide details";
+    applyZoom();
+  };
+  function setFocus(on) {
+    document.body.classList.toggle("focus", on);
+    press("fstoggle", on);
+    document.getElementById("fstoggle").textContent = on ? "Exit full screen" : "Full screen";
+    if (on) window.scrollTo(0, 0);
+    applyZoom();
+  }
+  document.getElementById("fstoggle").onclick = function () { setFocus(!document.body.classList.contains("focus")); };
+  window.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && document.body.classList.contains("focus")) setFocus(false);
+    if (ev.key === "/" && document.activeElement.tagName !== "INPUT") { ev.preventDefault(); document.getElementById("find").focus(); }
+  });
+  document.getElementById("find").addEventListener("input", function () {
+    state.q = this.value.trim();
+    if (!state.q) document.getElementById("findn").textContent = "";
+    if (state.q && (state.sel || state.hl)) { state.sel = null; state.hl = null; markSel(); showDetail(); }
+    restore();
+  });
+  document.querySelectorAll(".build .bcard > h3").forEach(function (h) {
+    h.setAttribute("role", "button"); h.tabIndex = 0; h.setAttribute("aria-expanded", "true");
+    function flip() { h.setAttribute("aria-expanded", String(!h.parentNode.classList.toggle("closed"))); }
+    h.addEventListener("click", flip);
+    h.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(); } });
+  });
+  document.querySelectorAll(".build").forEach(function (s) {
+    var heads = s.querySelectorAll(".bcard > h3");
+    if (heads.length < 2) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tool"; b.textContent = "Collapse all";
+    b.onclick = function () {
+      var close = b.textContent === "Collapse all";
+      heads.forEach(function (h) { h.parentNode.classList.toggle("closed", close); h.setAttribute("aria-expanded", String(!close)); });
+      b.textContent = close ? "Expand all" : "Collapse all";
+    };
+    s.querySelector(".build-head").appendChild(b);
+  });
+
+  /* ---------- In a design kit: a hub frames this page and talks to it (kit contract v1) ---------- */
+  var KIT = window.parent !== window;
+  function kitSay(msg) { if (KIT) { msg.source = "design-kit-page"; window.parent.postMessage(msg, "*"); } }
+  function kitSelect(id) {
+    if (ENT[id] || RELS.some(function (r) { return "rel:" + r._id === id; })) { state.hl = null; select(id); }
+  }
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    if (!m || m.source !== "design-kit-hub") return;
+    if (m.type === "theme") setTheme(m.theme, true);
+    if (m.type === "select") kitSelect(String(m.id));
+  });
+  function fromHash() { var m = /[#&]select=([^&]+)/.exec(location.hash); if (m) kitSelect(decodeURIComponent(m[1])); }
+  window.addEventListener("hashchange", fromHash);
+  if (KIT) document.body.classList.add("in-kit");
+
+  render();
+  showDetail();
+  fromHash();
+  kitSay({ type: "ready", kind: META.kind, title: META.title });
+})();
+</script>
+</body>
+</html>

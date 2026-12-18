@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Technical Design Kit</title>
+<!--
+  A technical design kit, made with the technical-design-kit skill: one screen over a set of design files. Open this
+  file in a browser. It shows each design in a frame under one navigation bar, links what the
+  designs share by name, and lists what they leave open.
+
+  For Claude Code and other readers of the source:
+  - This file is DERIVED. The designs are the sources; this page is rebuilt from them with
+    python3 <this skill's folder>/build_kit.py refresh <this file>
+    Never edit it by hand: change a design, then rebuild.
+  - The JSON block <script type="application/json" id="design-data"> near the end is what the
+    builder read from the designs: the list of designs, the names they own and where else each
+    appears, the findings across designs, and their open questions and differences.
+  - Self-contained but for the design files it frames, which sit beside it; a bundled copy
+    carries them inside. No network call.
+-->
+<style>
+:root {
+  --bg: #f5f5f7; --surface: #ffffff; --raised: #fbfbfd; --fg: #1d1d1f; --muted: #6e6e73; --faint: #86868b;
+  --line: #e3e3e8; --grid: #e2e2e7; --seg: #e8e8ed; --seg-on: #ffffff;
+  --accent: #0071e3; --accent-bg: #e8f2fd;
+  --agent: #5e5ce6; --agent-bg: #efeffd;
+  --py: #248a3d; --py-bg: #e7f6ea;
+  --exit: #d70015; --exit-bg: #fdecec;
+  --svc: #0071e3; --svc-bg: #e8f2fd;
+  --io: #b25000; --io-bg: #fdf1e3;
+  --human: #c9245d; --human-bg: #fdeaf1;
+  --edge: #a1a1a6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .06);
+  --shadow-s: 0 1px 2px rgba(0, 0, 0, .10);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark }
+
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.47; letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(28px, 3.8vw, 40px); font-weight: 700; letter-spacing: -.028em; }
+p { margin: 0; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--bg); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+
+/* The bar: always on screen, over whichever design is open */
+.bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border-bottom: 1px solid var(--line); }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: -.02em; margin-right: 4px; white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; }
+.layers { display: inline-flex; background: var(--seg); border-radius: 10px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+.layers button { font: inherit; font-size: 13px; font-weight: 500; color: var(--fg); background: none; border: 0; border-radius: 8px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: background .15s; white-space: nowrap; }
+.layers button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--faint)); display: inline-block; }
+.layers button[aria-pressed="true"] { background: var(--seg-on); box-shadow: var(--shadow-s); font-weight: 600; }
+.tool { font: inherit; font-size: 13px; font-weight: 500; height: 30px; padding: 0 13px; color: var(--fg); background: var(--seg); border: 0; border-radius: 999px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
+.tool:hover { background: var(--accent-bg); color: var(--accent); }
+.tool[hidden] { display: none; }
+.spacer { flex: 1 1 auto; }
+.find { position: relative; }
+.find input { font: inherit; font-size: 13.5px; width: 250px; max-width: 100%; height: 32px; padding: 0 14px; color: var(--fg); background: var(--seg); border: 0; border-radius: 999px; }
+.results { position: absolute; right: 0; top: 38px; width: min(420px, 92vw); max-height: 60vh; overflow: auto; background: var(--surface); box-shadow: var(--shadow), 0 12px 40px rgba(0, 0, 0, .18); border-radius: 16px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.results[hidden] { display: none; }
+.results button { text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: 10px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+.results button:hover, .results button.on { background: var(--accent-bg); }
+.results .rn { font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+.results .rd { font-size: 12px; color: var(--muted); }
+.results p { font-size: 13px; color: var(--muted); padding: 8px 10px; }
+
+/* One colour per kind of design, as the designs themselves use them */
+.k0 { --c: var(--svc); --cb: var(--svc-bg); }
+.k1 { --c: var(--agent); --cb: var(--agent-bg); }
+.k2 { --c: var(--py); --cb: var(--py-bg); }
+.k3 { --c: var(--io); --cb: var(--io-bg); }
+.k4 { --c: var(--human); --cb: var(--human-bg); }
+.k5 { --c: var(--exit); --cb: var(--exit-bg); }
+.kx { --c: var(--faint); --cb: var(--seg); }
+
+/* "Also in": where else the thing selected in the open design appears */
+.also { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 7px 14px; background: var(--accent-bg); border-bottom: 1px solid var(--line); font-size: 13px; }
+.also[hidden] { display: none; }
+.also b { font-family: var(--font-mono); font-size: 12.5px; }
+.also button { font: inherit; font-size: 12.5px; font-weight: 500; color: var(--accent); background: var(--surface); border: 0; border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.also button:hover { text-decoration: underline; }
+
+/* The files of one kind, when a kit holds several: a second row under the bar */
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.sub[hidden] { display: none; }
+.sub > span { font-size: 12px; color: var(--faint); }
+.layers button .n { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.card.many { cursor: default; }
+.card.many:hover { transform: none; box-shadow: var(--shadow); }
+.card .files { display: flex; flex-direction: column; gap: 2px; margin: 4px -8px 8px; }
+.card .files button { text-align: left; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--fg); background: none; border: 0; border-radius: 10px; padding: 7px 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+.card .files button::after { content: "›"; color: var(--faint); }
+.card .files button:hover { background: var(--accent-bg); color: var(--accent); }
+
+.frames { height: calc(100vh - var(--top, 49px)); }
+.frames[hidden] { display: none; }
+.frames iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+.frames iframe[hidden] { display: none; }
+
+.home { max-width: 1120px; margin: 0 auto; padding: 28px max(18px, env(safe-area-inset-right, 0px)) 56px max(18px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 22px; }
+.home[hidden] { display: none; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.lede { color: var(--muted); max-width: 72ch; margin-top: 8px; font-size: 16px; line-height: 1.45; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.card { text-align: left; font: inherit; color: inherit; background: var(--surface); box-shadow: var(--shadow); border: 0; border-radius: 20px; padding: 22px 22px 18px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; gap: 8px; min-width: 0; transition: transform .15s, box-shadow .15s; }
+.card:hover { transform: translateY(-2px); box-shadow: var(--shadow), 0 10px 30px rgba(0, 0, 0, .10); }
+.card .thumb { display: block; width: 100%; margin-top: auto; background: var(--cb); border-radius: 14px; }
+.card .cd { margin-bottom: 2px; }
+.thumb .tc { fill: var(--surface); stroke: var(--c); stroke-opacity: .28; stroke-width: 1.2; }
+.thumb .tk { fill: var(--c); fill-opacity: .07; stroke: var(--c); stroke-opacity: .4; stroke-width: 1.2; stroke-dasharray: 4 3; }
+.thumb .tks { fill: var(--c); fill-opacity: .22; }
+.thumb .tks.edge { fill: var(--surface); fill-opacity: 1; stroke: var(--c); stroke-opacity: .6; stroke-width: 1.4; }
+.thumb .ti, .thumb .th, .thumb .ta { fill: var(--c); }
+.thumb .ti.dim { fill-opacity: .3; }
+.thumb .tx { fill: var(--c); fill-opacity: .2; }
+.thumb .tw { fill: #ffffff; fill-opacity: .9; }
+.thumb .twl { fill: none; stroke: #ffffff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.thumb .twl.big { stroke-width: 3; }
+.thumb .tl { fill: none; stroke: var(--c); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.thumb .tl.thin { stroke-width: 1.6; }
+.thumb .tl.back { stroke-dasharray: 5 4; stroke-opacity: .7; }
+.thumb .tl.dash { stroke-width: 1.3; stroke-dasharray: 3 4; stroke-opacity: .5; }
+.card h3 { font-size: 20px; font-weight: 700; }
+.card h3 { display: flex; align-items: center; gap: 9px; }
+.card h3 i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.card h3 .n { font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--seg); border-radius: 999px; padding: 1px 9px; letter-spacing: 0; }
+.card .own { font-size: 12.5px; color: var(--faint); margin: -2px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .cd { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; color: var(--muted); background: var(--bg); }
+.chip.kind { color: var(--c); background: var(--cb); }
+.chip.error { color: var(--exit); background: var(--exit-bg); }
+.chip.warn { color: var(--io); background: var(--io-bg); }
+.chip.note { color: var(--svc); background: var(--svc-bg); }
+.across { display: flex; flex-direction: column; margin-top: 14px; }
+.sect { border-top: 1px solid var(--line); padding: 14px 2px; min-width: 0; }
+.sect:last-child { border-bottom: 1px solid var(--line); }
+.sect > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; }
+.sect > summary::-webkit-details-marker { display: none; }
+.sect > summary::before { content: "▸"; font-size: 13px; color: var(--faint); }
+.sect[open] > summary::before { content: "▾"; }
+.sect > summary h2 { font-size: 16px; font-weight: 600; display: inline; flex: 1; }
+.sect > summary span { font-size: 13px; font-weight: 600; color: var(--muted); background: var(--seg); border-radius: 999px; padding: 1px 10px; }
+.sect > summary:hover h2 { color: var(--accent); }
+.sect > * + * { margin-top: 12px; }
+.tablewrap { overflow-x: auto; max-width: 100%; }
+table { font-size: 13px; width: 100%; border-collapse: collapse; min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+th { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td button.link { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+td button.link.mono { font-family: var(--font-mono); }
+td .where { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+td .where button { font: inherit; font-size: 12px; color: var(--accent); background: var(--bg); border: 0; border-radius: 999px; padding: 1px 9px; cursor: pointer; }
+.empty { font-size: 13.5px; color: var(--muted); }
+.foot { font-size: 12.5px; color: var(--faint); max-width: 100ch; }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--fg); color: var(--bg); font-size: 13.5px; padding: 9px 16px; border-radius: 999px; z-index: 40; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); }
+.toast[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <span class="brand" id="brand"></span>
+  <div class="layers" id="nav" role="group" aria-label="Which design to show"></div>
+  <span class="spacer"></span>
+  <a class="tool" id="alone" target="_blank" rel="noopener" hidden>Open alone</a>
+  <label class="find"><input type="search" id="find" placeholder="Find a name in any design" aria-label="Find a name in any design" autocomplete="off"><div class="results" id="results" hidden></div></label>
+  <div class="layers" id="theme" role="group" aria-label="Colour theme"></div>
+</div>
+<div class="sub" id="sub" hidden></div>
+<div class="also" id="also" hidden></div>
+<div class="frames" id="frames" hidden></div>
+<main class="home" id="home"></main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<!--DOCS-->
+<script type="application/json" id="design-data">
+{
+ "meta": { "kind": "kit", "title": "Technical design kit", "lede": "Not built yet: run build_kit.py with the design files to fill this page.", "built": "" },
+ "designs": [],
+ "names": [],
+ "findings": []
+}
+</script>
+<script>
+(function () {
+  "use strict";
+  /* What this page shows was read from the design files by build_kit.py: rebuild, never edit. */
+  var DATA;
+  try { DATA = JSON.parse(document.getElementById("design-data").textContent); }
+  catch (err) { DATA = { meta: { title: "The kit data does not parse" }, designs: [], names: [], findings: [{ level: "error", text: err.message }] }; }
+  var META = DATA.meta || {}, DESIGNS = DATA.designs || [], NAMES = DATA.names || [], FINDINGS = DATA.findings || [];
+  var BY = {}, KIND_CLASS = {};
+  DESIGNS.forEach(function (d) { BY[d.id] = d; });
+  DESIGNS.map(function (d) { return d.kind; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).forEach(function (k, i) { KIND_CLASS[k] = k === "other" ? "kx" : "k" + (i % 6); });
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function fmt(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
+  function plural(n, one, many) { return n === 1 ? one : many; }
+  function $(id) { return document.getElementById(id); }
+
+  $("brand").textContent = META.title || "Technical design kit";
+  if (META.title) document.title = META.title;
+
+  /* A kit may hold several files of one kind (many sequences, many flowcharts): the bar has one button per kind */
+  var KINDS = [];
+  DESIGNS.forEach(function (d) {
+    var k = KINDS.filter(function (x) { return x.kind === d.kind; })[0];
+    if (!k) { k = { kind: d.kind, label: d.kindLabel || d.kind, designs: [] }; KINDS.push(k); }
+    k.designs.push(d);
+  });
+  function kindOf(d) { return KINDS.filter(function (x) { return x.kind === d.kind; })[0]; }
+  function nameIn(d) { return kindOf(d).designs.length > 1 ? d.title : d.short || d.title; }
+
+  var state = { d: null, last: {}, frames: {}, ready: {}, pending: {} };
+
+  /* ---------- The colour theme: one switch for the hub and every design in it ---------- */
+  var theme = "auto";
+  try { theme = window.localStorage.getItem("design-theme") || "auto"; } catch (err) { /* no storage here: the choice lasts until a reload */ }
+  function say(id, msg) {
+    var f = state.frames[id];
+    if (!f || !f.contentWindow) return;
+    msg.source = "design-kit-hub";
+    f.contentWindow.postMessage(msg, "*");
+  }
+  function setTheme(t) {
+    theme = t === "light" || t === "dark" ? t : "auto";
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
+    try { window.localStorage.setItem("design-theme", theme); } catch (err) { /* as above */ }
+    $("theme").innerHTML = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(function (x) {
+      return '<button type="button" data-theme-pick="' + x[0] + '" aria-pressed="' + (theme === x[0]) + '">' + x[1] + "</button>";
+    }).join("");
+    $("theme").querySelectorAll("button").forEach(function (b) { b.onclick = function () { setTheme(b.getAttribute("data-theme-pick")); }; });
+    Object.keys(state.frames).forEach(function (id) { say(id, { type: "theme", theme: theme }); });
+  }
+
+  /* ---------- Frames: one per design, made when first opened and kept, so a design stays as the reader left it ---------- */
+  function docOf(d) {
+    var el = $("doc-" + d.id);
+    if (!el) return null;
+    var bin = atob(el.textContent.replace(/\s+/g, "")), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function frameFor(d, select) {
+    if (state.frames[d.id]) return state.frames[d.id];
+    var f = document.createElement("iframe");
+    f.title = d.title;
+    var doc = d.inline ? docOf(d) : null;
+    if (doc != null) f.srcdoc = doc;
+    else f.src = d.file + (select ? "#select=" + encodeURIComponent(select) : "");
+    $("frames").appendChild(f);
+    state.frames[d.id] = f;
+    return f;
+  }
+  function setTop() { document.documentElement.style.setProperty("--top", ($("bar").offsetHeight + ($("sub").hidden ? 0 : $("sub").offsetHeight) + ($("also").hidden ? 0 : $("also").offsetHeight)) + "px"); }
+
+  function open(id, select, quiet) {
+    var d = id ? BY[id] : null;
+    state.d = d ? d.id : null;
+    $("home").hidden = !!d;
+    $("frames").hidden = !d;
+    $("also").hidden = true;
+    if (d) {
+      state.last[d.kind] = d.id;
+      var fresh = !state.frames[d.id];
+      frameFor(d, select);
+      Object.keys(state.frames).forEach(function (k) { state.frames[k].hidden = k !== d.id; });
+      if (select) { if (state.ready[d.id]) say(d.id, { type: "select", id: select }); else if (!fresh || d.inline) state.pending[d.id] = select; else state.pending[d.id] = select; }
+    } else window.scrollTo(0, 0);
+    var alone = $("alone");
+    alone.hidden = !d || !!d.inline;
+    if (d && !d.inline) alone.href = d.file;
+    renderNav();
+    setTop();
+    if (!quiet) {
+      var h = d ? "#d=" + encodeURIComponent(d.id) + (select ? "&select=" + encodeURIComponent(select) : "") : "#";
+      try { history.replaceState(null, "", h); } catch (err) { /* a sandboxed page cannot: the address just stays */ }
+    }
+  }
+  function renderNav() {
+    var cur = state.d ? BY[state.d] : null;
+    var html = '<button type="button" data-k="" aria-pressed="' + !cur + '">Home</button>';
+    KINDS.forEach(function (k) {
+      html += '<button type="button" class="' + (KIND_CLASS[k.kind] || "kx") + '" data-k="' + esc(k.kind) + '" aria-pressed="' + (!!cur && cur.kind === k.kind) + '"><i></i>' + esc(k.designs.length > 1 || k.kind !== "other" ? k.label : k.designs[0].title) +
+        (k.designs.length > 1 ? '<span class="n">' + k.designs.length + "</span>" : "") + "</button>";
+    });
+    $("nav").innerHTML = html;
+    $("nav").querySelectorAll("button").forEach(function (b) {
+      b.onclick = function () {
+        var k = KINDS.filter(function (x) { return x.kind === b.getAttribute("data-k"); })[0];
+        open(k ? (BY[state.last[k.kind]] ? state.last[k.kind] : k.designs[0].id) : null);
+      };
+    });
+    var sub = $("sub"), kind = cur ? kindOf(cur) : null;
+    sub.hidden = !kind || kind.designs.length < 2;
+    if (!sub.hidden) {
+      sub.innerHTML = "<span>" + esc(kind.label) + '</span><div class="layers">' + kind.designs.map(function (d) {
+        return '<button type="button" data-d="' + esc(d.id) + '" aria-pressed="' + (d.id === cur.id) + '">' + esc(d.title) + "</button>";
+      }).join("") + "</div>";
+      sub.querySelectorAll("button").forEach(function (b) { b.onclick = function () { open(b.getAttribute("data-d")); }; });
+    }
+  }
+  var toastTimer;
+  function toast(text) {
+    var t = $("toast");
+    t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 3200);
+  }
+
+  /* ---------- What the designs say to the hub (the kit contract) ---------- */
+  function designOf(win) {
+    var ids = Object.keys(state.frames);
+    for (var i = 0; i < ids.length; i++) if (state.frames[ids[i]].contentWindow === win) return ids[i];
+    return null;
+  }
+  function owners(name, kind) {
+    return NAMES.filter(function (n) { return n.name === name && (!kind || (BY[n.design] && BY[n.design].kind === kind)); });
+  }
+  window.addEventListener("message", function (ev) {
+    var m = ev.data, id = designOf(ev.source);
+    if (!m || m.source !== "design-kit-page" || !id) return;
+    if (m.type === "ready") {
+      state.ready[id] = true;
+      say(id, { type: "theme", theme: theme });
+      if (state.pending[id]) { say(id, { type: "select", id: state.pending[id] }); delete state.pending[id]; }
+    } else if (m.type === "selected") { if (id === state.d) showAlso(id, m); }
+    else if (m.type === "open") {
+      var hit = owners(String(m.name), String(m.kind))[0];
+      if (hit) open(hit.design, hit.select);
+      else toast("“" + m.name + "” is not in a " + m.kind + " design of this kit.");
+    }
+  });
+  function showAlso(id, m) {
+    var box = $("also"), spots = [];
+    if (m && m.name) owners(String(m.name)).forEach(function (n) {
+      if (n.design !== id) spots.push({ design: n.design, select: n.select, label: "defined as a " + n.type });
+      (n.also || []).forEach(function (a) { if (a.design !== id) spots.push(a); });
+    });
+    if (!spots.length) { box.hidden = true; setTop(); return; }
+    box.innerHTML = "<span><b>" + esc(m.name) + "</b> is also in</span>" + spots.map(function (s, i) {
+      return '<button type="button" data-i="' + i + '">' + esc(nameIn(BY[s.design]) + " · " + s.label) + "</button>";
+    }).join("");
+    box.querySelectorAll("button").forEach(function (b) { b.onclick = function () { var s = spots[+b.getAttribute("data-i")]; open(s.design, s.select); }; });
+    box.hidden = false;
+    setTop();
+  }
+
+  /* ---------- Home: the whole kit on one page ---------- */
+  /* A small drawing per kind of design, under the card's words, so a card also shows what it is.
+     Each is a miniature of the real thing, built from the same few pieces, in the card's own colour. */
+  function thumb(kind) {
+    function r(x, y, w, h, rx, cls) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '" class="' + cls + '"/>'; }
+    /* a part: a white card with an icon tile and two lines of text */
+    function T(x, y, w, h) {
+      var m = y + h / 2;
+      return r(x, y, w, h, 7, "tc") + r(x + 8, m - 6, 12, 12, 3.5, "ti") + r(x + 27, m - 6, w - 38, 4.5, 2.2, "tx") + r(x + 27, m + 2, (w - 38) * 0.6, 4.5, 2.2, "tx");
+    }
+    function P(x, y, w, h) { return r(x, y, w, h, h / 2, "tc") + r(x + w / 2 - w * 0.25, y + h / 2 - 2.2, w * 0.5, 4.5, 2.2, "tx"); }
+    function C(x, y, w, h) { return r(x, y, w, h, 11, "tk"); }
+    function L(d, cls) { return '<path d="' + d + '" class="tl' + (cls ? " " + cls : "") + '"/>'; }
+    function A(x, y, dir) {
+      var d = dir === "r" ? "l-7,-4.5 v9 z" : dir === "l" ? "l7,-4.5 v9 z" : "l-4.5,-7 h9 z";
+      return '<path d="M' + x + "," + y + " " + d + '" class="ta"/>';
+    }
+    function table(x, y, w, rows) {
+      var h = 26 + rows * 18 + 8, out = r(x, y, w, h, 8, "tc") +
+        '<path d="M' + x + "," + (y + 24) + " V" + (y + 8) + " Q" + x + "," + y + " " + (x + 8) + "," + y + " H" + (x + w - 8) + " Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + 8) + " V" + (y + 24) + ' Z" class="th"/>' + r(x + 10, y + 10, w * 0.42, 5, 2.5, "tw");
+      for (var i = 0; i < rows; i++) out += '<circle cx="' + (x + 13) + '" cy="' + (y + 39 + i * 18) + '" r="3.2" class="ti' + (i ? " dim" : "") + '"/>' + r(x + 23, y + 36.5 + i * 18, w * (i % 2 ? 0.4 : 0.58), 5, 2.5, "tx");
+      return out;
+    }
+    var art = {
+      architecture: C(8, 8, 304, 134) + T(22, 30, 78, 34) + T(22, 86, 78, 34) + C(118, 24, 96, 102) + T(128, 38, 76, 30) + T(128, 82, 76, 30) + T(232, 30, 68, 90) +
+        L("M100,47 H112") + A(118, 47, "r") + L("M100,103 H112") + A(118, 103, "r") + L("M214,75 H226") + A(232, 75, "r"),
+      database: table(24, 16, 112, 4) + table(188, 36, 108, 2) + L("M136,60 H162 V72 H188") + L("M144,54 V66 M178,72 L188,65 M178,72 L188,79", "thin"),
+      langgraph: P(130, 8, 60, 20) + T(112, 48, 96, 32) + T(14, 108, 84, 30) + T(118, 108, 84, 30) + T(222, 108, 84, 30) +
+        L("M160,28 V42") + A(160, 48, "d") + L("M136,80 C122,94 70,88 57,101") + A(56, 108, "d") + L("M160,80 V102") + A(160, 108, "d") + L("M184,80 C198,94 250,88 263,101") + A(264, 108, "d"),
+      sequence: L("M56,36 V142 M160,36 V142 M264,36 V142", "dash") + T(18, 10, 76, 26) + T(122, 10, 76, 26) + T(226, 10, 76, 26) + r(155, 54, 10, 74, 3, "tks") +
+        L("M56,62 H148") + A(155, 62, "r") + L("M165,82 H257") + A(264, 82, "r") + L("M264,104 H172", "back") + A(165, 104, "l") + L("M155,124 H63", "back") + A(56, 124, "l"),
+      flowchart: P(128, 5, 64, 20) + T(112, 38, 96, 26) + '<path d="M160,76 L198,99 L160,122 L122,99 Z" class="tks edge"/>' + T(12, 85, 84, 28) + T(224, 85, 84, 28) + P(132, 131, 56, 15) +
+        L("M160,25 V32") + A(160, 38, "d") + L("M160,64 V70") + A(160, 76, "d") + L("M122,99 H103") + A(96, 99, "l") + L("M198,99 H217") + A(224, 99, "r") + L("M160,122 V125") + A(160, 131, "d"),
+      "release-pipeline": T(8, 56, 62, 38) + T(86, 56, 62, 38) + r(164, 26, 70, 98, 8, "tc") +
+        [0, 1, 2].map(function (i) { return '<circle cx="177" cy="' + (51 + i * 24) + '" r="5.5" class="ti"/><path d="M174.4,' + (51 + i * 24) + ' l2,2 l3.4,-4" class="twl"/>' + r(188, 48.5 + i * 24, 36, 5, 2.5, "tx"); }).join("") +
+        r(250, 48, 62, 54, 8, "tc") + '<circle cx="281" cy="75" r="13" class="ti"/><path d="M275,75 l4.5,4.5 l8,-9" class="twl big"/>' +
+        L("M70,75 H80") + A(86, 75, "r") + L("M148,75 H158") + A(164, 75, "r") + L("M234,75 H244") + A(250, 75, "r"),
+      other: r(60, 22, 200, 106, 9, "tc") + r(78, 42, 90, 6, 3, "tx") + r(78, 62, 164, 5, 2.5, "tx") + r(78, 78, 140, 5, 2.5, "tx") + r(78, 94, 110, 5, 2.5, "tx")
+    };
+    return '<svg class="thumb" viewBox="0 0 320 150" aria-hidden="true">' + (art[kind] || art.other) + "</svg>";
+  }
+  /* what each kind of design is, in one general line */
+  var ABOUT = {
+    architecture: "The parts of the system, where they run and what they talk to.",
+    database: "What is stored: the tables, their fields and how they relate.",
+    langgraph: "The agent graph: its nodes, routing, tools and state.",
+    sequence: "Who calls whom, in order, for one request.",
+    flowchart: "A process step by step, with its decisions and ends.",
+    "release-pipeline": "How a change travels from a commit to production.",
+    other: "A design shown as it is."
+  };
+  function kindChip(d) { return '<span class="chip kind ' + (KIND_CLASS[d.kind] || "kx") + '">' + esc(d.kindLabel || d.kind) + "</span>"; }
+  /* one folded line: a title and how many; it opens on request */
+  function sect(title, count, body) {
+    return '<details class="sect"><summary><h2>' + esc(title) + "</h2><span>" + esc(count) + "</span></summary>" + body + "</details>";
+  }
+  function rollup(key, title, heads, emptyText) {
+    var rows = [];
+    DESIGNS.forEach(function (d) { ((d.cards || {})[key] || []).forEach(function (r) { rows.push({ d: d, cells: r }); }); });
+    var width = rows.reduce(function (w, r) { return Math.max(w, r.cells.length); }, 0);
+    var body = rows.length ? '<div class="tablewrap"><table><thead><tr><th>Design</th>' + heads.slice(0, width).map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) {
+      return '<tr><td><button type="button" class="link" data-d="' + esc(r.d.id) + '">' + esc(nameIn(r.d)) + "</button></td>" + r.cells.map(function (c) { return "<td>" + fmt(c) + "</td>"; }).join("") + "</tr>";
+    }).join("") + "</tbody></table></div>" : '<p class="empty">' + esc(emptyText) + "</p>";
+    return { n: rows.length, html: sect(title, String(rows.length), body) };
+  }
+  function renderHome() {
+    /* Up front: the designs, and nothing else. What the kit knows across them is folded below, one line each. */
+    var oq = rollup("open", "Open questions", ["#", "Question", "Who answers", "What it blocks", "Drawn as"], "No design in this kit lists an open question.");
+    var df = rollup("differences", "Differences found", ["Where", "What the code does", "Why it matters", "Who decides"], "No design in this kit lists a difference.");
+    var problems = FINDINGS.filter(function (f) { return f.level !== "note"; }).length;
+    var h = '<div><div class="eyebrow">' + esc(META.eyebrow || "Technical design kit") + "</div><h1>" + esc(META.title || "Technical design kit") + '</h1><p class="lede">' + fmt(META.lede || "") + "</p></div>";
+    /* a card says what kind of design it is, in general words; the design's own title is the small line under them */
+    h += '<div class="grid">' + KINDS.map(function (k) {
+      var cls = KIND_CLASS[k.kind] || "kx", d = k.designs[0], many = k.designs.length > 1;
+      var head = "<h3><i></i>" + esc(k.label) + (many ? '<span class="n">' + k.designs.length + "</span>" : "") + '</h3><p class="cd">' + esc(ABOUT[k.kind] || ABOUT.other) + "</p>";
+      if (!many) return '<button type="button" class="card ' + cls + '" data-d="' + esc(d.id) + '">' + head + '<p class="own">' + esc(d.title) + "</p>" + thumb(d.kind) + "</button>";
+      return '<div class="card many ' + cls + '">' + head + '<div class="files">' + k.designs.map(function (x) {
+        return '<button type="button" data-d="' + esc(x.id) + '">' + esc(x.title) + "</button>";
+      }).join("") + "</div>" + thumb(k.kind) + "</div>";
+    }).join("") + "</div>";
+    h += '<div class="across"><div class="eyebrow">Across the designs</div>';
+    h += sect("Things that do not agree", String(problems), FINDINGS.length ? '<div class="tablewrap"><table><thead><tr><th></th><th>Design</th><th>Finding</th></tr></thead><tbody>' + FINDINGS.map(function (f) {
+      var d = BY[f.design];
+      return '<tr><td><span class="chip ' + esc(f.level) + '">' + esc(f.level) + "</span></td><td>" + (d ? '<button type="button" class="link" data-d="' + esc(d.id) + '"' + (f.select ? ' data-s="' + esc(f.select) + '"' : "") + ">" + esc(nameIn(d)) + "</button>" : "") + "</td><td>" + fmt(f.text) + "</td></tr>";
+    }).join("") + "</tbody></table></div>" : '<p class="empty">Every link between designs lands, and no name is owned twice.</p>');
+    h += oq.html + df.html;
+    h += sect("Names, and where each appears", String(NAMES.length), NAMES.length ? '<div class="tablewrap"><table><thead><tr><th>Name</th><th>What</th><th>Defined in</th><th>Also in</th></tr></thead><tbody>' + NAMES.map(function (n) {
+      var d = BY[n.design];
+      return '<tr><td><button type="button" class="link mono" data-d="' + esc(n.design) + '" data-s="' + esc(n.select || "") + '">' + esc(n.name) + "</button></td><td>" + esc(n.type) + "</td><td>" + esc(d ? nameIn(d) : n.design) + '</td><td><div class="where">' +
+        (n.also || []).map(function (a) { return '<button type="button" data-d="' + esc(a.design) + '" data-s="' + esc(a.select || "") + '">' + esc((BY[a.design] ? nameIn(BY[a.design]) : a.design) + " · " + a.label) + "</button>"; }).join("") + "</div></td></tr>";
+    }).join("") + "</tbody></table></div>" : '<p class="empty">No design in this kit declares names yet.</p>');
+    h += "</div>";
+    h += '<p class="foot">' + fmt(META.foot || "") + (META.built ? " Built " + esc(META.built) + "." : "") + "</p>";
+    $("home").innerHTML = h;
+  }
+  $("home").addEventListener("click", function (ev) {
+    var t = ev.target.closest("[data-d]");
+    if (t) open(t.getAttribute("data-d"), t.getAttribute("data-s") || null);
+  });
+
+  /* ---------- Search: a name, in whichever design has it ---------- */
+  var findBox = $("find"), results = $("results"), hits = [];
+  function search() {
+    var q = findBox.value.trim().toLowerCase();
+    if (!q) { results.hidden = true; return; }
+    hits = [];
+    DESIGNS.forEach(function (d) { if (String(d.title).toLowerCase().indexOf(q) >= 0) hits.push({ design: d.id, select: null, name: d.title, desc: (d.kindLabel || d.kind) + " design" }); });
+    NAMES.forEach(function (n) {
+      if (String(n.name).toLowerCase().indexOf(q) < 0) return;
+      hits.push({ design: n.design, select: n.select, name: n.name, desc: n.type + " · " + (BY[n.design] ? nameIn(BY[n.design]) : "") });
+      (n.also || []).forEach(function (a) { hits.push({ design: a.design, select: a.select, name: n.name, desc: (BY[a.design] ? nameIn(BY[a.design]) : "") + " · " + a.label }); });
+    });
+    hits = hits.slice(0, 40);
+    results.innerHTML = hits.length ? hits.map(function (h, i) {
+      return '<button type="button" data-i="' + i + '"' + (i === 0 ? ' class="on"' : "") + '><span class="rn">' + esc(h.name) + '</span><span class="rd">' + esc(h.desc) + "</span></button>";
+    }).join("") : "<p>Nothing in this kit has that name.</p>";
+    results.hidden = false;
+  }
+  function pick(i) { var h = hits[i]; if (!h) return; results.hidden = true; findBox.value = ""; open(h.design, h.select); }
+  findBox.addEventListener("input", search);
+  findBox.addEventListener("focus", search);
+  findBox.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); pick(0); } if (ev.key === "Escape") { results.hidden = true; findBox.blur(); } });
+  results.addEventListener("mousedown", function (ev) { var b = ev.target.closest("button"); if (b) { ev.preventDefault(); pick(+b.getAttribute("data-i")); } });
+  findBox.addEventListener("blur", function () { setTimeout(function () { results.hidden = true; }, 120); });
+  window.addEventListener("keydown", function (ev) { if (ev.key === "/" && document.activeElement !== findBox) { ev.preventDefault(); findBox.focus(); } });
+  window.addEventListener("resize", setTop);
+
+  /* ---------- Start: the address may name a design and a thing in it ---------- */
+  function fromHash() {
+    var d = /[#&]d=([^&]*)/.exec(location.hash), s = /[#&]select=([^&]*)/.exec(location.hash);
+    var id = d ? decodeURIComponent(d[1]) : null;
+    open(BY[id] ? id : null, s ? decodeURIComponent(s[1]) : null, true);
+  }
+  setTheme(theme);
+  renderHome();
+  fromHash();
+  window.addEventListener("hashchange", fromHash);
+})();
+</script>
+</body>
+</html>

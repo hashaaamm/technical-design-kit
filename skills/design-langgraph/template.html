@@ -1,0 +1,1637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>LangGraph Agent Design</title>
+<!--
+  A LangGraph agent design, made with the design-langgraph skill. Open this file in a browser for the
+  clickable diagram. This file is the design's single source of truth.
+
+  For Claude Code and other readers of the source:
+  - The JSON block <script type="application/json" id="design-data"> near the end holds the design:
+    meta (the page header), docs (the sources cited), views (each diagram: its nodes, edges and
+    groups), items (what every node is: agents with their tools and prompt briefs, model calls, code
+    steps, inputs, outputs, services) and flows (paths through a view). Its schema is
+    <this skill's folder>/schema.md.
+  - The <section class="build"> parts hold the lists and decisions in plain HTML: how to build it in
+    LangGraph (wiring, state, persistence and interrupts, rules), decided, open questions, document
+    updates needed, and features and where they live.
+  - To change the design, edit those two places in this file; the script below draws the page from
+    them and needs no change. Check the JSON with
+    python3 <this skill's folder>/check_design.py <this file>.
+  - Self-contained: no external script, stylesheet, font or network call.
+-->
+<style>
+/* Layout: a view switcher, then a canvas (left) and a detail panel (right) that stack on phones */
+:root {
+  --bg: #f5f5f7; --surface: #ffffff; --raised: #fbfbfd; --fg: #1d1d1f; --muted: #6e6e73; --faint: #86868b;
+  --line: #e3e3e8; --grid: #e2e2e7; --seg: #e8e8ed; --seg-on: #ffffff;
+  --accent: #0071e3; --accent-bg: #e8f2fd;
+  --agent: #5e5ce6; --agent-bg: #efeffd;
+  --py: #248a3d; --py-bg: #e7f6ea;
+  --exit: #d70015; --exit-bg: #fdecec;
+  --svc: #0071e3; --svc-bg: #e8f2fd;
+  --io: #b25000; --io-bg: #fdf1e3;
+  --human: #c9245d; --human-bg: #fdeaf1;
+  --edge: #a1a1a6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .06);
+  --shadow-s: 0 1px 2px rgba(0, 0, 0, .10);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark }
+
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.47; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; }
+.wrap { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(28px, 3.8vw, 40px); font-weight: 700; letter-spacing: -.028em; }
+p { margin: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.lede { color: var(--muted); max-width: 70ch; margin-top: 8px; font-size: 16px; line-height: 1.45; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.topright { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.draft { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; max-width: 46ch; }
+.dataerr { background: var(--exit-bg); color: var(--exit); border: 0; border-radius: 14px; padding: 10px 14px; font-size: 13.5px; }
+.dataerr[hidden] { display: none; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.layers { display: inline-flex; background: var(--seg); border-radius: 10px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+.layers button { font: inherit; font-size: 13px; font-weight: 500; color: var(--fg); background: none; border: 0; border-radius: 8px; padding: 5px 12px; transition: background .15s; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.layers button .n { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.layers button[aria-pressed="true"] { background: var(--seg-on); box-shadow: var(--shadow-s); font-weight: 600; }
+.layers button[aria-pressed="true"] .n { color: var(--muted); }
+.crumbs { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.crumbs button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+.crumbs .sep { color: var(--faint); }
+button:focus-visible, .node:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.canvas { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; overflow: hidden; min-width: 0; }
+.canvas-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.canvas-head h2 { font-size: 17px; }
+.canvas-head p { font-size: 13px; color: var(--muted); max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); align-items: center; justify-content: flex-end; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 2px solid; margin-right: 5px; vertical-align: -1px; }
+.scroll { overflow: auto; height: clamp(560px, 84vh, 1300px); cursor: grab; touch-action: pan-x pan-y; }
+.scroll.dragging { cursor: grabbing; user-select: none; }
+.zoom { display: inline-flex; align-items: center; gap: 2px; background: var(--seg); border-radius: 999px; padding: 0 3px; }
+.zoom button { font: inherit; font-size: 13px; font-weight: 500; min-width: 30px; height: 30px; padding: 0 9px; color: var(--fg); background: none; border: 0; border-radius: 999px; cursor: pointer; }
+.zoom button:hover { color: var(--accent); }
+.zoom .zl { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 44px; text-align: center; }
+.headright { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hint { font-size: 11.5px; color: var(--faint); }
+.build { display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+.build-head h2 { font-size: clamp(22px, 2.8vw, 30px); font-weight: 700; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.bcard { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bcard.wide { grid-column: 1 / -1; }
+.tablewrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+table.rules code { white-space: nowrap; }
+.bcard h3 { font-size: 17px; }
+ol.plain { margin: 0; padding-left: 20px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+pre.code { margin: 0; overflow-x: auto; background: var(--bg); border: 0; border-radius: 12px; padding: 14px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--fg); }
+pre.code code { background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: normal; }
+table.rules { min-width: 0; font-size: 13px; width: 100%; border-collapse: collapse; }
+table.rules th, table.rules td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+table.rules th { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+table.rules tr:last-child td { border-bottom: 0; }
+.scrollbox { max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.scrollbox thead th { position: sticky; top: 0; background: var(--surface); }
+.bcard table.rules { min-width: 640px; }
+.bcard table.rules.two { min-width: 0; table-layout: fixed; }
+.bcard table.rules.two th:first-child { width: 34%; }
+table.rules.two code { white-space: normal; overflow-wrap: anywhere; }
+svg.diagram { display: block; width: 100%; height: auto; margin: 0 auto; }
+svg.diagram text { font-family: var(--font-body); }
+
+.node { cursor: pointer; outline: none; }
+.node { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .05)) drop-shadow(0 5px 12px rgba(0, 0, 0, .07)); }
+.node rect.box { fill: var(--surface); stroke-width: 1.3; transition: stroke-width .15s; }
+.node.agent rect.box { stroke: var(--agent); fill: var(--agent-bg); }
+.node.py rect.box { stroke: var(--py); stroke-dasharray: 5 3; }
+.node.exit rect.box { stroke: var(--exit); fill: var(--exit-bg); }
+.node.svc rect.box { stroke: var(--svc); fill: var(--svc-bg); }
+.node.io rect.box { stroke: var(--io); fill: var(--io-bg); }
+.node.human rect.box { stroke: var(--human); fill: var(--human-bg); stroke-dasharray: 2 3; stroke-linecap: round; }
+.node.tool rect.box { stroke: var(--agent); }
+.node.prompt rect.box { stroke: var(--io); fill: var(--io-bg); }
+.node.plain rect.box { stroke: var(--faint); }
+.node.llm rect.box { stroke: var(--agent); fill: var(--surface); }
+.node .kind { font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.node.agent .kind, .node.tool .kind, .node.llm .kind { fill: var(--agent); }
+.node.py .kind { fill: var(--py); }
+.node.exit .kind { fill: var(--exit); }
+.node.svc .kind { fill: var(--svc); }
+.node.human .kind { fill: var(--human); }
+.node.io .kind, .node.prompt .kind { fill: var(--io); }
+.node.plain .kind { fill: var(--faint); }
+.node .title { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; fill: var(--fg); }
+.node.tool .title { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+.node .sub { font-size: 11px; fill: var(--muted); }
+.node .drill { font-size: 10.5px; font-weight: 600; fill: var(--accent); }
+.node:hover rect.box, .node:focus-visible rect.box { stroke-width: 2.1; }
+.node.sel rect.box { stroke-width: 2.8; }
+.dim .node:not(.hot) { opacity: .3; }
+.dim .edge:not(.hot), .dim .elabel:not(.hot) { opacity: .2; }
+.node, .edge, .elabel { transition: opacity .18s; }
+.edge path { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+.edge.cond path { stroke-dasharray: 2 4; stroke-linecap: round; }
+.edge.exit path { stroke: var(--exit); stroke-dasharray: 6 4; }
+.edge.hot path { stroke: var(--accent); stroke-width: 2.2; }
+.edge.exit.hot path { stroke: var(--exit); }
+@media (prefers-reduced-motion: no-preference) {
+  .edge.hot path { stroke-dasharray: 7 5; animation: flow 1s linear infinite; }
+}
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.elabel rect { fill: var(--surface); stroke: var(--line); }
+.elabel text { font-size: 10.5px; fill: var(--muted); font-weight: 500; }
+.elabel.exit text { fill: var(--exit); }
+.group-label { font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; fill: var(--faint); }
+.group-box { fill: none; stroke: var(--faint); stroke-dasharray: 4 4; }
+
+.panel { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: max(12px, env(safe-area-inset-top, 0px)); max-height: calc(100vh - 24px); overflow: auto; min-width: 0; }
+@media (max-width: 980px) { .panel { position: static; max-height: none; } }
+.kindrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.chip.agent, .chip.tool, .chip.llm { color: var(--agent); background: var(--agent-bg); }
+.chip.py { color: var(--py); background: var(--py-bg); }
+.chip.exit { color: var(--exit); background: var(--exit-bg); }
+.chip.svc { color: var(--svc); background: var(--svc-bg); }
+.chip.human { color: var(--human); background: var(--human-bg); }
+.chip.io, .chip.prompt { color: var(--io); background: var(--io-bg); }
+.chip.plain, .chip.ref { color: var(--muted); background: var(--bg); }
+.chip.ref { font-family: var(--font-mono); font-weight: 500; }
+.panel h3 { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.desc { color: var(--muted); font-size: 14px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; margin: 0; }
+.facts dt { color: var(--faint); }
+.facts dd { margin: 0; font-weight: 500; }
+.sec { display: flex; flex-direction: column; gap: 8px; }
+.sec h4 { margin: 0; font-size: 13px; letter-spacing: -.005em; color: var(--muted); font-weight: 600; }
+.toollist { display: flex; flex-direction: column; gap: 6px; }
+.toollist button { text-align: left; font: inherit; color: inherit; background: var(--bg); border: 0; border-radius: 12px; padding: 10px 13px; transition: background .15s; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.toollist button:hover { background: var(--accent-bg); }
+.toollist .tn { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); font-weight: 500; }
+.toollist .tn.plainname { font-family: var(--font-body); font-weight: 600; font-size: 14px; }
+.toollist .td { font-size: 13px; color: var(--muted); }
+.toollist .tb { font-size: 12px; color: var(--svc); }
+.prompt { background: var(--bg); border: 0; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.prompt .pl { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.prompt .pl.must { color: var(--py); }
+.prompt .pl.not { color: var(--exit); }
+.prompt ul { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.prompt .role { font-family: var(--font-mono); font-size: 12.5px; color: var(--fg); background: var(--surface); border-radius: 9px; padding: 9px 11px; white-space: pre-wrap; }
+.note { font-size: 12px; color: var(--faint); }
+.toollist .kitlink { background: var(--bg); border-radius: 12px; padding: 10px 13px; display: flex; flex-direction: column; gap: 2px; }
+/* In a design kit the hub owns the theme */
+body.in-kit #theme { display: none; }
+.cta { font: inherit; font-size: 13.5px; font-weight: 500; color: #ffffff; background: var(--accent); border: 0; border-radius: 999px; padding: 8px 17px; cursor: pointer; align-self: flex-start; transition: filter .15s; }
+.cta:hover { filter: brightness(1.08); }
+ul.plain.points { color: var(--muted); font-size: 14px; gap: 6px; }
+ul.plain { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--bg); border: 0; border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+.prompt code, .iogrid code, .example code, .srcs code, .toollist code, .steps code { background: var(--surface); }
+.iogrid { display: grid; gap: 10px; background: var(--bg); border: 0; border-radius: 14px; padding: 12px 14px; }
+.iogrid .sec h4 { color: var(--accent); }
+.foot { font-size: 12.5px; color: var(--faint); max-width: 100ch; }
+.example { background: var(--bg); border: 0; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.example b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.srcs { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.srcs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 9px 12px; border-left: 3px solid var(--line); background: var(--bg); border-radius: 4px 12px 12px 4px; font-size: 13px; }
+.srcs li.t0 { border-left-color: var(--io); }
+.srcs li.t1 { border-left-color: var(--agent); }
+.srcs li.t2 { border-left-color: var(--py); }
+.srcs li.t3 { border-left-color: var(--svc); }
+.srcs li.t4 { border-left-color: var(--human); }
+.srcs li.t5 { border-left-color: var(--faint); }
+.srcs .sd { font-weight: 600; }
+.srcs .sw { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+.srcs .ss { color: var(--muted); }
+.steps { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; counter-reset: step; }
+.steps button { width: 100%; text-align: left; font: inherit; color: inherit; background: var(--bg); border: 1px solid transparent; border-radius: 12px; padding: 9px 13px; cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+.steps button:hover { background: var(--accent-bg); }
+.steps .sn { grid-row: span 2; font-family: var(--font-mono); font-size: 12px; color: var(--accent); padding-top: 2px; }
+.steps .st { font-weight: 600; font-size: 13.5px; }
+.steps .ss { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="meta-eyebrow"></div>
+      <h1 id="meta-title"></h1>
+      <p class="lede" id="meta-lede"></p>
+    </div>
+    <div class="topright">
+      <div class="layers" id="theme" role="group" aria-label="Colour theme"></div>
+      <p class="draft" id="meta-status"></p>
+    </div>
+  </div>
+  <p class="dataerr" id="dataerr" role="alert" hidden></p>
+
+  <div class="bar">
+    <div class="layers" id="layers" role="group" aria-label="Diagram view"></div>
+    <nav class="crumbs" id="crumbs" aria-label="Where you are"></nav>
+  </div>
+
+  <div class="stage">
+    <section class="canvas">
+      <div class="canvas-head">
+        <div><h2 id="vtitle"></h2><p id="vsub"></p></div>
+        <div class="headright">
+          <div class="legend" id="legend"></div>
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" id="zout" aria-label="Zoom out">−</button>
+            <span class="zl" id="zlabel">Fit</span>
+            <button type="button" id="zin" aria-label="Zoom in">+</button>
+            <button type="button" id="zfit">Fit</button>
+            <button type="button" id="zfull">100%</button>
+          </div>
+          <span class="hint">Drag to move · ⌘ or Ctrl + scroll to zoom</span>
+        </div>
+      </div>
+      <div class="scroll" id="scroller"><svg class="diagram" id="svg" role="img"></svg></div>
+    </section>
+    <aside class="panel" id="panel" aria-label="Details" aria-live="polite"></aside>
+  </div>
+
+  <!-- Optional: the lists the graph works by (rules, categories, routes). Delete this section when the design has none. -->
+  <section class="build" aria-labelledby="listsh">
+    <div class="build-head">
+      <div class="eyebrow">The lists the graph works by</div>
+      <h2 id="listsh">Routes</h2>
+      <p class="lede">Lists the design depends on, kept as data the code reads rather than in a prompt. One card per list.</p>
+    </div>
+    <div class="bgrid">
+      <article class="bcard wide">
+        <h3>The routes the Router can take</h3>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Route</th><th>When</th><th>Goes to</th><th>The turn afterwards</th></tr></thead>
+          <tbody>
+            <tr><td><b>Tracking</b></td><td>The message is about a parcel that is not in the state yet</td><td>Tracking agent, then back to the Router</td><td>Carries on</td></tr>
+            <tr><td><b>Confirm</b></td><td>The customer asks for another delivery date, and the parcel is known</td><td>Confirm new date, then Reschedule on a yes</td><td>Pauses until the customer answers</td></tr>
+            <tr><td><b>Draft</b></td><td>The Router has what it needs, or there is nothing more to find</td><td>Draft answer, then Reply</td><td>Ends with the reply</td></tr>
+            <tr><td><b>Hand over</b></td><td>The customer asks for a person, or the request is not about a parcel</td><td>Hand over</td><td>Ends; the conversation is marked handed off</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">Placeholder content: replace with the design's own lists, or delete the section.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="build" aria-labelledby="buildh">
+    <div class="build-head">
+      <div class="eyebrow">How to make it work</div>
+      <h2 id="buildh">How to build it in LangGraph</h2>
+      <p class="lede">The pieces a developer needs to build this graph, and where every rule lives. Code is a sketch to agree the shape, not final code.</p>
+    </div>
+
+    <div class="bgrid">
+      <article class="bcard wide">
+        <h3>1 · The graph wiring</h3>
+        <p class="desc">One <code>StateGraph</code> per run. Each <code>add_node</code> is a box in the diagram; each edge an arrow. The Router's tools only record a route; the <code>route</code> function reads it, so the Router's choice is a conditional edge.</p>
+<pre class="code"><code>g = StateGraph(DeskState)
+g.add_node("router", router)              # agent: decides the route
+g.add_node("tracking", tracking_agent)    # sub-agent: find_parcel, get_tracking_events
+g.add_node("confirm", confirm_new_date)   # interrupt: the customer says yes or no
+g.add_node("reschedule", reschedule)      # code: reschedule_delivery
+g.add_node("draft", draft_answer)         # one model call, structured output
+g.add_node("hand_over", hand_over)        # code: handoffs row, fixed message
+
+g.add_edge(START, "router")
+g.add_conditional_edges("router", route, ["tracking", "confirm", "draft", "hand_over"])
+g.add_edge("tracking", "router")
+g.add_conditional_edges("confirm", after_confirm, ["reschedule", "draft"])
+g.add_edge("reschedule", "draft")
+g.add_edge("draft", END)
+g.add_edge("hand_over", END)
+
+graph = g.compile(checkpointer=checkpointer)</code></pre>
+        <p class="note">Placeholder sketch. Replace it with the agreed wiring.</p>
+      </article>
+
+      <article class="bcard wide">
+        <h3>2 · The state</h3>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Key</th><th>What it holds</th><th>Written by</th><th>Read by</th><th>Reducer</th></tr></thead>
+          <tbody>
+            <tr><td><code>messages</code></td><td>The conversation</td><td>Entry, Draft answer, Hand over</td><td>Router, Draft answer</td><td>append</td></tr>
+            <tr><td><code>customer_id</code></td><td>Who is asking, from the session</td><td>Entry</td><td>The tools, in code</td><td>replace</td></tr>
+            <tr><td><code>route</code></td><td>The Router's last choice</td><td>Router</td><td>The conditional edge</td><td>replace</td></tr>
+            <tr><td><code>parcel</code></td><td>The parcel found: tracking code, status, delivery date</td><td>Tracking agent</td><td>Router, Confirm new date, Reschedule, Draft answer</td><td>replace</td></tr>
+            <tr><td><code>tracking_events</code></td><td>What the carrier reported, newest first</td><td>Tracking agent</td><td>Router, Draft answer</td><td>replace</td></tr>
+            <tr><td><code>requested_date</code></td><td>The date the customer asked for</td><td>Router</td><td>Confirm new date, Reschedule</td><td>replace</td></tr>
+            <tr><td><code>confirmation</code></td><td>The customer's yes or no</td><td>Confirm new date</td><td>The conditional edge, Draft answer</td><td>replace</td></tr>
+            <tr><td><code>reschedule_result</code></td><td>Moved or refused, and why</td><td>Reschedule</td><td>Draft answer</td><td>replace</td></tr>
+            <tr><td><code>handoff_reason</code></td><td>Why a person takes over</td><td>Router</td><td>Hand over</td><td>replace</td></tr>
+            <tr><td><code>tracking_visits</code></td><td>How often the Tracking agent ran in this run</td><td>Tracking agent</td><td>The conditional edge</td><td>add</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard">
+        <h3>3 · Entry, end, persistence and interrupts</h3>
+        <ul class="plain">
+          <li><b>Entry:</b> one run per customer message, started by <code>AssistantService</code>; the thread id is the conversation's <code>thread_id</code>.</li>
+          <li><b>End:</b> after Draft answer's reply, or after Hand over.</li>
+          <li><b>Persistence:</b> a checkpointer saves the state after every node, in the orders database, and keeps it 30 days after the conversation closes.</li>
+          <li><b>Interrupts:</b> Confirm new date pauses the run until the customer says yes or no; the run resumes from the checkpoint. No answer in 30 minutes counts as no.</li>
+        </ul>
+      </article>
+
+      <article class="bcard">
+        <h3>4 · Where each rule lives</h3>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Rule</th><th>Enforced by</th></tr></thead>
+          <tbody>
+            <tr><td>A customer sees only their own parcels</td><td><code>find_parcel</code>, which takes <code>customer_id</code> from the state</td></tr>
+            <tr><td>No date moves without the customer's yes</td><td>The only edge into Reschedule leaves Confirm new date</td></tr>
+            <tr><td>A new date is within the next 14 days</td><td>Reschedule's own check, before the carrier is asked</td></tr>
+            <tr><td>The reply states only what the tools returned</td><td>Draft answer's brief and its output schema</td></tr>
+            <tr><td>A run cannot loop</td><td>The <code>route</code> function: after two visits to the Tracking agent it goes to Draft answer</td></tr>
+            <tr><td>A request for a person leaves the graph</td><td>Router, and the Hand over node</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard">
+        <h3>5 · Testing it</h3>
+        <ul class="plain">
+          <li><b>Unit:</b> each node with a fake model; Reschedule with a fake carrier that accepts, refuses and times out.</li>
+          <li><b>Routing evals:</b> 40 customer messages with the expected route, a third of them not about a parcel.</li>
+          <li><b>Interrupt:</b> a run paused at Confirm new date, resumed with yes, with no, and after a restart.</li>
+          <li><b>End to end:</b> the three flows above through the API, against a seeded database.</li>
+        </ul>
+      </article>
+
+      <article class="bcard">
+        <h3>6 · Decided</h3>
+        <ul class="plain">
+          <li><b>The Tracking agent is a node, not a tool call:</b> its steps are checkpointed and it can be tested alone. Decided by the lead developer.</li>
+          <li><b>Reschedule is code, not an agent:</b> nothing in it is a judgement. Decided by the lead developer.</li>
+          <li><b>Every reply is written by Draft answer:</b> one place for tone and for the "only what the tools returned" rule. Decided by the product owner.</li>
+        </ul>
+      </article>
+
+      <article class="bcard wide">
+        <h3>7 · Open questions</h3>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>#</th><th>Question</th><th>Who answers</th><th>What it blocks</th><th>Drawn here as</th></tr></thead>
+          <tbody>
+            <tr><td><b>OQ-1</b></td><td>When the carrier refuses a date, does the assistant offer other dates, or only a person?</td><td>Product owner</td><td>Reschedule, Draft answer</td><td>Draft answer says why and offers a person</td></tr>
+            <tr><td><b>OQ-2</b></td><td>How long does a new date wait for the customer's yes?</td><td>Product owner</td><td>Confirm new date</td><td>30 minutes, then it counts as no</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">An open question is never guessed in the design: the diagram draws the assumption in the last column until it is answered.</p>
+      </article>
+
+      <article class="bcard wide">
+        <h3>8 · Document updates needed</h3>
+        <p class="desc">Changes this design makes to what other documents say, to apply when they are next updated.</p>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Document · topic</th><th>What it should say</th></tr></thead>
+          <tbody>
+            <tr><td>Requirements · AST-3, confirming a date</td><td>The customer confirms in the chat, with a yes or a no; any other message counts as no.</td></tr>
+            <tr><td>Requirements · AST-5, handing over</td><td>The reason is one of three fixed values: asked for a person, out of scope, cannot help.</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+
+      <article class="bcard wide">
+        <h3>9 · Features and where they live</h3>
+        <div class="tablewrap"><table class="rules two">
+          <thead><tr><th>Requirement</th><th>Where in the design</th></tr></thead>
+          <tbody>
+            <tr><td>AST-1 · Answers where a parcel is</td><td>Tracking agent → <code>find_parcel</code>, <code>get_tracking_events</code></td></tr>
+            <tr><td>AST-2 · Only the customer's own parcels</td><td><code>AssistantService</code> sets <code>customer_id</code>; <code>find_parcel</code> filters on it</td></tr>
+            <tr><td>AST-3 · A date moves only with the customer's yes</td><td>Router → Confirm new date → Reschedule</td></tr>
+            <tr><td>AST-4 · A new date within the next 14 days</td><td>Reschedule → Check the date, then <code>reschedule_delivery</code></td></tr>
+            <tr><td>AST-5 · Hand over to a person</td><td>Router → Hand over</td></tr>
+            <tr><td>AST-6 · A conversation carries on after a restart</td><td>Graph state, saved by the checkpointer under <code>thread_id</code></td></tr>
+            <tr><td>AST-7 · A reply states nothing the system does not know</td><td>Draft answer, its brief and output schema</td></tr>
+            <tr><td>AST-8 · First words within 3 seconds</td><td>Draft answer, streamed to Reply</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+    </div>
+  </section>
+
+  <p class="foot" id="meta-foot"></p>
+</div>
+
+<script type="application/json" id="design-data">
+{
+ "meta": {
+  "kind": "langgraph",
+  "eyebrow": "example · agent design",
+  "title": "Parcel desk assistant",
+  "lede": "A placeholder design, of an invented assistant that tells a customer where a parcel is and can move a delivery date. It shows every part of the format: a system view laid out by hand, a graph view laid out automatically, agents with tools and prompt briefs, a human-in-the-loop interrupt, an exit, a node opened into its own steps, and three flows. Replace the whole JSON block and the cards below with your own design. Select any box for details; double-click an agent to see its tools and prompt.",
+  "status": { "label": "Draft", "text": "Placeholder content. Replace it with the design agreed with a person." },
+  "foot": "Built from the placeholder requirements of Parcel desk, an invented system. Tool names and prompt briefs are working drafts made on this page.",
+  "legend": {}
+ },
+ "docs": {
+  "req": "Parcel desk requirements (placeholder)",
+  "design": "Design choice on this page"
+ },
+ "start": "graph",
+ "views": [
+  {
+   "id": "system",
+   "label": "System",
+   "title": "L1 · System",
+   "sub": "Where the graph runs and what it reaches. Open the agent graph for one run.",
+   "layout": "manual",
+   "note": "Running example: a customer asks “Where is my parcel PD-4821-7730?”.",
+   "about": [
+    { "title": "What this view shows", "text": "The boxes around the graph: who calls it, and the services it reaches. The graph runs inside `orders-api`, called by `AssistantService`; nothing else starts a run. Select a box to read about it." },
+    { "title": "One run", "items": [ "One customer message is one run.", "The thread is the conversation: `conversations.thread_id`.", "A run that waits for the customer's yes is paused, not ended." ] }
+   ],
+   "groups": [ { "label": "orders-api · one process", "x": 300, "y": 60, "w": 280, "h": 300 } ],
+   "nodes": [
+    { "id": "s_client", "kind": "plain", "kicker": "Client", "title": "Customer", "sub": "in the web app", "x": 120, "y": 210, "w": 170, "h": 64 },
+    { "id": "s_api", "kind": "py", "kicker": "Python · orders-api", "title": "AssistantService", "sub": "sign-in check, one run per message", "x": 440, "y": 270, "w": 240, "h": 64 },
+    { "id": "s_graph", "kind": "agent", "kicker": "LangGraph · assistant", "title": "Agent graph", "sub": "Router + 1 sub-agent", "x": 440, "y": 140, "w": 240, "h": 70, "open": "graph" },
+    { "id": "s_model", "kind": "svc", "kicker": "Outside · model-api", "title": "Model provider", "sub": "one model per role", "x": 760, "y": 80, "w": 220, "h": 56 },
+    { "id": "s_db", "kind": "svc", "kicker": "Database · orders-db", "title": "Orders database", "sub": "parcels, events, handoffs", "x": 760, "y": 180, "w": 220, "h": 56 },
+    { "id": "s_ckpt", "kind": "svc", "kicker": "In orders-db", "title": "Checkpointer", "sub": "state after every node", "x": 760, "y": 300, "w": 220, "h": 56 }
+   ],
+   "edges": [
+    { "from": "s_client", "to": "s_api", "fromSide": "r", "toSide": "l" },
+    { "from": "s_api", "to": "s_graph", "label": "one run per message" },
+    { "from": "s_graph", "to": "s_model", "fromSide": "r", "toSide": "l", "via": [[600, 140], [600, 80]] },
+    { "from": "s_graph", "to": "s_db", "fromSide": "r", "toSide": "l", "via": [[600, 140], [600, 180]] },
+    { "from": "s_api", "to": "s_ckpt", "fromSide": "r", "toSide": "l", "via": [[620, 270], [620, 300]] }
+   ]
+  },
+  {
+   "id": "graph",
+   "label": "Graph",
+   "parent": "system",
+   "title": "L2 · The graph",
+   "sub": "Top to bottom: the Router decides on every message; the Tracking agent returns to it; a new delivery date waits for the customer's yes; every reply is written by Draft answer; a request for a person leaves by Hand over.",
+   "layout": "auto",
+   "direction": "TB",
+   "about": [
+    { "title": "How a run works", "text": "The customer's message reaches the Router. It sends a parcel question to the Tracking agent and reads what comes back, sends a request for another date to Confirm new date, hands over when the customer asks for a person, and otherwise lets Draft answer write the reply." },
+    { "title": "Where the rules live", "items": [ "A customer sees only their own parcels: `find_parcel`, in code.", "No date moves without the customer's yes: the only edge into Reschedule leaves Confirm new date.", "The reply states only what the tools returned: Draft answer's brief and its output schema.", "A loop stops: the `route` function, after two visits to the Tracking agent." ] }
+   ],
+   "nodes": [
+    { "id": "msg", "kind": "plain", "title": "Customer message" },
+    { "id": "router", "kind": "agent", "kicker": "Node · decides", "title": "Router", "sub": "decides the route" },
+    { "id": "tracking", "kind": "agent", "kicker": "Sub-agent", "title": "Tracking agent", "sub": "finds the parcel, reads its events", "tools": true },
+    { "id": "confirm", "kind": "human", "kicker": "Interrupt", "title": "Confirm new date", "sub": "the customer says yes or no" },
+    { "id": "handover", "kind": "exit", "kicker": "Exit", "title": "Hand over", "sub": "to a person" },
+    { "id": "reschedule", "kind": "py", "kicker": "Node · code", "title": "Reschedule", "sub": "checks the date, asks the carrier", "tools": true, "open": "reschedule-steps" },
+    { "id": "draft", "kind": "llm", "kicker": "Node · one model call", "title": "Draft answer", "sub": "structured output" },
+    { "id": "reply", "kind": "io", "kicker": "End of run", "title": "Reply", "sub": "streamed to the customer" },
+    { "id": "state", "kind": "svc", "kicker": "Saved after every node", "title": "Graph state", "sub": "under the conversation's thread_id", "rank": 6 }
+   ],
+   "edges": [
+    { "from": "msg", "to": "router" },
+    { "from": "router", "to": "tracking", "label": "about a parcel", "kind": "cond" },
+    { "from": "tracking", "to": "router", "label": "parcel and events" },
+    { "from": "router", "to": "confirm", "label": "asks to move the date", "kind": "cond" },
+    { "from": "router", "to": "draft", "label": "has what it needs", "kind": "cond" },
+    { "from": "router", "to": "handover", "label": "asks for a person, or out of scope", "kind": "exit" },
+    { "from": "confirm", "to": "reschedule", "label": "the customer says yes", "kind": "cond" },
+    { "from": "confirm", "to": "draft", "label": "no, or no answer", "kind": "cond", "fromSide": "r", "toSide": "r", "via": [[585, 379], [585, 903]], "labelAt": [585, 560] },
+    { "from": "reschedule", "to": "draft", "label": "moved, or refused" },
+    { "from": "draft", "to": "reply" }
+   ]
+  },
+  {
+   "id": "reschedule-steps",
+   "parent": "graph",
+   "title": "L3 · Inside Reschedule",
+   "sub": "The steps of the Reschedule node, all plain code. It runs only after the customer said yes, and always ends with a result for Draft answer to put into words.",
+   "layout": "auto",
+   "direction": "TB",
+   "note": "Running example: parcel PD-4821-7730, moved from Tuesday to Thursday.",
+   "about": [
+    { "title": "What this view shows", "text": "One node of the graph, opened. No model is called here: the date is checked by code, the carrier is asked once, and the new date is saved only when the carrier accepts it." },
+    { "title": "What can refuse", "items": [ "The date is outside the next 14 days, or the parcel is already delivered.", "The carrier refuses the date, or does not answer in 5 seconds." ] }
+   ],
+   "nodes": [
+    { "id": "r_in", "kind": "io", "kicker": "Input", "title": "Parcel and new date", "sub": "from the state" },
+    { "id": "r_check", "kind": "py", "kicker": "Code", "title": "Check the date", "sub": "window and parcel status" },
+    { "id": "r_call", "kind": "tool", "kicker": "Tool", "title": "Ask the carrier", "sub": "reschedule_delivery" },
+    { "id": "r_save", "kind": "py", "kicker": "Code", "title": "Save the new date", "sub": "parcels.delivery_date" },
+    { "id": "r_refused", "kind": "io", "kicker": "Output", "title": "Refused", "sub": "with the reason" },
+    { "id": "r_out", "kind": "io", "kicker": "Output", "title": "Moved", "sub": "with the new date" }
+   ],
+   "edges": [
+    { "from": "r_in", "to": "r_check" },
+    { "from": "r_check", "to": "r_call", "label": "date allowed", "kind": "cond" },
+    { "from": "r_check", "to": "r_refused", "label": "date not allowed", "kind": "cond", "labelAt": [412, 400] },
+    { "from": "r_call", "to": "r_save", "label": "carrier accepts", "kind": "cond" },
+    { "from": "r_call", "to": "r_refused", "label": "carrier refuses", "kind": "cond" },
+    { "from": "r_save", "to": "r_out" }
+   ]
+  }
+ ],
+ "items": {
+  "s_client": {
+   "title": "Customer",
+   "chip": "Client",
+   "desc": "A signed-in customer, typing in the web app's chat. Also the person who answers the Confirm new date interrupt.",
+   "in": ["What the customer types"],
+   "out": ["One request per message, with the session token"]
+  },
+  "s_api": {
+   "title": "AssistantService",
+   "chip": "Python",
+   "refs": ["AST-2", "AST-6"],
+   "desc": "The service inside `orders-api` that calls the graph. It checks the session, saves the customer's message, runs the graph once with the conversation's `thread_id`, and streams the reply.",
+   "in": ["A signed-in request: the conversation and the message"],
+   "out": ["The reply, streamed", "Or a question waiting for the customer's yes"],
+   "runs": { "items": ["Reads `customer_id` from the session, never from the message", "Starts a run, or resumes the paused one when the message answers an interrupt", "Saves the reply as a `messages` row when the run ends"], "note": "The graph never reads the session token: it gets `customer_id` in its input." },
+   "sources": [
+    { "doc": "req", "where": "AST-2", "says": "A customer sees and changes only their own parcels." },
+    { "doc": "req", "where": "AST-6", "says": "A conversation carries on where it stopped, after a restart too." }
+   ]
+  },
+  "s_graph": {
+   "title": "Agent graph",
+   "chip": "Agent graph",
+   "desc": "The LangGraph graph: a Router, one sub-agent, a code step, an interrupt, a drafting node and an exit. Open it for one run.",
+   "links": [ { "kind": "architecture", "name": "assistant", "note": "the part this graph is" } ]
+  },
+  "s_model": {
+   "title": "Model provider",
+   "chip": "Service",
+   "refs": ["AST-8"],
+   "desc": "The language model the Router, the Tracking agent and Draft answer call, outside the system. Each node asks for a role (judgement, fast, writing), and configuration maps the role to a model.",
+   "facts": { "Timeout": "20 seconds per call", "On a timeout": "one retry, then a fixed apology" },
+   "sources": [ { "doc": "req", "where": "AST-8", "says": "The first words of a reply appear within 3 seconds." } ]
+  },
+  "s_db": {
+   "title": "Orders database",
+   "chip": "Service",
+   "desc": "The relational database the tools read and write: parcels, their tracking events, and the handoffs. The graph reaches it only through its tools and the Hand over node."
+  },
+  "s_ckpt": {
+   "title": "Checkpointer",
+   "chip": "Service",
+   "refs": ["AST-6"],
+   "desc": "Saves the graph's state after every node, in its own tables in the orders database, so a run paused at Confirm new date can resume, even after a restart.",
+   "facts": { "Key": "the conversation's `thread_id`", "Kept": "30 days after the conversation closes" },
+   "sources": [ { "doc": "req", "where": "AST-6", "says": "A conversation carries on where it stopped, after a restart too." } ]
+  },
+  "msg": {
+   "title": "Customer message",
+   "chip": "Input",
+   "desc": "One message from the customer starts one run, or resumes the run that waits for their yes.",
+   "in": ["The text the customer typed", "`customer_id`, from the session"],
+   "out": ["A new entry in `messages`"]
+  },
+  "router": {
+   "agent": true,
+   "title": "Router",
+   "chip": "Agent",
+   "refs": ["AST-1", "AST-3", "AST-5"],
+   "oneLine": "Decides the route on every message.",
+   "desc": "Decides the route on every message: find out about a parcel, move a delivery date, answer, or hand over.",
+   "plain": "Reads the message with what is already known about the parcel and picks one route. It never writes the reply itself. Each of its tools only records a route in the state, so code, not the model, moves the run.",
+   "example": "“Where is my parcel PD-4821-7730?” → about a parcel → Tracking agent → parcel and events → has what it needs → Draft answer.",
+   "facts": { "Model": "the judgement role", "Writes": "`route`, `requested_date`, `handoff_reason`", "Calls no tool": "the route is Draft answer" },
+   "in": ["The new message and the last 20 messages", "The parcel and its events, when already found", "The result of a reschedule, when one ran"],
+   "out": ["The route: tracking, confirm, draft or hand_over"],
+   "tools": [
+    { "id": "ask_tracking", "name": "ask_tracking_agent", "agent": "tracking", "does": "Sends the run to the Tracking agent with what to look for.", "by": "Graph → edge to the Tracking agent", "more": "Records the route `tracking` and the question. The Tracking agent is a node of the graph, so its steps are checkpointed, and its result comes back to the Router.", "in": ["What to look for: a tracking code, or a postcode"], "out": ["Nothing at once: the parcel and its events arrive in the state"] },
+    { "id": "ask_new_date", "name": "propose_new_date", "does": "Sends the run to Confirm new date with the date the customer asked for.", "by": "Graph → edge to Confirm new date", "more": "Refused by code when no parcel is in the state yet: the Router then asks the Tracking agent first.", "in": ["The date the customer asked for"], "out": ["Nothing at once: the customer's yes or no arrives in the state"], "sources": [ { "doc": "req", "where": "AST-3", "says": "A delivery date moves only after the customer confirms it." } ] },
+    { "id": "hand_over_tool", "name": "hand_over", "does": "Sends the run to Hand over, with the reason.", "by": "Graph → edge to Hand over", "more": "A plain tool with no agent behind it. The reason is one of: asked for a person, out of scope, cannot help.", "in": ["The reason"], "out": ["Nothing: the run ends at Hand over"] }
+   ],
+   "prompt": {
+    "file": "prompts/router.md",
+    "role": "You route a customer's message about a parcel.\nPick one route; never answer the customer yourself.",
+    "must": ["Ask the Tracking agent when the message is about a parcel that is not in the state yet", "Propose a new date only when the customer names one, or asks for one", "Hand over when the customer asks for a person, or the request is not about a parcel"],
+    "not": ["Write the reply", "Guess a tracking code, a status or a date", "Move a date yourself: only the customer's yes does that"],
+    "note": "A brief, not the prompt text.",
+    "sources": [ { "doc": "req", "where": "AST-5", "says": "A customer who asks for a person gets one." } ]
+   },
+   "links": [ { "kind": "architecture", "name": "assistant", "note": "the part this node runs in" } ],
+   "sources": [
+    { "doc": "req", "where": "AST-1", "says": "The assistant answers where a parcel is." },
+    { "doc": "design", "where": "Routing", "says": "One decision point, with code moving the run, keeps the graph simple to test." }
+   ]
+  },
+  "tracking": {
+   "agent": true,
+   "title": "Tracking agent",
+   "chip": "Sub-agent",
+   "refs": ["AST-1", "AST-2"],
+   "desc": "Finds the customer's parcel and reads what the carrier reported about it.",
+   "plain": "Looks the parcel up by tracking code or postcode. Reads its tracking events when it finds one. Says plainly when it finds none, or more than one.",
+   "example": "“PD-4821-7730” → `find_parcel` → one parcel, in transit → `get_tracking_events` → 4 events, the last “at the local depot”.",
+   "facts": { "Model": "the fast role", "Writes": "`parcel`, `tracking_events`", "Tool calls": "at most 4 per visit" },
+   "in": ["What the Router asked it to look for", "`customer_id`, passed to the tools by code"],
+   "out": ["The parcel: its tracking code, status and delivery date", "Its tracking events, newest first", "Or: no parcel found, or several, said plainly"],
+   "tools": [
+    { "id": "find_parcel", "name": "find_parcel", "does": "Finds the customer's parcel by tracking code or postcode.", "by": "Parcel search → then the parcels table", "more": "Looks in the parcel search cache first, then reads the row. Returns only parcels of the customer's own orders: `customer_id` comes from the state, never from the model.", "in": ["A tracking code, or a postcode"], "out": ["Up to 3 parcels: tracking code, status, delivery date"], "sources": [ { "doc": "req", "where": "AST-2", "says": "A customer sees and changes only their own parcels." } ] },
+    { "id": "get_tracking_events", "name": "get_tracking_events", "does": "Reads what the carrier reported about one parcel.", "by": "Orders database → tracking_events", "more": "Returns the 10 newest events. Reads only; the carrier is not called.", "in": ["A parcel found by `find_parcel`"], "out": ["Events: what happened, and when"], "sources": [ { "doc": "req", "where": "AST-1", "says": "The assistant answers where a parcel is." } ] }
+   ],
+   "prompt": {
+    "file": "prompts/tracking.md",
+    "role": "You find a customer's parcel and report what the carrier said about it.",
+    "must": ["Look the parcel up before saying anything about it", "Report the newest event and the delivery date as the tools return them", "Say so when there is no parcel, or more than one"],
+    "not": ["Answer from memory", "Estimate a delivery date the tools did not return"]
+   },
+   "links": [
+    { "kind": "architecture", "name": "assistant", "note": "the part this node runs in" },
+    { "kind": "database", "name": "parcels", "note": "read by `find_parcel`" },
+    { "kind": "database", "name": "orders", "note": "whose parcel it is, for `find_parcel`" },
+    { "kind": "database", "name": "tracking_events", "note": "read by `get_tracking_events`" }
+   ],
+   "sources": [
+    { "doc": "req", "where": "AST-1", "says": "The assistant answers where a parcel is." },
+    { "doc": "design", "where": "Sub-agent", "says": "Looking a parcel up takes several tool calls; a sub-agent keeps them out of the Router's context." }
+   ]
+  },
+  "confirm": {
+   "title": "Confirm new date",
+   "chip": "Interrupt",
+   "refs": ["AST-3"],
+   "desc": "The run pauses here until the customer says yes or no to the new delivery date.",
+   "example": "“Move parcel PD-4821-7730 from Tuesday 12 to Thursday 14 January?” with a Yes and a No button.",
+   "list": ["1 · The node interrupts with the parcel, its current date and the new one", "2 · The checkpointer keeps the run", "3 · The customer answers yes or no in the chat", "4 · The run resumes from the checkpoint with that answer"],
+   "listTitle": "Steps",
+   "in": ["`parcel`, `requested_date`"],
+   "out": ["`confirmation`: yes or no"],
+   "facts": { "If nobody answers": "after 30 minutes it counts as no (an assumption: OQ-2)", "Any other message": "counts as no, and starts a new run" },
+   "links": [ { "kind": "architecture", "name": "assistant", "note": "the part this node runs in" } ],
+   "sources": [ { "doc": "req", "where": "AST-3", "says": "A delivery date moves only after the customer confirms it." } ],
+   "note": "The 30 minutes are an assumption until OQ-2 is answered."
+  },
+  "reschedule": {
+   "title": "Reschedule",
+   "chip": "Code step",
+   "refs": ["AST-3", "AST-4"],
+   "desc": "Moves the delivery date, in plain code: checks the date, asks the carrier, saves what the carrier accepted. Open it for its steps.",
+   "facts": { "Model": "none", "Writes": "`reschedule_result`" },
+   "in": ["`parcel`, `requested_date`", "`confirmation`: yes"],
+   "out": ["`reschedule_result`: moved, with the new date", "Or refused, with the reason"],
+   "tools": [
+    { "id": "reschedule_delivery", "name": "reschedule_delivery", "does": "Asks the carrier to deliver a parcel on another date, and saves the date it accepts.", "by": "Carrier → then the parcels table", "more": "Called by the node's code, not chosen by a model. Sends the carrier's own reference of the parcel. Safe to repeat: the same parcel and date twice changes nothing.", "in": ["The parcel", "The new date"], "out": ["Accepted, with the date", "Or refused, with the carrier's reason"], "sources": [ { "doc": "req", "where": "AST-4", "says": "A new date is within the next 14 days, for a parcel not yet delivered." } ] }
+   ],
+   "links": [
+    { "kind": "architecture", "name": "assistant", "note": "the part this node runs in" },
+    { "kind": "database", "name": "parcels", "note": "`delivery_date`, written by `reschedule_delivery`" }
+   ],
+   "sources": [
+    { "doc": "req", "where": "AST-4", "says": "A new date is within the next 14 days, for a parcel not yet delivered." },
+    { "doc": "design", "where": "Code, not a model", "says": "Nothing here is a judgement, so no model is asked." }
+   ]
+  },
+  "draft": {
+   "title": "Draft answer",
+   "chip": "Model call",
+   "refs": ["AST-7", "AST-8"],
+   "desc": "One model call with structured output: the reply to the customer, and the facts it rests on.",
+   "facts": { "Model": "the writing role", "Tools": "None: structured output", "Writes": "`messages`" },
+   "in": ["The customer's message", "`parcel` and `tracking_events`, when found", "`reschedule_result`, or the customer's no"],
+   "out": ["The reply text, streamed", "The facts it used, by name"],
+   "noTools": "None. It writes from what the state already holds.",
+   "prompt": {
+    "file": "prompts/draft-answer.md",
+    "role": "You write the reply to a customer about their parcel, in their language.",
+    "must": ["State only what the parcel, its events or the reschedule result say", "Name the delivery date as the state holds it", "Offer a person when the answer is that something failed"],
+    "not": ["Promise a delivery time", "Mention another customer's parcel", "Explain how the assistant works"]
+   },
+   "code": "{\n  \"text\": \"Your parcel PD-4821-7730 is at the local depot and is due on Tuesday 12 January.\",\n  \"facts\": [\"parcel.status\", \"parcel.delivery_date\", \"tracking_events[0]\"]\n}",
+   "codeTitle": "Example output (JSON)",
+   "links": [ { "kind": "architecture", "name": "assistant", "note": "the part this node runs in" } ],
+   "sources": [
+    { "doc": "req", "where": "AST-7", "says": "A reply states nothing the system does not know." },
+    { "doc": "req", "where": "AST-8", "says": "The first words of a reply appear within 3 seconds." }
+   ]
+  },
+  "handover": {
+   "title": "Hand over",
+   "chip": "Exit",
+   "refs": ["AST-5"],
+   "desc": "Gives the conversation to a person: writes a `handoffs` row with the reason, marks the conversation handed off, and sends a fixed message. Ends the run.",
+   "table": { "title": "When the Router hands over", "head": ["Case", "Reason written", "Message"], "rows": [["Asks for a person", "asked_for_person", "A fixed text: a colleague takes over, with the opening hours"], ["Not about a parcel", "out_of_scope", "The same, saying what the assistant can help with"], ["The assistant cannot help", "cannot_help", "The same, with an apology"]] },
+   "in": ["`handoff_reason`"],
+   "out": ["A `handoffs` row", "`conversations.status`: handed_off", "The fixed message"],
+   "links": [
+    { "kind": "architecture", "name": "assistant", "note": "the part this node runs in" },
+    { "kind": "database", "name": "handoffs", "note": "one row written per handover" },
+    { "kind": "database", "name": "conversations", "note": "`status` set to handed_off" }
+   ],
+   "sources": [ { "doc": "req", "where": "AST-5", "says": "A customer who asks for a person gets one, and the person sees why." } ]
+  },
+  "reply": {
+   "title": "Reply",
+   "chip": "End of run",
+   "desc": "The reply is streamed to the customer as Draft answer writes it. The run ends, and `AssistantService` saves the reply."
+  },
+  "state": {
+   "title": "Graph state",
+   "chip": "Saved state",
+   "refs": ["AST-6"],
+   "desc": "What every node reads and writes. The checkpointer saves it after every node, under the conversation's `thread_id`.",
+   "list": ["`messages`: the conversation (append)", "`customer_id`: who is asking, set at entry", "`route`: the Router's last choice", "`parcel`: the parcel found", "`tracking_events`: what the carrier reported", "`requested_date`: the date the customer asked for", "`confirmation`: the customer's yes or no", "`reschedule_result`: moved or refused, and why", "`handoff_reason`: why a person takes over", "`tracking_visits`: how often the Tracking agent ran in this run"],
+   "listTitle": "Keys",
+   "runs": { "items": ["The checkpointer saves after every node", "A run paused by the interrupt resumes from its checkpoint", "Per-run keys (`route`, `confirmation`, `tracking_visits`) are cleared at entry"], "code": "graph = g.compile(checkpointer=checkpointer)\ngraph.invoke(input, {\"configurable\": {\"thread_id\": conversation.thread_id}})", "note": "Placeholder: which store, and how long threads are kept, are for the design to settle." },
+   "links": [
+    { "kind": "database", "name": "conversations", "note": "`thread_id` is the key the state is saved under" },
+    { "kind": "database", "name": "messages", "note": "the conversation the `messages` key mirrors" }
+   ],
+   "sources": [
+    { "doc": "req", "where": "AST-6", "says": "A conversation carries on where it stopped, after a restart too." },
+    { "doc": "design", "where": "State", "says": "The state holds what was found, so a second question about the same parcel needs no new lookup." }
+   ]
+  },
+  "r_in": {
+   "title": "Parcel and new date",
+   "chip": "Input",
+   "desc": "What the node reads from the state: the parcel the Tracking agent found, and the date the customer confirmed.",
+   "out": ["`parcel`", "`requested_date`"]
+  },
+  "r_check": {
+   "title": "Check the date",
+   "chip": "Code step",
+   "refs": ["AST-4"],
+   "desc": "Refuses a date the carrier could never accept, before the carrier is asked.",
+   "list": ["The date is tomorrow or later, and within the next 14 days", "The parcel's status is not delivered and not failed", "The date differs from the current delivery date"],
+   "listTitle": "Checks",
+   "sources": [ { "doc": "req", "where": "AST-4", "says": "A new date is within the next 14 days, for a parcel not yet delivered." } ]
+  },
+  "r_call": {
+   "title": "Ask the carrier",
+   "chip": "Tool",
+   "desc": "The one call out: `reschedule_delivery` asks the carrier to deliver on the new date.",
+   "facts": { "Timeout": "5 seconds", "On a timeout": "refused, with the reason “carrier did not answer”" },
+   "in": ["The parcel's carrier reference", "The new date"],
+   "out": ["Accepted, or refused with a reason"],
+   "note": "What the customer is offered after a refusal is open: OQ-1."
+  },
+  "r_save": {
+   "title": "Save the new date",
+   "chip": "Code step",
+   "desc": "Writes the date the carrier accepted to the parcel's row, in the same step as the call, so the two cannot differ for long.",
+   "out": ["`parcels.delivery_date`: the new date"],
+   "links": [ { "kind": "database", "name": "parcels", "note": "`delivery_date` is written here" } ]
+  },
+  "r_refused": {
+   "title": "Refused",
+   "chip": "Output",
+   "desc": "The date did not move. The reason goes to Draft answer, which tells the customer and offers a person.",
+   "out": ["`reschedule_result`: refused, with the reason"]
+  },
+  "r_out": {
+   "title": "Moved",
+   "chip": "Output",
+   "desc": "The date moved. Draft answer confirms the new date to the customer.",
+   "out": ["`reschedule_result`: moved, with the new date"]
+  }
+ },
+ "flows": [
+  {
+   "id": "tracking-question",
+   "title": "A tracking question",
+   "view": "graph",
+   "example": "“Where is my parcel PD-4821-7730?”",
+   "steps": [
+    { "node": "msg", "says": "The message starts a run." },
+    { "node": "router", "says": "About a parcel that is not in the state: asks the Tracking agent." },
+    { "node": "tracking", "says": "Finds the parcel with `find_parcel`, reads 4 events with `get_tracking_events`." },
+    { "node": "router", "says": "Has what it needs: routes to Draft answer." },
+    { "node": "draft", "says": "Writes where the parcel is and when it is due." },
+    { "node": "reply", "says": "The reply is streamed; the run ends." }
+   ],
+   "note": "Model calls: Router twice, Tracking agent three times, Draft answer once."
+  },
+  {
+   "id": "reschedule-confirmed",
+   "title": "A reschedule, with the customer's confirmation",
+   "view": "graph",
+   "example": "“Can you deliver PD-4821-7730 on Thursday instead?”",
+   "steps": [
+    { "node": "msg", "says": "The message starts a run." },
+    { "node": "router", "says": "No parcel in the state yet: asks the Tracking agent first." },
+    { "node": "tracking", "says": "Finds the parcel: in transit, due on Tuesday." },
+    { "node": "router", "says": "Asks to move the date: proposes Thursday." },
+    { "node": "confirm", "says": "The run pauses. The customer reads “Move it to Thursday 14 January?” and says yes." },
+    { "node": "reschedule", "says": "The date is allowed, the carrier accepts, the new date is saved." },
+    { "node": "draft", "says": "Confirms the new date." },
+    { "node": "reply", "says": "The reply is streamed; the run ends." }
+   ],
+   "note": "The run is two requests from the customer: the question, then the yes that resumes it. Had the customer said no, Confirm new date would go straight to Draft answer."
+  },
+  {
+   "id": "handover",
+   "title": "A handover",
+   "view": "graph",
+   "example": "“This is the third time I ask. I want to talk to a person.”",
+   "steps": [
+    { "node": "msg", "says": "The message starts a run." },
+    { "node": "router", "says": "Asks for a person: hands over, with the reason asked_for_person." },
+    { "node": "handover", "says": "Writes the `handoffs` row, marks the conversation handed off, sends the fixed message. The run ends." }
+   ],
+   "note": "One model call. Ends outside the happy path: no reply is drafted, and later messages in this conversation start no run."
+  }
+ ]
+}
+</script>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+
+  /* ---------- Content ---------- */
+  /* The design lives in the JSON block <script id="design-data"> above: edit it there, not here. */
+  var DATA, errors = [];
+  try { DATA = JSON.parse(document.getElementById("design-data").textContent); }
+  catch (err) { DATA = { meta: { title: "The design data does not parse" }, views: [], items: {} }; errors.push("The design-data JSON block does not parse: " + err.message); }
+  var META = DATA.meta || {}, DOCS = DATA.docs || {}, ITEMS = DATA.items || {}, FLOWS = DATA.flows || [];
+  var VIEWS = {}, ORDER = [];
+  (DATA.views || []).forEach(function (v) { VIEWS[v.id] = v; ORDER.push(v.id); });
+  var AGENT_IDS = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].agent; });
+  var DOC_IDS = Object.keys(DOCS);
+
+  var KIND_NAMES = { plain: "Input or client", agent: "Agent", llm: "Model call", py: "Code step", tool: "Tool", io: "Input and output", prompt: "Prompt brief", exit: "Exit", svc: "Service or store", human: "Human in the loop" };
+  var KIND_VARS = { plain: "--faint", agent: "--agent", llm: "--agent", py: "--py", tool: "--agent", io: "--io", prompt: "--io", exit: "--exit", svc: "--svc", human: "--human" };
+  var KIND_CHIP = { plain: "Input", agent: "Agent", llm: "Model call", py: "Code", tool: "Tool", io: "Input and output", prompt: "Prompt brief", exit: "Exit", svc: "Service", human: "Human in the loop" };
+  var KIND_ORDER = ["plain", "agent", "llm", "tool", "py", "human", "io", "prompt", "exit", "svc"];
+  Object.keys(META.legend || {}).forEach(function (k) { KIND_NAMES[k] = META.legend[k]; });
+
+  /* ---------- Header ---------- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* Text from the data is escaped; `backticks` become <code>. */
+  function fmt(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
+  document.getElementById("meta-eyebrow").textContent = META.eyebrow || "";
+  document.getElementById("meta-title").textContent = META.title || "";
+  document.getElementById("meta-lede").innerHTML = fmt(META.lede || "");
+  document.getElementById("meta-foot").innerHTML = fmt(META.foot || "");
+  if (META.title) document.title = META.title;
+  if (META.status) document.getElementById("meta-status").innerHTML = '<span class="chip io">' + esc(META.status.label) + "</span><span>" + fmt(META.status.text) + "</span>";
+
+  /* ---------- Sizes ---------- */
+  function isPill(nd) { return nd.kind === "plain" && !nd.kicker && !nd.sub; }
+  function sizeNode(nd) {
+    var pill = isPill(nd);
+    var h = nd.h || (pill ? 40 : (nd.kicker && nd.sub ? 70 : 60));
+    var tw = pill ? String(nd.title || "").length * 7.8 + 44
+      : Math.max(String(nd.title || "").length * (nd.kind === "tool" ? 7.6 : 8.2), String(nd.sub || "").length * 6.1, String(nd.kicker || "").length * 7.2) + 34;
+    var w = nd.w || Math.round(Math.max(pill ? 150 : 180, Math.min(420, tw)));
+    nd.w = w; nd.h = h;
+    nd.stack = [];
+    if (nd.tools && nd.item && nd.item.tools && nd.item.tools.length) {
+      var tws = nd.item.tools.map(function (t) { return String(t.name).length * 7.6 + 30; });
+      var sw = Math.max(200, Math.max.apply(null, tws));
+      if (!nd.w0) nd.w = Math.max(nd.w, sw + 40);
+      nd.stack = nd.item.tools;
+      nd.stackW = Math.max(sw, nd.w - 40);
+    }
+    nd.extra = nd.stack.length ? nd.stack.length * 42 + 37 : 0;
+  }
+  function box(nd) { return { l: nd.x - nd.w / 2, r: nd.x + nd.w / 2, t: nd.y - nd.h / 2, b: nd.y + nd.h / 2 + nd.extra }; }
+
+  /* ---------- Automatic layout: ranks along the flow, rows across it ---------- */
+  function autoLayout(v, nodes, edges) {
+    var LR = v.direction === "LR", byId = {}, idx = {};
+    nodes.forEach(function (nd, i) { byId[nd.id] = nd; idx[nd.id] = i; });
+    var out = {}, inc = {};
+    nodes.forEach(function (nd) { out[nd.id] = []; inc[nd.id] = []; });
+    edges.forEach(function (ed) { out[ed.from].push(ed.to); inc[ed.to].push(ed.from); });
+    /* back edges: an edge to a node still on the DFS stack */
+    var back = {}, seen = {}, onStack = {};
+    function dfs(id) {
+      seen[id] = onStack[id] = true;
+      out[id].forEach(function (t) {
+        if (onStack[t]) back[id + ">" + t] = true;
+        else if (!seen[t]) dfs(t);
+      });
+      onStack[id] = false;
+    }
+    nodes.filter(function (nd) { return !inc[nd.id].length; }).forEach(function (nd) { if (!seen[nd.id]) dfs(nd.id); });
+    nodes.forEach(function (nd) { if (!seen[nd.id]) dfs(nd.id); });
+    /* longest path over forward edges */
+    var rank = {}, indeg = {}, queue = [];
+    nodes.forEach(function (nd) { rank[nd.id] = 0; indeg[nd.id] = 0; });
+    edges.forEach(function (ed) { if (!back[ed.from + ">" + ed.to] && ed.from !== ed.to) indeg[ed.to]++; });
+    nodes.forEach(function (nd) { if (!indeg[nd.id]) queue.push(nd.id); });
+    while (queue.length) {
+      var id = queue.shift();
+      if (byId[id].rank != null) rank[id] = Math.max(rank[id], byId[id].rank);
+      out[id].forEach(function (t) {
+        if (back[id + ">" + t] || t === id) return;
+        rank[t] = Math.max(rank[t], rank[id] + 1);
+        if (!--indeg[t]) queue.push(t);
+      });
+    }
+    nodes.forEach(function (nd) { if (nd.rank != null) rank[nd.id] = Math.max(rank[nd.id], nd.rank); });
+    var rows = [];
+    nodes.forEach(function (nd) { (rows[rank[nd.id]] = rows[rank[nd.id]] || []).push(nd); });
+    rows = rows.filter(Boolean);
+    /* order inside a row: an explicit order, else the mean position of the forward predecessors */
+    var pos = {};
+    rows.forEach(function (row, r) {
+      row.forEach(function (nd) {
+        var preds = inc[nd.id].filter(function (p) { return !back[p + ">" + nd.id] && pos[p] != null; });
+        nd._key = nd.order != null ? nd.order : preds.length ? preds.reduce(function (s, p) { return s + pos[p]; }, 0) / preds.length : idx[nd.id];
+      });
+      row.sort(function (a, b) { return (a._key - b._key) || (idx[a.id] - idx[b.id]); });
+      row.forEach(function (nd, i) { pos[nd.id] = i - (row.length - 1) / 2; });
+    });
+    var GAP_ALONG = 92, GAP_ACROSS = 56, M = 50;
+    function along(nd) { return LR ? nd.w : nd.h + nd.extra; }
+    function across(nd) { return LR ? nd.h + nd.extra : nd.w; }
+    var widths = rows.map(function (row) { return row.reduce(function (s, nd) { return s + across(nd); }, 0) + GAP_ACROSS * (row.length - 1); });
+    var span = Math.max.apply(null, widths.concat([0]));
+    var cursor = M;
+    rows.forEach(function (row, r) {
+      var depth = Math.max.apply(null, row.map(along));
+      var c = M + (span - widths[r]) / 2;
+      row.forEach(function (nd) {
+        var a = across(nd);
+        if (LR) { nd.x = cursor + nd.w / 2; nd.y = c + nd.h / 2; }
+        else { nd.y = cursor + nd.h / 2; nd.x = c + a / 2; }
+        c += a + GAP_ACROSS;
+      });
+      cursor += depth + GAP_ALONG;
+    });
+    /* a row of one node lines up with its forward predecessors, so a chain runs straight */
+    rows.forEach(function (row, r) {
+      if (r === 0 || row.length !== 1) return;
+      var nd = row[0], preds = inc[nd.id].filter(function (p) { return !back[p + ">" + nd.id] && rank[p] < r; });
+      if (!preds.length) return;
+      var m = preds.reduce(function (s, p) { return s + (LR ? byId[p].y : byId[p].x); }, 0) / preds.length;
+      if (LR) nd.y = Math.max(M + across(nd) / 2, m); else nd.x = Math.max(M + nd.w / 2, m);
+    });
+  }
+
+  /* ---------- Edge routing: try a few orthogonal paths, keep the one that crosses fewest boxes ---------- */
+  function anchor(nd, side, off) {
+    off = off || 0;
+    if (side === "t") return [nd.x + off, nd.y - nd.h / 2];
+    if (side === "b") return [nd.x + off, nd.y + nd.h / 2 + nd.extra];
+    if (side === "l") return [nd.x - nd.w / 2, nd.y + off];
+    return [nd.x + nd.w / 2, nd.y + off];
+  }
+  function vertical(s) { return s === "t" || s === "b"; }
+  function elbow(p, q, sideA, sideB, shift) {
+    shift = shift || 0;
+    if (vertical(sideA) && vertical(sideB)) { if (p[0] === q[0]) return [p, q]; var my = (p[1] + q[1]) / 2 + shift; return [p, [p[0], my], [q[0], my], q]; }
+    if (!vertical(sideA) && !vertical(sideB)) { if (p[1] === q[1]) return [p, q]; var mx = (p[0] + q[0]) / 2 + shift; return [p, [mx, p[1]], [mx, q[1]], q]; }
+    return vertical(sideA) ? [p, [p[0], q[1]], q] : [p, [q[0], p[1]], q];
+  }
+  function crossings(pts, boxes, skip) {
+    var n = 0;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      var x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+      boxes.forEach(function (bx) {
+        if (skip.indexOf(bx.id) >= 0) return;
+        if (x1 > bx.l - 4 && x0 < bx.r + 4 && y1 > bx.t - 4 && y0 < bx.b + 4) n++;
+      });
+    }
+    return n;
+  }
+  function length(pts) { var s = 0; for (var i = 1; i < pts.length; i++) s += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]); return s; }
+  function route(A, B, ed, ctx) {
+    if (ed.via || ed.fromSide || ed.toSide) {
+      var sa = ed.fromSide || "b", sb = ed.toSide || "t";
+      var p = anchor(A, sa, ed.fromOffset), q = anchor(B, sb, ed.toOffset);
+      return { pts: ed.via && ed.via.length ? [p].concat(ed.via).concat([q]) : elbow(p, q, sa, sb), sa: sa, sb: sb };
+    }
+    var a = box(A), b = box(B), cands = [], lane = ctx.lane * 12, o = ed._off || 0;
+    var pref = ctx.LR ? "r" : "b";
+    function add(pts, bias, sa, sb) { cands.push({ pts: pts, bias: bias || 0, sa: sa, sb: sb }); }
+    if (b.t >= a.b) {
+      var p1 = anchor(A, "b", o), q1 = anchor(B, "t", o);
+      add(elbow(p1, q1, "b", "t", o), pref === "b" ? -140 : 0, "b", "t");
+      add([p1, [p1[0], q1[1] - 26], [q1[0], q1[1] - 26], q1], pref === "b" ? -120 : 0, "b", "t");
+      add([p1, [p1[0], p1[1] + 26], [q1[0], p1[1] + 26], q1], pref === "b" ? -120 : 0, "b", "t");
+    }
+    if (b.b <= a.t) { var p2 = anchor(A, "t", o), q2 = anchor(B, "b", o); add(elbow(p2, q2, "t", "b", o), pref === "b" && o ? -140 : 20, "t", "b"); }
+    if (b.l >= a.r) {
+      var p3 = anchor(A, "r", o), q3 = anchor(B, "l", o);
+      add(elbow(p3, q3, "r", "l", o), pref === "r" ? -140 : 0, "r", "l");
+      add([p3, [q3[0] - 26, p3[1]], [q3[0] - 26, q3[1]], q3], pref === "r" ? -120 : 0, "r", "l");
+    }
+    if (b.r <= a.l) { var p4 = anchor(A, "l", o), q4 = anchor(B, "r", o); add(elbow(p4, q4, "l", "r", o), pref === "r" && o ? -140 : 20, "l", "r"); }
+    /* detours, for back edges and blocked paths */
+    var xr = Math.max(a.r, b.r) + 22 + lane, xl = Math.min(a.l, b.l) - 22 - lane;
+    var yb = Math.max(a.b, b.b) + 22 + lane, yt = Math.min(a.t, b.t) - 22 - lane;
+    add([anchor(A, "r", o), [xr, A.y + o], [xr, B.y + o], anchor(B, "r", o)], 60, "r", "r");
+    add([anchor(A, "l", o), [xl, A.y + o], [xl, B.y + o], anchor(B, "l", o)], 60, "l", "l");
+    add([anchor(A, "b", o), [A.x + o, yb], [B.x + o, yb], anchor(B, "b", o)], 60, "b", "b");
+    add([anchor(A, "t", o), [A.x + o, yt], [B.x + o, yt], anchor(B, "t", o)], 60, "t", "t");
+    var XR = ctx.ext.r + 30 + lane, XL = ctx.ext.l - 30 - lane;
+    add([anchor(A, "r", o), [XR, A.y + o], [XR, B.y + o], anchor(B, "r", o)], 200, "r", "r");
+    add([anchor(A, "l", o), [XL, A.y + o], [XL, B.y + o], anchor(B, "l", o)], 200, "l", "l");
+    var best = null;
+    cands.forEach(function (c) {
+      c.score = crossings(c.pts, ctx.boxes, [A.id, B.id]) * 2000 + length(c.pts) + c.bias + (c.pts.length - 2) * 15;
+      if (!best || c.score < best.score) best = c;
+    });
+    if (best.bias >= 60) ctx.lane++;
+    return { pts: best.pts, sa: best.sa, sb: best.sb, auto: true };
+  }
+  function roundPath(pts, r) {
+    var d = "M" + pts[0][0] + "," + pts[0][1];
+    for (var i = 1; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+      var d1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), d2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      if (!d1 || !d2) continue;
+      var rr = Math.min(r, d1 / 2, d2 / 2);
+      var a = [p1[0] - (p1[0] - p0[0]) / d1 * rr, p1[1] - (p1[1] - p0[1]) / d1 * rr];
+      var b = [p1[0] + (p2[0] - p1[0]) / d2 * rr, p1[1] + (p2[1] - p1[1]) / d2 * rr];
+      d += " L" + a[0] + "," + a[1] + " Q" + p1[0] + "," + p1[1] + " " + b[0] + "," + b[1];
+    }
+    var last = pts[pts.length - 1];
+    return d + " L" + last[0] + "," + last[1];
+  }
+  function labelWidth(label) { return String(label || "").length * 6.1 + 16; }
+  /* on the last segment, next to the target, when the label fits there; else on the longest segment */
+  function labelPoint(pts, label) {
+    var n = pts.length, a = pts[n - 2], b = pts[n - 1];
+    var room = a[1] === b[1] ? Math.abs(b[0] - a[0]) - labelWidth(label) - 12 : Math.abs(b[1] - a[1]) - 32;
+    if (room >= 0) return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    var best = 0, at = [pts[0][0], pts[0][1]];
+    for (var i = 1; i < n; i++) {
+      var L = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]);
+      if (L > best) { best = L; at = [(pts[i][0] + pts[i - 1][0]) / 2, (pts[i][1] + pts[i - 1][1]) / 2]; }
+    }
+    return at;
+  }
+  /* spread the automatically routed edges that meet one side of a box along that side */
+  function spreadPorts(routed, byId) {
+    var ports = {};
+    routed.forEach(function (r, i) {
+      if (!r.auto) return;
+      [[r.a, r.sa, 0], [r.b, r.sb, 1]].forEach(function (e) { var k = e[0] + "|" + e[1]; (ports[k] = ports[k] || []).push({ r: r, end: e[2], i: i }); });
+    });
+    Object.keys(ports).forEach(function (k) {
+      var list = ports[k];
+      if (list.length < 2) return;
+      var nd = byId[k.split("|")[0]], side = k.split("|")[1], ax = side === "t" || side === "b" ? 0 : 1;
+      list.forEach(function (p) { var o = p.end ? p.r.pts[0] : p.r.pts[p.r.pts.length - 1]; p.key = o[ax]; });
+      list.sort(function (x, y) { return (x.key - y.key) || (x.i - y.i); });
+      var len = ax === 0 ? nd.w : nd.h, step = Math.min(24, (len - 24) / list.length), centre = ax === 0 ? nd.x : nd.y;
+      list.forEach(function (p, j) {
+        var pts = p.r.pts, n = pts.length, idx = p.end ? n - 1 : 0, nb = p.end ? n - 2 : 1;
+        var d = centre + (j - (list.length - 1) / 2) * step - pts[idx][ax];
+        if (!d) return;
+        if (n === 2) {
+          var q = pts.map(function (x) { return [x[0], x[1]]; });
+          q[idx][ax] += d;
+          p.r.pts = elbow(q[0], q[1], p.r.sa, p.r.sb);
+          return;
+        }
+        var moveNb = pts[nb][ax] === pts[idx][ax];
+        pts[idx] = pts[idx].slice(); pts[idx][ax] += d;
+        if (moveNb) { pts[nb] = pts[nb].slice(); pts[nb][ax] += d; }
+      });
+    });
+  }
+
+  /* ---------- Views: the data's views, plus one inside view per agent ---------- */
+  function warn(msg) { if (errors.indexOf(msg) < 0) { errors.push(msg); if (window.console) console.warn(msg); } }
+  /* a drawn node carries itemId (the key in items) and item (that record, or null) */
+  function drillOf(nd) {
+    if (nd.open) return nd.open === "agent" ? "agent:" + nd.itemId : nd.open;
+    return nd.item && nd.item.agent ? "agent:" + nd.itemId : null;
+  }
+  function viewExists(id) { return !!VIEWS[id] || (id.indexOf("agent:") === 0 && !!ITEMS[id.slice(6)]); }
+
+  function agentView(id) {
+    var a = ITEMS[id], tools = a.tools || [], nodes = [], edges = [];
+    var rows = tools.length;
+    function count(n, one, many) { return n + " " + (n === 1 ? one : many); }
+    var h = Math.max(560, 150 + rows * 92 + 70);
+    var cy = Math.round((h - 70) / 2) + 20;
+    var tw = Math.max(270, Math.max.apply(null, tools.map(function (t) { return String(t.name).length * 7.6 + 34; }).concat([0])));
+    if (a.prompt) nodes.push({ id: "p_prompt", kind: "prompt", kicker: "Prompt brief", title: a.prompt.file || "Prompt", sub: "role, must, must not", x: 170, y: 90, w: 240, h: 70 });
+    if (a.in) nodes.push({ id: "p_sees", kind: "io", kicker: "Sees", title: "Context", sub: count(a.in.length, "input", "inputs"), x: 170, y: cy + 80, w: 240, h: 70 });
+    nodes.push({ id: "p_agent", kind: "agent", kicker: a.chip || "Agent", title: a.title, sub: count(rows, "tool", "tools"), x: 470, y: cy, w: 240, h: 84, item: id });
+    if (a.out) nodes.push({ id: "p_out", kind: "io", kicker: "Returns", title: "Output", sub: count(a.out.length, "item", "items"), x: 470, y: h - 50, w: 260, h: 60 });
+    if (a.prompt) edges.push({ from: "p_prompt", to: "p_agent", fromSide: "r", toSide: "t", via: [[470, 90]] });
+    if (a.in) edges.push({ from: "p_sees", to: "p_agent", fromSide: "r", toSide: "l", via: [[320, cy + 80], [320, cy]] });
+    if (a.out) edges.push({ from: "p_agent", to: "p_out", fromSide: "b", toSide: "t" });
+    var top = cy - ((rows - 1) * 92) / 2;
+    tools.forEach(function (t, i) {
+      var y = top + i * 92;
+      nodes.push({ id: "t_" + t.id, kind: "tool", kicker: t.agent ? "Tool · runs a sub-agent" : "Tool", title: t.name, sub: String(t.by || "").split("→").pop().trim(), x: 640 + tw / 2 + 20, y: y, w: tw, h: 64, tool: t, owner: id });
+      edges.push({ from: "p_agent", to: "t_" + t.id, fromSide: "r", toSide: "l", via: [[620, cy], [620, y]] });
+    });
+    return { id: "agent:" + id, title: "Inside · " + a.title, sub: "Select a tool, the prompt brief, the context or the output.", layout: "manual", nodes: nodes, edges: edges, agent: id };
+  }
+
+  function buildView(id) {
+    var src = id.indexOf("agent:") === 0 ? agentView(id.slice(6)) : VIEWS[id];
+    var v = { id: src.id, title: src.title || src.label || src.id, sub: src.sub || "", note: src.note, about: src.about, agent: src.agent, parent: src.parent };
+    var nodes = (src.nodes || []).map(function (nd) {
+      var c = {}; for (var k in nd) c[k] = nd[k];
+      c.w0 = nd.w; c.itemId = nd.item || nd.id; c.item = c.tool ? null : ITEMS[c.itemId] || null;
+      if (!c.kind) c.kind = "plain";
+      if (!c.title) c.title = c.item ? c.item.title : c.id;
+      return c;
+    });
+    nodes.forEach(sizeNode);
+    var byId = {};
+    nodes.forEach(function (nd) { if (byId[nd.id]) warn("View " + v.id + ": node id " + nd.id + " is used twice"); byId[nd.id] = nd; });
+    var edges = (src.edges || []).filter(function (ed) {
+      var ok = byId[ed.from] && byId[ed.to];
+      if (!ok) warn("View " + v.id + ": edge " + ed.from + " → " + ed.to + " names a node that is not in the view");
+      return ok;
+    });
+    var manual = src.layout === "manual";
+    if (manual) nodes.forEach(function (nd) { if (nd.x == null || nd.y == null) { warn("View " + v.id + ": node " + nd.id + " has no x and y in a manual layout"); manual = false; } });
+    if (!manual) autoLayout(src, nodes, edges);
+    /* tool stacks below their node */
+    var stackNodes = [], groups = [];
+    nodes.forEach(function (nd) {
+      if (!nd.stack.length) return;
+      var gy = nd.y + nd.h / 2 + 15;
+      groups.push({ x: nd.x - nd.stackW / 2 - 15, y: gy, w: nd.stackW + 30, h: nd.stack.length * 42 + 22, label: "" });
+      nd.stack.forEach(function (t, i) {
+        stackNodes.push({ id: nd.id + "::" + t.id, kind: "tool", title: t.name, x: nd.x, y: gy + 32 + i * 42, w: nd.stackW, h: 32, extra: 0, stack: [], tool: t, owner: nd.itemId });
+      });
+    });
+    var boxes = nodes.map(function (nd) { var b = box(nd); b.id = nd.id; return b; });
+    var ext = boxes.reduce(function (e, b) { return { l: Math.min(e.l, b.l), r: Math.max(e.r, b.r), t: Math.min(e.t, b.t), b: Math.max(e.b, b.b) }; }, { l: 1e9, r: -1e9, t: 1e9, b: -1e9 });
+    var ctx = { boxes: boxes, ext: ext, lane: 0, LR: src.direction === "LR" };
+    /* an edge and its reverse run side by side, 10 px apart */
+    var pairs = {};
+    edges.forEach(function (ed) { pairs[ed.from + ">" + ed.to] = true; });
+    var routed = edges.map(function (ed) {
+      var twin = pairs[ed.to + ">" + ed.from] && ed.from !== ed.to, first = ed.from < ed.to;
+      var e2 = {}; for (var k in ed) e2[k] = ed[k];
+      if (twin) e2._off = first ? -10 : 10;
+      var rt = route(byId[ed.from], byId[ed.to], e2, ctx);
+      return { a: ed.from, b: ed.to, pts: rt.pts, sa: rt.sa, sb: rt.sb, auto: rt.auto, label: ed.label, cls: ed.kind, both: ed.both, labelAt: ed.labelAt };
+    });
+    spreadPorts(routed, byId);
+    routed.forEach(function (r) { r.lpos = r.labelAt || labelPoint(r.pts, r.label); });
+    (src.groups || []).forEach(function (g) {
+      if (g.nodes) {
+        var bs = g.nodes.map(function (n) { return byId[n] ? box(byId[n]) : null; }).filter(Boolean);
+        if (!bs.length) return;
+        var l = Math.min.apply(null, bs.map(function (b) { return b.l; })), r = Math.max.apply(null, bs.map(function (b) { return b.r; }));
+        var t = Math.min.apply(null, bs.map(function (b) { return b.t; })), bt = Math.max.apply(null, bs.map(function (b) { return b.b; }));
+        groups.push({ x: l - 22, y: t - 22, w: r - l + 44, h: bt - t + 44, label: g.label || "" });
+      } else groups.push(g);
+    });
+    /* the canvas: everything drawn, with a margin */
+    var xs = [ext.l, ext.r], ys = [ext.t, ext.b];
+    routed.forEach(function (r) { r.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    groups.forEach(function (g) { xs.push(g.x, g.x + g.w); ys.push(g.y - 16, g.y + g.h); });
+    var minX = Math.min.apply(null, xs) - 30, minY = Math.min.apply(null, ys) - 30;
+    var maxX = Math.max.apply(null, xs) + 30, maxY = Math.max.apply(null, ys) + 30;
+    if (manual && src.w) maxX = Math.max(maxX, src.w);
+    if (manual && src.h) maxY = Math.max(maxY, src.h);
+    if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 600; maxY = 300; }
+    v.box = [minX, minY, maxX - minX, maxY - minY];
+    v.nodes = nodes.concat(stackNodes); v.edges = routed; v.groups = groups;
+    v.kinds = KIND_ORDER.filter(function (k) { return v.nodes.some(function (nd) { return nd.kind === k; }); });
+    return v;
+  }
+
+  /* ---------- Rendering ---------- */
+  var svg = document.getElementById("svg");
+  var panel = document.getElementById("panel");
+  var start = DATA.start && VIEWS[DATA.start] ? DATA.start : ORDER[0];
+  var state = { view: start, agent: AGENT_IDS[0] || null, from: start, sel: null, flow: null, v: null };
+
+  function el(tag, attrs, parent) {
+    var x = document.createElementNS(NS, tag);
+    for (var k in attrs) x.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(x);
+    return x;
+  }
+
+  function render() {
+    if (!state.view) { panel.innerHTML = '<p class="desc">The design has no views yet.</p>'; showErrors(); return; }
+    var v = buildView(state.view);
+    state.v = v;
+    svg.innerHTML = "";
+    svg.setAttribute("viewBox", v.box.join(" "));
+    svg.setAttribute("aria-label", v.title);
+    document.getElementById("vtitle").textContent = v.title;
+    document.getElementById("vsub").textContent = v.sub;
+    renderLegend(v.kinds);
+
+    var defs = el("defs", {}, svg);
+    [["arr", "var(--edge)"], ["arrHot", "var(--accent)"], ["arrExit", "var(--exit)"]].forEach(function (m) {
+      var mk = el("marker", { id: m[0], viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", style: "fill:" + m[1] }, mk);
+    });
+    var pat = el("pattern", { id: "dots", width: "22", height: "22", patternUnits: "userSpaceOnUse" }, defs);
+    el("circle", { cx: "1.5", cy: "1.5", r: "1.2", style: "fill:var(--grid)" }, pat);
+    el("rect", { x: v.box[0], y: v.box[1], width: v.box[2], height: v.box[3], fill: "url(#dots)" }, svg);
+
+    v.groups.forEach(function (g) {
+      el("rect", { x: g.x, y: g.y, width: g.w, height: g.h, rx: 16, class: "group-box" }, svg);
+      if (g.label) el("text", { x: g.x + g.w - 14, y: g.y - 7, class: "group-label", "text-anchor": "end" }, svg).textContent = g.label;
+    });
+
+    var edgeLayer = el("g", {}, svg), nodeLayer = el("g", {}, svg), labelLayer = el("g", {}, svg);
+    v.edges.forEach(function (ed) {
+      var g = el("g", { class: "edge" + (ed.cls ? " " + ed.cls : ""), "data-a": ed.a, "data-b": ed.b }, edgeLayer);
+      var pa = { d: roundPath(ed.pts, 12), "marker-end": "url(#" + (ed.cls === "exit" ? "arrExit" : "arr") + ")" };
+      if (ed.both) pa["marker-start"] = pa["marker-end"];
+      el("path", pa, g);
+      if (ed.label) {
+        var lp = ed.lpos;
+        var lg = el("g", { class: "elabel" + (ed.cls ? " " + ed.cls : ""), "data-a": ed.a, "data-b": ed.b }, labelLayer);
+        var tw = labelWidth(ed.label);
+        el("rect", { x: lp[0] - tw / 2, y: lp[1] - 10, width: tw, height: 20, rx: 10 }, lg);
+        el("text", { x: lp[0], y: lp[1] + 4, "text-anchor": "middle" }, lg).textContent = ed.label;
+      }
+    });
+
+    v.nodes.forEach(function (nd) {
+      var dr = nd.tool ? null : drillOf(nd);
+      if (dr && !viewExists(dr)) { warn("View " + v.id + ": node " + nd.id + " opens " + dr + ", which does not exist"); dr = null; }
+      if (nd.id === "p_agent") dr = null;
+      nd.drill = dr;
+      var g = el("g", { class: "node " + nd.kind, tabindex: "0", role: "button", "data-id": nd.id, "aria-label": nd.title + (nd.sub ? ", " + nd.sub : "") }, nodeLayer);
+      var pill = nd.h < 50;
+      el("rect", { class: "box", x: nd.x - nd.w / 2, y: nd.y - nd.h / 2, width: nd.w, height: nd.h, rx: pill ? nd.h / 2 : 12 }, g);
+      if (pill) {
+        el("text", { x: nd.x, y: nd.y + 5, class: "title", "text-anchor": "middle" }, g).textContent = nd.title;
+      } else {
+        var x0 = nd.x - nd.w / 2 + 14, tall = nd.h >= 70, hasSub = !!nd.sub, hasKind = !!nd.kicker;
+        var ky = nd.y - (hasSub ? (tall ? 16 : 13) : 6) + (hasKind ? 0 : 9);
+        if (hasKind) el("text", { x: x0, y: ky, class: "kind" }, g).textContent = nd.kicker;
+        el("text", { x: x0, y: ky + (hasKind ? 18 : 0), class: "title" }, g).textContent = nd.title;
+        if (hasSub) el("text", { x: x0, y: ky + (hasKind ? 34 : 16), class: "sub" }, g).textContent = nd.sub;
+        if (dr) el("text", { x: nd.x + nd.w / 2 - 12, y: nd.y - nd.h / 2 + 15, class: "drill", "text-anchor": "end" }, g).textContent = "Open ›";
+      }
+      g.addEventListener("click", function () { select(nd.id); });
+      g.addEventListener("dblclick", function () { if (nd.drill) go(nd.drill); });
+      g.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); if (nd.drill && state.sel === nd.id) go(nd.drill); else select(nd.id); }
+        if (ev.key === " ") { ev.preventDefault(); select(nd.id); }
+      });
+      g.addEventListener("mouseenter", function () { highlight(nd.id); });
+      g.addEventListener("mouseleave", function () { restore(); });
+    });
+
+    restore();
+    markSel();
+    renderNav();
+    applyZoom();
+    showErrors();
+  }
+
+  function renderLegend(kinds) {
+    document.getElementById("legend").innerHTML = kinds.map(function (k) {
+      var style = k === "py" ? ";border-style:dashed" : k === "human" ? ";border-style:dotted" : "";
+      return '<span><i style="border-color:var(' + KIND_VARS[k] + ")" + style + '"></i>' + esc(KIND_NAMES[k]) + "</span>";
+    }).join("");
+  }
+
+  function setMarkers(g, hot) {
+    var p = g.querySelector("path");
+    if (!p) return;
+    var mk = "url(#" + (g.classList.contains("exit") ? "arrExit" : hot ? "arrHot" : "arr") + ")";
+    p.setAttribute("marker-end", mk);
+    if (p.hasAttribute("marker-start")) p.setAttribute("marker-start", mk);
+  }
+  function highlight(id) {
+    var on = !!id && state.v.nodes.some(function (x) { return x.id === id; });
+    svg.classList.toggle("dim", on);
+    svg.querySelectorAll(".node").forEach(function (g) { g.classList.toggle("hot", on && g.getAttribute("data-id") === id); });
+    svg.querySelectorAll(".edge, .elabel").forEach(function (g) {
+      var hot = on && (g.getAttribute("data-a") === id || g.getAttribute("data-b") === id);
+      g.classList.toggle("hot", hot);
+      if (hot) [g.getAttribute("data-a"), g.getAttribute("data-b")].forEach(function (x) {
+        var nn = svg.querySelector('.node[data-id="' + x + '"]'); if (nn) nn.classList.add("hot");
+      });
+      setMarkers(g, hot);
+    });
+  }
+  function highlightFlow(f) {
+    var ids = f.steps.map(function (s) { return s.node; }), pairs = {};
+    for (var i = 1; i < ids.length; i++) { pairs[ids[i - 1] + ">" + ids[i]] = true; }
+    svg.classList.add("dim");
+    svg.querySelectorAll(".node").forEach(function (g) { g.classList.toggle("hot", ids.indexOf(g.getAttribute("data-id")) >= 0); });
+    svg.querySelectorAll(".edge, .elabel").forEach(function (g) {
+      var a = g.getAttribute("data-a"), b = g.getAttribute("data-b");
+      var hot = !!(pairs[a + ">" + b] || (g.classList.contains("edge") && g.querySelector("path").hasAttribute("marker-start") && pairs[b + ">" + a]));
+      g.classList.toggle("hot", hot);
+      setMarkers(g, hot);
+    });
+  }
+  function restore() {
+    var f = state.flow && flowById(state.flow);
+    if (f && !state.sel) highlightFlow(f); else highlight(state.sel);
+  }
+  function markSel() {
+    svg.querySelectorAll(".node").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === state.sel); });
+  }
+
+  function go(viewId, sel) {
+    if (!viewExists(viewId)) return;
+    if (viewId.indexOf("agent:") === 0) {
+      if (state.view.indexOf("agent:") !== 0) state.from = state.view;
+      state.agent = viewId.slice(6);
+    }
+    state.view = viewId;
+    state.flow = null;
+    state.sel = sel || (viewId.indexOf("agent:") === 0 ? "p_agent" : null);
+    render();
+    showDetail(state.sel);
+  }
+  function select(id) {
+    state.sel = id;
+    markSel();
+    restore();
+    showDetail(id);
+  }
+
+  function parentOf(id) {
+    if (id.indexOf("agent:") === 0) return state.from && VIEWS[state.from] ? state.from : null;
+    return VIEWS[id] && VIEWS[id].parent && VIEWS[VIEWS[id].parent] ? VIEWS[id].parent : null;
+  }
+  function viewName(id) {
+    if (id.indexOf("agent:") === 0) return ITEMS[id.slice(6)].title;
+    return VIEWS[id].label || VIEWS[id].title || id;
+  }
+  function renderNav() {
+    var layers = document.getElementById("layers"), html = "", n = 0;
+    ORDER.forEach(function (id) {
+      if (!VIEWS[id].label) return;
+      n++;
+      html += '<button type="button" data-view="' + esc(id) + '" aria-pressed="' + (state.view === id) + '"><span class="n">L' + n + "</span>" + esc(VIEWS[id].label) + "</button>";
+    });
+    if (state.agent) html += '<button type="button" data-view="agent:' + esc(state.agent) + '" aria-pressed="' + (state.view.indexOf("agent:") === 0) + '"><span class="n">L' + (n + 1) + "</span>" + esc(ITEMS[state.agent].title) + "</button>";
+    layers.innerHTML = html;
+    layers.querySelectorAll("button").forEach(function (b) { b.onclick = function () { go(b.getAttribute("data-view")); }; });
+    var trail = [], cur = state.view, guard = 0;
+    while (cur && guard++ < 20) { trail.unshift(cur); cur = parentOf(cur); }
+    var c = document.getElementById("crumbs");
+    c.innerHTML = trail.map(function (id, i) {
+      return (i ? '<span class="sep">›</span>' : "") + (i === trail.length - 1 ? "<span>" + esc(viewName(id)) + "</span>" : '<button type="button" data-view="' + esc(id) + '">' + esc(viewName(id)) + "</button>");
+    }).join("");
+    c.querySelectorAll("button").forEach(function (b) { b.onclick = function () { go(b.getAttribute("data-view")); }; });
+  }
+
+  function showErrors() {
+    var box = document.getElementById("dataerr");
+    if (!errors.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = "<b>The design data has problems:</b> " + errors.map(esc).join(" · ");
+  }
+
+  /* ---------- Detail panel ---------- */
+  function refs(r) { return (r || []).map(function (x) { return '<span class="chip ref">' + esc(x) + "</span>"; }).join(""); }
+  function list(items) { return '<ul class="plain">' + (items || []).map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ul>"; }
+  function chipRow(kind, label, extra) { return '<div class="kindrow"><span class="chip ' + esc(kind) + '">' + esc(label) + "</span>" + (extra || "") + "</div>"; }
+  function promptBlock(p) {
+    return '<div class="prompt"><div class="role">' + esc(p.role) + "</div>" +
+      '<div><div class="pl must">Must</div><ul>' + (p.must || []).map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ul></div>" +
+      '<div><div class="pl not">Must not</div><ul>' + (p.not || []).map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ul></div></div>" +
+      '<p class="note">' + fmt(p.note || "A brief written for this page, not final prompt text.") + (p.file ? " File: <code>" + esc(p.file) + "</code>." : "") + "</p>";
+  }
+  function lead(it) {
+    if (!it.plain) return it.desc ? '<p class="desc">' + fmt(it.desc) + "</p>" : "";
+    var points = it.plain.replace(/([.!?])\s+(?=[A-Z“"(])/g, "$1\u0000").split("\u0000");
+    return '<div class="sec"><h4>What it does</h4><ul class="plain points">' + points.map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ul></div>";
+  }
+  function example(text) { return text ? '<div class="example"><b>Example</b><span>' + fmt(text) + "</span></div>" : ""; }
+  function sourcesList(items) {
+    if (!items || !items.length) return "";
+    return '<div class="sec"><h4>Why it exists and where it comes from</h4><ul class="srcs">' + items.map(function (s) {
+      var i = DOC_IDS.indexOf(s.doc), name = DOCS[s.doc];
+      if (name == null) warn("A source names doc " + s.doc + ", which is not in docs");
+      return '<li class="t' + (i < 0 ? 5 : i % 6) + '"><span class="sd">' + esc(name == null ? s.doc : name) + '</span><span class="sw">' + esc(s.where) + '</span><span class="ss">' + fmt(s.says) + "</span></li>";
+    }).join("") + "</ul></div>";
+  }
+  function ioBlock(inp, out) {
+    if (!inp && !out) return "";
+    return '<div class="iogrid">' + (inp ? '<div class="sec"><h4>Input</h4>' + list(inp) + "</div>" : "") + (out ? '<div class="sec"><h4>Output</h4>' + list(out) + "</div>" : "") + "</div>";
+  }
+  function factsBlock(f) {
+    var keys = Object.keys(f || {});
+    return keys.length ? '<dl class="facts">' + keys.map(function (k) { return "<dt>" + esc(k) + "</dt><dd>" + fmt(f[k]) + "</dd>"; }).join("") + "</dl>" : "";
+  }
+  function tableBlock(t) {
+    return '<div class="sec">' + (t.title ? "<h4>" + esc(t.title) + "</h4>" : "") + '<div class="tablewrap"><table class="rules"><thead><tr>' + (t.head || []).map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + (t.rows || []).map(function (r) { return "<tr>" + r.map(function (c, i) { return "<td>" + (i === 0 ? "<b>" + fmt(c) + "</b>" : fmt(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div></div>";
+  }
+  function viewNote() { var n = state.v && state.v.note; return n ? '<p class="note">' + fmt(n) + "</p>" : ""; }
+
+  function linksBlock(links) {
+    if (!links || !links.length) return "";
+    return '<div class="sec"><h4>In other designs</h4><div class="toollist">' + links.map(function (l) {
+      var inner = '<span class="tn">' + esc(l.name) + '</span><span class="td">' + esc(l.kind) + " design" + (l.note ? " · " + fmt(l.note) : "") + "</span>";
+      return KIT ? '<button type="button" data-kit-kind="' + esc(l.kind) + '" data-kit-name="' + esc(l.name) + '">' + inner + "</button>" : '<div class="kitlink">' + inner + "</div>";
+    }).join("") + "</div></div>";
+  }
+  function itemDetail(it, nd, itemId) {
+    var kind = it.kind || (nd && nd.kind) || "plain";
+    var h = chipRow(kind, it.chip || KIND_CHIP[kind] || "Node", refs(it.refs)) + "<h3>" + esc(it.title || (nd && nd.title) || itemId) + "</h3>";
+    if (it.oneLine) h += '<p class="desc"><b>' + fmt(it.oneLine) + "</b></p>";
+    if (it.plain && it.desc) h += '<p class="desc">' + fmt(it.desc) + "</p>";
+    h += lead(it) + example(it.example) + factsBlock(it.facts) + ioBlock(it.in, it.out);
+    if (it.runs) h += '<div class="sec"><h4>How it runs</h4>' + list(it.runs.items) + (it.runs.code ? '<pre class="code"><code>' + esc(it.runs.code) + "</code></pre>" : "") + (it.runs.note ? '<p class="note">' + fmt(it.runs.note) + "</p>" : "") + "</div>";
+    if (it.list) h += '<div class="sec"><h4>' + esc(it.listTitle || "Detail") + "</h4>" + list(it.list) + "</div>";
+    if (it.table) h += tableBlock(it.table);
+    if (it.code) h += '<div class="sec"><h4>' + esc(it.codeTitle || "Example") + '</h4><pre class="code"><code>' + esc(it.code) + "</code></pre></div>";
+    if (nd && nd.drill) h += '<button class="cta" type="button" data-open="' + esc(nd.drill) + '">Open ' + esc(nd.drill.indexOf("agent:") === 0 ? "the agent" : viewName(nd.drill)) + " ›</button>";
+    if (it.tools || it.noTools) {
+      h += '<div class="sec"><h4>Tools</h4>';
+      h += it.tools && it.tools.length ? '<div class="toollist">' + it.tools.map(function (t) {
+        var runs = t.agent && ITEMS[t.agent] ? ' <span class="chip agent">runs the ' + esc(ITEMS[t.agent].title) + "</span>" : "";
+        return '<button type="button" data-tool="' + esc(t.id) + '" data-owner="' + esc(itemId) + '"><span class="tn">' + esc(t.name) + runs + '</span><span class="td">' + fmt(t.does) + '</span><span class="tb">' + esc(t.by || "") + "</span></button>";
+      }).join("") + "</div>" : '<p class="desc">' + fmt(it.noTools || "None.") + "</p>";
+      h += "</div>";
+    }
+    if (it.prompt) h += '<div class="sec"><h4>Prompt brief</h4>' + promptBlock(it.prompt) + "</div>";
+    h += linksBlock(it.links) + sourcesList(it.sources);
+    if (it.note) h += '<p class="note">' + fmt(it.note) + "</p>";
+    return h + viewNote();
+  }
+
+  function toolDetail(owner, t) {
+    var a = ITEMS[owner] || { title: owner };
+    var h = chipRow("tool", "Tool", '<span class="chip plain">' + esc(a.title) + "</span>") +
+      '<h3 style="font-family:var(--font-mono);font-size:18px">' + esc(t.name) + '</h3><p class="desc">' + fmt(t.does) + "</p>" + ioBlock(t.in, t.out) +
+      factsBlock({ "Backed by": t.by || "", "Owned by": a.title });
+    if (t.more) h += '<div class="sec"><h4>Details</h4><p class="desc">' + fmt(t.more) + "</p></div>";
+    h += sourcesList(t.sources);
+    if (t.agent && ITEMS[t.agent]) h += '<button class="cta" type="button" data-open="agent:' + esc(t.agent) + '">Open the ' + esc(ITEMS[t.agent].title) + " ›</button>";
+    h += '<button class="cta" type="button" data-back="' + esc(owner) + '">Back to ' + esc(a.title) + "</button>";
+    return h + viewNote();
+  }
+
+  function flowById(id) { return FLOWS.filter(function (f) { return f.id === id; })[0]; }
+  function flowDetail(f) {
+    var byId = {};
+    state.v.nodes.forEach(function (nd) { byId[nd.id] = nd; });
+    var h = chipRow("plain", "Flow") + "<h3>" + esc(f.title) + "</h3>" + example(f.example);
+    h += '<ol class="steps">' + f.steps.map(function (s, i) {
+      var nd = byId[s.node];
+      if (!nd) warn("Flow " + f.id + ": step " + (i + 1) + " names node " + s.node + ", which is not in view " + f.view);
+      return '<li><button type="button" data-step="' + esc(s.node) + '"><span class="sn">' + (i + 1) + '</span><span class="st">' + esc(nd ? nd.title : s.node) + '</span><span class="ss">' + fmt(s.says || "") + "</span></button></li>";
+    }).join("") + "</ol>";
+    if (f.note) h += '<p class="note">' + fmt(f.note) + "</p>";
+    return h + '<button class="cta" type="button" data-overview="1">Back to the overview</button>';
+  }
+
+  function overview() {
+    var v = state.v, src = VIEWS[v.id] || {};
+    var h = chipRow("plain", "Overview") + "<h3>" + esc(src.label || v.title) + '</h3><p class="desc">Select any box for what it does, an example, and why it exists. A box marked Open goes a level deeper (double-click, or the Open button).</p>';
+    (v.about || []).forEach(function (s) {
+      h += '<div class="sec"><h4>' + esc(s.title) + "</h4>" + (s.text ? '<p class="desc">' + fmt(s.text) + "</p>" : "") + (s.items ? list(s.items) : "") + "</div>";
+    });
+    var flows = FLOWS.filter(function (f) { return f.view === v.id; });
+    if (flows.length) h += '<div class="sec"><h4>Flows</h4><div class="toollist">' + flows.map(function (f) {
+      return '<button type="button" data-flow="' + esc(f.id) + '"><span class="tn plainname">' + esc(f.title) + '</span><span class="td">' + fmt(f.example || f.steps.length + " steps") + "</span></button>";
+    }).join("") + "</div></div>";
+    var agents = v.nodes.filter(function (nd) { return nd.item && nd.item.agent && !nd.tool; });
+    if (agents.length) h += '<div class="sec"><h4>Agents</h4><div class="toollist">' + agents.map(function (nd) {
+      return '<button type="button" data-pick="' + esc(nd.id) + '"><span class="tn plainname">' + esc(nd.item.title) + '</span><span class="td">' + fmt(nd.item.desc || "") + "</span></button>";
+    }).join("") + "</div></div>";
+    var opens = v.nodes.filter(function (nd) { return nd.drill && nd.drill.indexOf("agent:") !== 0; });
+    opens.forEach(function (nd) { h += '<button class="cta" type="button" data-open="' + esc(nd.drill) + '">Open ' + esc(viewName(nd.drill)) + " ›</button>"; });
+    return h + viewNote();
+  }
+
+  function showDetail(id) {
+    var v = state.v, h = "";
+    if (!v) return;
+    var nd = id && v.nodes.filter(function (x) { return x.id === id; })[0];
+    if (state.flow && !id) h = flowDetail(flowById(state.flow));
+    else if (!nd) h = v.agent ? itemDetail(ITEMS[v.agent], null, v.agent) : overview();
+    else if (nd.tool) h = toolDetail(nd.owner, nd.tool);
+    else if (v.agent && id === "p_prompt") { var a = ITEMS[v.agent]; h = chipRow("prompt", "Prompt brief") + "<h3>" + esc(a.title) + "</h3>" + promptBlock(a.prompt) + sourcesList(a.prompt.sources); }
+    else if (v.agent && id === "p_sees") h = chipRow("io", "Input") + "<h3>What the " + esc(ITEMS[v.agent].title) + " sees</h3>" + list(ITEMS[v.agent].in);
+    else if (v.agent && id === "p_out") h = chipRow("io", "Output") + "<h3>What the " + esc(ITEMS[v.agent].title) + " returns</h3>" + list(ITEMS[v.agent].out);
+    else if (nd.item) h = itemDetail(nd.item, nd, nd.itemId);
+    else h = chipRow(nd.kind, KIND_CHIP[nd.kind] || "Node") + "<h3>" + esc(nd.title) + "</h3>" + (nd.sub ? '<p class="desc">' + fmt(nd.sub) + "</p>" : "") + '<p class="note">No item in the design data for this box yet.</p>';
+    panel.innerHTML = h;
+    panel.scrollTop = 0;
+    showErrors();
+    kitSay({ type: "selected", id: nd ? state.view + "|" + nd.id : null, name: nd && nd.item ? nd.item.title : nd && nd.tool ? nd.tool.name : null });
+  }
+
+  panel.addEventListener("click", function (ev) {
+    var t = ev.target.closest("button");
+    if (!t) return;
+    if (t.hasAttribute("data-kit-name")) kitSay({ type: "open", kind: t.getAttribute("data-kit-kind"), name: t.getAttribute("data-kit-name") });
+    else if (t.hasAttribute("data-open")) go(t.getAttribute("data-open"));
+    else if (t.hasAttribute("data-back")) {
+      var owner = t.getAttribute("data-back");
+      if (state.v.agent === owner) select("p_agent");
+      else { var on = state.v.nodes.filter(function (x) { return x.itemId === owner && !x.tool; })[0]; select(on ? on.id : null); }
+    }
+    else if (t.hasAttribute("data-pick")) select(t.getAttribute("data-pick"));
+    else if (t.hasAttribute("data-step")) { state.sel = t.getAttribute("data-step"); markSel(); highlight(state.sel); showDetail(state.sel); }
+    else if (t.hasAttribute("data-flow")) { state.flow = t.getAttribute("data-flow"); state.sel = null; markSel(); restore(); showDetail(null); }
+    else if (t.hasAttribute("data-overview")) { state.flow = null; select(null); }
+    else if (t.hasAttribute("data-tool")) {
+      var own = t.getAttribute("data-owner"), tid = t.getAttribute("data-tool");
+      if (state.view !== "agent:" + own) go("agent:" + own, "t_" + tid); else select("t_" + tid);
+    }
+  });
+
+  /* ---------- Zoom and pan ---------- */
+  var scroller = document.getElementById("scroller");
+  var zoom = null;
+  function fitZoom() {
+    var b = state.v.box, cw = scroller.clientWidth || 1000, ch = scroller.clientHeight || 700;
+    return Math.min(1, ((ch - 8) * b[2]) / ((cw - 8) * b[3]));
+  }
+  function applyZoom() {
+    if (!state.v) return;
+    var z = zoom == null ? fitZoom() : zoom;
+    svg.style.width = (z * 100) + "%";
+    document.getElementById("zlabel").textContent = zoom == null ? "Fit" : Math.round(z * 100) + "%";
+  }
+  function setZoom(z) { zoom = Math.max(0.3, Math.min(4, z)); applyZoom(); }
+  document.getElementById("zin").onclick = function () { setZoom((zoom == null ? fitZoom() : zoom) * 1.25); };
+  document.getElementById("zout").onclick = function () { setZoom((zoom == null ? fitZoom() : zoom) / 1.25); };
+  document.getElementById("zfit").onclick = function () { zoom = null; applyZoom(); };
+  document.getElementById("zfull").onclick = function () { setZoom(1); };
+  window.addEventListener("resize", function () { if (zoom == null) applyZoom(); });
+  scroller.addEventListener("wheel", function (ev) {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    ev.preventDefault();
+    setZoom((zoom == null ? fitZoom() : zoom) * (ev.deltaY < 0 ? 1.1 : 1 / 1.1));
+  }, { passive: false });
+  var drag = null, dragged = false;
+  scroller.addEventListener("pointerdown", function (ev) {
+    if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+    drag = { x: ev.clientX, y: ev.clientY, l: scroller.scrollLeft, t: scroller.scrollTop };
+    dragged = false;
+  });
+  window.addEventListener("pointermove", function (ev) {
+    if (!drag) return;
+    var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!dragged && Math.abs(dx) + Math.abs(dy) > 5) { dragged = true; scroller.classList.add("dragging"); }
+    if (dragged) { scroller.scrollLeft = drag.l - dx; scroller.scrollTop = drag.t - dy; }
+  });
+  window.addEventListener("pointerup", function () { drag = null; scroller.classList.remove("dragging"); setTimeout(function () { dragged = false; }, 0); });
+  scroller.addEventListener("click", function (ev) { if (dragged) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+
+  /* ---------- In a design kit: a hub frames this page and talks to it (kit contract v1) ---------- */
+  var KIT = window.parent !== window;
+  function kitSay(msg) { if (KIT) { msg.source = "design-kit-page"; window.parent.postMessage(msg, "*"); } }
+  /* a select id is <view id>|<node id>; a bare node id means the view on screen */
+  function kitSelect(id) {
+    var cut = id.lastIndexOf("|"), view = cut < 0 ? state.view : id.slice(0, cut), node = cut < 0 ? id : id.slice(cut + 1);
+    if (!viewExists(view)) return;
+    if (view !== state.view) go(view, node);
+    else if (state.v.nodes.some(function (x) { return x.id === node; })) select(node);
+  }
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    if (!m || m.source !== "design-kit-hub") return;
+    if (m.type === "theme") setTheme(m.theme, true);
+    if (m.type === "select") kitSelect(String(m.id));
+  });
+  function fromHash() { var m = /[#&]select=([^&]+)/.exec(location.hash); if (m) kitSelect(decodeURIComponent(m[1])); }
+  window.addEventListener("hashchange", fromHash);
+  if (KIT) document.body.classList.add("in-kit");
+
+  /* ---------- The colour theme: the reader's system setting, unless they pick one; remembered where the browser allows it ---------- */
+  var theme = "auto";
+  try { theme = window.localStorage.getItem("design-theme") || "auto"; } catch (err) { /* no storage here: the choice lasts until a reload */ }
+  function setTheme(t, fromHub) {
+    theme = t === "light" || t === "dark" ? t : "auto";
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
+    if (!fromHub) try { window.localStorage.setItem("design-theme", theme); } catch (err) { /* as above */ }
+    var box = document.getElementById("theme");
+    box.innerHTML = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(function (x) {
+      return '<button type="button" data-theme-pick="' + x[0] + '" aria-pressed="' + (theme === x[0]) + '">' + x[1] + "</button>";
+    }).join("");
+    box.querySelectorAll("button").forEach(function (b) { b.onclick = function () { setTheme(b.getAttribute("data-theme-pick")); }; });
+  }
+  setTheme(theme);
+
+  render();
+  showDetail(null);
+  fromHash();
+  kitSay({ type: "ready", kind: META.kind, title: META.title });
+})();
+</script>
+</body>
+</html>

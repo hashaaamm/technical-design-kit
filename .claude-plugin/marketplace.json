@@ -1,0 +1,13 @@
+{
+  "name": "technical-design-kit",
+  "owner": {
+    "name": "hashaaamm"
+  },
+  "plugins": [
+    {
+      "name": "technical-design-kit",
+      "source": "./",
+      "description": "Seven skills that design or document a system as self-contained HTML pages: architecture, database, agent graph, sequences, flowcharts and release pipeline, plus a hub that frames them on one screen and cross-checks their names."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "technical-design-kit",
+  "version": "0.1.0",
+  "description": "Seven skills that design or document a system as self-contained HTML pages: architecture, database, agent graph, sequences, flowcharts and release pipeline, plus a hub that frames them on one screen and cross-checks their names.",
+  "author": {
+    "name": "hashaaamm"
+  },
+  "repository": "https://github.com/hashaaamm/technical-design-kit",
+  "keywords": [
+    "architecture",
+    "design",
+    "diagrams",
+    "documentation"
+  ]
+}
