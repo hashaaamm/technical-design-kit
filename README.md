@@ -1,7 +1,11 @@
 # Technical design kit
 
-Agent skills that design a system, or document one that exists, as self-contained HTML pages, and
-a hub that shows them on one screen.
+A technical diagramming tool for coding agents. It adds a visual layer to your planning before
+you build: the agent reads your requirements, your rules and your code, and draws the design as
+pages you can open, click through and argue with. It also documents a system that already exists.
+
+Made to run with any coding agent that reads agent skills (a folder with a `SKILL.md`): Claude
+Code, Cursor and others. Nothing in it depends on one stack or one vendor.
 
 | Skill | What it makes |
 | --- | --- |
@@ -30,6 +34,9 @@ Claude Code:
 Then ask for a design, or run `/technical-design-kit:technical-design-kit`.
 
 Cursor: the manifest is `.cursor-plugin/plugin.json`; the skills are in `skills/`.
+
+Any other agent: copy the folders in `skills/` to wherever your agent reads skills from, and keep
+them side by side, since the hub builder and the verifier find the design skills beside them.
 
 ## Settings
 

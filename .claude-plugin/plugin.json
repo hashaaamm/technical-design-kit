@@ -1,7 +1,7 @@
 {
   "name": "technical-design-kit",
   "version": "0.1.0",
-  "description": "Seven skills that design or document a system as self-contained HTML pages: architecture, database, agent graph, sequences, flowcharts and release pipeline, plus a hub that frames them on one screen and cross-checks their names.",
+  "description": "A technical diagramming tool for coding agents. It adds a visual layer to your planning before you build: architecture, database, agent graph, sequences, flowcharts and release pipeline, each a self-contained HTML page, and a hub that shows them on one screen and cross-checks their names.",
   "author": {
     "name": "hashaaamm"
   },
