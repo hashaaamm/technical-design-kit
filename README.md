@@ -45,3 +45,7 @@ Icons (aws.amazon.com/architecture/icons) and marks from Simple Icons (simpleico
 named with its source inside the template. They are their owners' trademarks and are not covered
 by this repository's licence. The skills fetch a project's own marks fresh; the templates are not
 an icon library.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The product marks in the example pages are excluded, as above.
