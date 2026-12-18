@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Technical design kit">
+  <rect width="512" height="512" rx="112" fill="#17172b"/>
+  <g fill="none" stroke="#8f8ff0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 196v60M256 256H150v52M256 256h106v52"/>
+  </g>
+  <rect x="176" y="96" width="160" height="100" rx="22" fill="#5b5bd6"/>
+  <rect x="204" y="124" width="64" height="14" rx="7" fill="#ffffff"/>
+  <rect x="204" y="152" width="104" height="14" rx="7" fill="#ffffff" opacity=".55"/>
+  <path d="M150 308l64 54-64 54-64-54z" fill="#f2b84b"/>
+  <g fill="#3ecf9a">
+    <path d="M302 330v64c0 14 27 26 60 26s60-12 60-26v-64z"/>
+    <ellipse cx="362" cy="330" rx="60" ry="24" fill="#7be3bd"/>
+  </g>
+</svg>

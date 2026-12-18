@@ -3,7 +3,8 @@
   "version": "0.2.0",
   "description": "A technical diagramming tool for coding agents. It adds a visual layer to your planning before you build: architecture, database, agent graph, sequences, flowcharts, release pipeline and screens, each a self-contained HTML page, and a hub that shows them on one screen and cross-checks their names.",
   "author": {
-    "name": "hashaaamm"
+    "name": "hashaaamm",
+    "url": "https://github.com/hashaaamm"
   },
   "repository": "https://github.com/hashaaamm/technical-design-kit",
   "keywords": [
@@ -12,5 +13,8 @@
     "diagrams",
     "documentation"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "displayName": "Technical design kit",
+  "homepage": "https://github.com/hashaaamm/technical-design-kit",
+  "icon": "./assets/logo.png"
 }

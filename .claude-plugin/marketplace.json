@@ -1,5 +1,6 @@
 {
   "name": "technical-design-kit",
+  "description": "The technical design kit: skills that draw a system's design as pages you can open, before you build it.",
   "owner": {
     "name": "hashaaamm"
   },
@@ -7,7 +8,14 @@
     {
       "name": "technical-design-kit",
       "source": "./",
-      "description": "A technical diagramming tool for coding agents. It adds a visual layer to your planning before you build: architecture, database, agent graph, sequences, flowcharts, release pipeline and screens, each a self-contained HTML page, and a hub that shows them on one screen and cross-checks their names."
+      "description": "A technical diagramming tool for coding agents. It adds a visual layer to your planning before you build: architecture, database, agent graph, sequences, flowcharts, release pipeline and screens, each a self-contained HTML page, and a hub that shows them on one screen and cross-checks their names.",
+      "category": "design",
+      "tags": [
+        "architecture",
+        "diagrams",
+        "documentation",
+        "ux"
+      ]
     }
   ]
 }
