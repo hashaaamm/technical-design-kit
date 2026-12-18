@@ -6,9 +6,10 @@ The page's script reads it and draws the header, the numbers, the six views (Ove
 Components, Screens, Compare, Hand-off) and the hand-off text; nothing else in the file needs
 changing. `check_design.py` checks everything below.
 
-Text in any string is escaped when drawn, except screen markup; `` `backticks` `` become code.
-Never write `</` in the JSON: write `<\/` instead (JSON allows it), or the browser ends the block
-early. Screen markup is full of closing tags, so this applies to every one of them.
+Text in any string is escaped when drawn, except markup; `` `backticks` `` become code. Never
+write `</` in the JSON: write `<\/` instead (JSON allows it), or the browser ends the block early.
+Write a design through [`pack.py`](pack.py) and its working folder (last section): there, markup
+is plain HTML in its own files, and the escaping is done for you.
 
 The words: a **source** is a document the design was read from. A **principle** is a UX rule a
 source states. A **direction** is one complete look: tokens for light and dark, fonts, type scale,
@@ -22,12 +23,11 @@ in the "Open questions" card.
 | --- | --- | --- |
 | `meta` | object | The header and footer (below) |
 | `docs` | `{ "<docId>": { "name", "path", "what" } }` | The sources read, in the Overview. `path` is where it is (a file, a folder, a URL to a document; empty for a conversation) |
-| `library` | `{ "id", "name", "version", "source" }` | The component library the screens are drawn in the idiom of, and where that was read. `id` is any library, or `"none"` |
-| `chosen` | direction id or `null` | The direction the person chose. Until then the hand-off is for the direction on show, and says so |
+| `library` | `{ "id", "name", "version", "source", "map" }` | The component library the screens are drawn in the idiom of, and where that was read. `id` is any library, or `"none"`. `map` (below) adds to or overrides the mapping from the page's classes to the library's components |
 | `principles` | list of principles | The UX principles table; each screen and component cites them |
 | `contrast` | list of `{ "fg", "bg", "use" }` | The colour pairs checked in every direction. Default: five body-text pairs (below) |
 | `directions` | list of directions | The direction switcher, Look, Components, Compare, Hand-off |
-| `components` | list of components | The rules under the gallery, and the hand-off's component rules |
+| `components` | list of components | The product's own components (rules and examples) above the primitives, and the hand-off's component rules |
 | `rules` | `{ "do": [...], "dont": [...] }` | The hand-off's do and don't for the whole UI |
 | `css` | string | Layout CSS shared by every screen (an app shell, a sidebar). Scoped: it never reaches the page |
 | `screens` | list of screens | The Screens and Compare views |
@@ -46,6 +46,7 @@ and the checker reads their ids.
 | `lede` | string | The paragraph under the title |
 | `status` | `{ "label", "text" }` | A chip and a line beside the title: Draft, Agreed, ... |
 | `foot` | string | The footnote: what the design was built from |
+| `chosen` | direction id or `null` | The direction the person chose: marked on every view, shown first, and the hand-off is for it. Until then each direction has a "Choose this direction" button that copies a one-line instruction for the person to paste to their agent. (An older file has it at the top level; the checker asks to move it) |
 
 ## Principles
 
@@ -97,11 +98,18 @@ own keys.
 | --- | --- | --- |
 | `family` | string | The family name |
 | `stack` | string | Required: the CSS font stack, the family first and a generic family last. The page draws with it |
-| `data` | `data:font/woff2;base64,...` | The font file itself, embedded, so the page shows the real face with no network |
-| `licence`, `source` | strings | Required with `data`: the licence that allows embedding it, and where the file came from |
+| `data` | `data:font/woff2;base64,...` | The font file itself, embedded, so the page shows the real face with no network. In the working folder, `"file": "fonts/<name>.woff2"` in its place |
+| `licence`, `source` | strings | Required with `data`: the licence that allows redistributing it (SIL Open Font License, Apache 2.0, ...), and where the file came from (`node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2`, `public/fonts/...`) |
+| `fallback` | `{ "why", "question" }` | Only for a font that is not embedded: what was looked for and why no file can be embedded, and the open question that asks for it |
 
-A font without `data` is declared: the page draws with the first font of the stack that the
-reader's computer has, and says so beside every specimen and screen. Never a URL to a font.
+**Embed whenever you can.** A font is embedded when a file of it is available to the project (in
+the repository, or in an installed dependency such as a font package's files) and its licence
+allows redistribution. Look in those places before settling for a fallback. A fallback is the
+exception: the page draws with the first font of the stack the reader's computer has, says so
+beside every specimen and screen, and the font carries `fallback` with its open question. The
+checker warns when the recommended (or chosen) direction shows a font that is neither embedded nor
+so recorded; a family that is itself a system font (`system-ui`) needs neither. Never a URL to a
+font. One weight in `woff2` is usually enough to judge the look; name the weight in `source`.
 
 ## Components
 
@@ -112,22 +120,28 @@ reader's computer has, and says so beside every specimen and screen. Never a URL
 | `rules` | list of strings | How the component is used here: variants, sizes, wording |
 | `do`, `dont` | lists of strings | Short examples |
 | `proposed`, `question` | `true`, an open question id | A rule no source states |
+| `classes` | list of class names | The classes that mark this component in a screen's markup (`["badge"]`, `["timeline", "tl"]`). A screen's build brief carries the rules of the components whose classes it uses; a component with no `classes` goes in every brief |
+| `examples` | list of `{ "id", "label", "html", "css" }` | The component drawn, in the current direction, under its rules: one example per state or variant that matters. `id` names its file in the working folder; `label` says what it shows; `html` and `css` are written like a screen's (below), and the shared `css` applies |
 
-The gallery itself (buttons, input, select, checkbox, radio, switch, tabs, badge, card, alert,
-dialog, toast, table, avatar, skeleton, empty state) is drawn by the page from the tokens; it needs
-no data.
+**The product's own components.** A part of the product that appears in more than one screen, or
+that carries the product's character (a status badge with its words, a tracking timeline, a chat
+message, a metric card), is a component here, with examples of its states. The checker warns when
+no component has an example. The Components view draws them first; the library's primitives
+(buttons, input, select, checkbox, radio, switch, tabs, badge, card, alert, dialog, toast, table,
+avatar, skeleton, empty state) follow under "Primitives", drawn by the page from the tokens with no
+data.
 
 ## Screens
 
 | Key | Shape | Meaning |
 | --- | --- | --- |
-| `id` | string | Unique; the select id is `screen:<id>` |
+| `id` | string | Unique, of letters, digits, `-`, `_`, `.`: it names a folder and a `data-go` target. The select id is `screen:<id>` |
 | `name` | string | The screen's name as the code will write it (a route name, a component name). Owned by this design |
 | `title`, `desc` | strings | The heading and one paragraph |
 | `route` | string | Shown in the frame's address bar |
-| `device` | `desktop`, `tablet` or `mobile` | The frame it opens in: 1280, 834 or 390 pixels wide, scaled to fit |
+| `device` | `desktop`, `tablet` or `mobile` | The frame it opens in: 1280, 834 or 390 pixels wide, scaled to fit, or at 100% (the Zoom switch, and Open) |
 | `principles` | list of principle ids | Required, at least one: what the screen shows |
-| `notes` | list of `{ "n", "says", "principle" }` | Numbered notes, one list per screen, shared by all its states: a number means the same thing in every state. `data-note="<n>"` on an element of a state's markup draws the number on it; give a part that only one state has a number of its own |
+| `notes` | list of `{ "n", "says", "principle" }` | Numbered notes, one list per screen, shared by all its states: a number means the same thing in every state. `data-note="<n>"` on an element of a state's markup draws the number on it (when the reader turns Notes on), and the list beside the screen shows only the notes of the state on show; give a part that only one state has a number of its own |
 | `css` | string | CSS for this screen only |
 | `links` | list of `{ "kind", "name", "note" }` | This screen in other designs of a kit (below) |
 | `proposed`, `question` | `true`, an open question id | A screen no source asks for |
@@ -161,11 +175,26 @@ the page, and the page's cannot leak into it.
   `between`, `grow`, `full`, `gap-1` to `gap-6`, `grid-2`, `grid-3`, `grid-4`.
 - **Icons:** inline `<svg class="i">`, drawn with `currentColor`. Leave out `xmlns`: inline SVG
   needs none, and its address would read as a remote URL.
+- **Click-through:** `data-go="<state id>"` (a state of the same screen) or
+  `data-go="<screen id>:<state id>"` on an element makes a click on it switch to that state, in
+  Screens, Open and Compare. No script: the page handles it. Put it on the main path of every
+  screen (the primary action, the navigation, a row that opens its detail, "Try again"); the
+  checker errors on a target that does not exist and warns on a screen with several states and
+  nothing to click.
 - **CSS variables** for anything custom: `var(--primary)`, `var(--radius)`, `var(--space)`,
   `var(--font-mono)`, `var(--fs-h2)`, `var(--shadow-md)`, and so on. Never a raw colour.
 - **Never:** a `<script>`, an `on...=` attribute, a `javascript:` address, an `<iframe>`, `<form>`
   or `<link>`, an `@import`, or any address outside the page in `src`, `href` or `url()`. The
   checker refuses them, and the page strips them before drawing.
+
+## The mapping
+
+The Hand-off and every build brief carry a table from the page's primitive classes to the library's
+components. The page ships one for the `shadcn` idiom (`btn-outline` is `<Button variant="outline">`)
+and one for the `material` idiom (`input` is `<TextField variant="filled">`); the `neutral` idiom maps
+onto plain HTML elements to translate. `library.map` adds to it or overrides it, including the
+project's own classes: `{ "timeline": "<TrackingTimeline> (components/tracking-timeline.tsx)" }`.
+It applies to the directions drawn in the design's own library.
 
 ## Idioms
 
@@ -200,3 +229,28 @@ share by name. This page works the same opened alone.
 - **The address:** `#select=<select id>` opens the page with that thing shown.
 - **Messages:** the page tells the hub when it is ready and which screen the reader opened, and
   takes the theme and a selection from it. Outside a frame it sends nothing.
+
+## The working folder (`pack.py`)
+
+The design file is the single source of truth; the folder is working material, so that markup is
+written as markup. `pack.py unpack` makes the folder from a design file at any time, and
+`pack.py build` makes the design file from the folder and this skill's `template.html` (so a build
+also brings the page up to date). `build` then `unpack` then `build` gives the same file.
+
+| Path | Holds |
+| --- | --- |
+| `design.json` | Everything above except markup, CSS and font bytes, as plain JSON (no `<\/` needed) |
+| `build.html` | The inside of the build section: its heading and the Decided, Open questions and Document updates cards |
+| `shared.css` | The top-level `css` |
+| `screens/<screen id>/<state id>.html` | A state's `html`: required for every state |
+| `screens/<screen id>/<state id>.css` | A state's `css`, when it has one |
+| `screens/<screen id>/screen.css` | A screen's `css`, when it has one |
+| `components/<component id>/<example id>.html` | An example's `html`: required for every example |
+| `components/<component id>/<example id>.css` | An example's `css`, when it has one |
+| `fonts/<file>.woff2` | A font file (`.woff2`, `.woff`, `.ttf`, `.otf`); its font says `"file": "fonts/<file>.woff2"` |
+
+`build` refuses a folder with a missing markup file, a value given both in `design.json` and in a
+file, a font file that is not in `fonts/`, or a `design.json` that does not parse, and names what
+is wrong; it lists files nothing names. It then runs the checker on the result. In `design.json`,
+a state is `{ "id", "label", "desc", "route", "height" }` and its markup is its file; `build` puts
+`html` and `css` last in each object.

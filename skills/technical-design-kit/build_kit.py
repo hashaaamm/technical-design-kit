@@ -345,7 +345,7 @@ def ex_ui(d: dict):
     for key, x in dicts(d, "directions"):
         items.append((f"direction:{x.get('id') or key}", named(x, "name") or key, {k: v for k, v in x.items() if k not in ("light", "dark")}))
     for key, c in dicts(d, "components"):
-        items.append((f"component:{c.get('id') or key}", named(c, "name") or key, c))
+        items.append((f"component:{c.get('id') or key}", named(c, "name") or key, {k: v for k, v in c.items() if k != "examples"}))
     screens = dicts(d, "screens")
     numbers = [
         count(len(screens), "screen", "screens"),

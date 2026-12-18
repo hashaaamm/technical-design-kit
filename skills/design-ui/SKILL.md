@@ -1,6 +1,6 @@
 ---
 name: design-ui
-description: Use when a person asks to see how a product's screens will look before they are built, to turn UX decisions they already have (a UX or design guideline, a design-system or brand document, a spec, design tokens or a theme file, a component library's own guideline, or a feel described in chat) into real-looking screens, to compare two or three visual directions, or to hand a team the exact look to build. Reads those sources, never invents UX principles, and writes one self-contained HTML file: the palette with its contrast checked, the type, the components, every screen in its states inside device frames, the directions side by side, and the build hand-off (CSS variables, the library's theme config, fonts, component rules) generated from the same data. Works with any component library or none. Writes no application code.
+description: Use when a person asks to see how a product's screens will look before they are built, to turn UX decisions they already have (a UX or design guideline, a design-system or brand document, a spec, design tokens or a theme file, a component library's own guideline, or a feel described in chat) into real-looking screens, to compare two or three visual directions, or to hand a team the exact look to build. Reads those sources, never invents UX principles, and writes one self-contained HTML file: the palette with its contrast checked, the type, the components, every screen in its states inside device frames, the directions side by side, the product's own components, and the build hand-off (CSS variables, the library's theme file, tokens, fonts, component rules and mapping, a build brief per screen) generated from the same data. Works with any component library or none. Writes no application code.
 argument-hint: "[what to show, e.g. the operator screens] [ux: <paths>] [library: <name>] [screens: <list>] [revise: <design file>] [out: <path>]"
 ---
 
@@ -17,16 +17,19 @@ compare and choose from. And it ends with the **hand-off**: whatever look is sho
 out as the build instructions, so the team builds exactly what it saw. The picture and the
 instructions come from the same data, so they cannot drift.
 
-The file is a copy of [`template.html`](template.html) whose JSON block holds the design and whose
-build section holds the decisions and open questions. The page draws six views from the JSON
+The file is [`template.html`](template.html) with its JSON block holding the design and its build
+section holding the decisions and open questions. The page draws six views from the JSON
 (Overview, Look, Components, Screens, Compare, Hand-off) in light and dark themes, with nothing
-loaded from the network. That file is the design's single source of truth: no Markdown copy, no
-generator, nothing else to keep in step. [`schema.md`](schema.md) is the JSON's schema, and
-[`check_design.py`](check_design.py) checks a file against it.
+loaded from the network: every screen at a fit or at real size, alone in an Open mode, clickable
+along its main path, and a hand-off with a build brief per screen, the theme file and tokens to
+download, and the mapping to the library's components. That file is the design's single source of
+truth. [`schema.md`](schema.md) is the JSON's schema; [`pack.py`](pack.py) writes the file from a
+working folder and splits it back; [`check_design.py`](check_design.py) checks it.
 
 It assumes nothing about the project: not the planning method, not the coding agent, not the
-component library. The skill ends at that file, checked. It writes no application code, no theme
-file and no other document, commits nothing and publishes nothing unless the person asks.
+component library. The skill ends at that file, checked and reviewed. It writes no application
+code, no theme file and no other document, commits nothing and publishes nothing unless the person
+asks.
 
 ## How it runs
 
@@ -46,6 +49,10 @@ wins over the file.
   if they differ from the file, say so once and go on.
 
 ## Three ways to run it
+
+When the UI is both written down and already built, run Show: the documents say what is meant,
+and the code is a source for the real copy, component names and tokens. Reflect is for a UI with
+no documents.
 
 | Mode | When | What differs |
 | --- | --- | --- |
@@ -74,7 +81,11 @@ wins over the file.
 4. **What exists.** Screens already built, earlier design files (`id="design-data"`), and other
    designs of a kit: the architecture's services, the database's tables, an agent graph, so
    screens can link to what they show.
-5. **The fonts**: which families, where their files are, and their licences.
+5. **The fonts**: which families, and where their files are: committed in the repository, or in an
+   installed dependency (a font package's files). For each file, its licence (the licence file
+   beside it) and whether it allows redistribution. A file found is embedded (step 5.6). If the
+   dependency is declared but not installed where you are working, a copy of the same package and
+   version installed elsewhere on the machine counts; never download one.
 
 Then tell the person, in a few lines, what you read, what you take as given, and what the sources
 do not say.
@@ -97,17 +108,20 @@ that names what was chosen and why, and set the page's status to Draft so a read
 person has agreed to it.
 
 1. **The screens.** Which screens (four to six is enough to judge a look: a dashboard, a list, a
-   detail with a form, a conversation, a phone screen), their device, and their states: the
+   detail with a form, a conversation, a phone screen; these are examples, and the sources decide:
+   a desktop-only product gets no phone screen), their device, and their states: the
    default, and the empty, loading and error states each one really has.
 2. **The directions.** The first direction follows the sources as closely as they allow. Add one
    or two alternatives that differ on purpose (calmer or denser, another accent, another library's
-   idiom), each with a one-line idea. A direction that departs from the sources is a proposal.
+   idiom, only where the sources leave the library open), each with a one-line idea. A direction that departs from the sources is a proposal.
 3. **The tokens** per direction, light and dark: the roles in [`schema.md`](schema.md), the fonts,
    the scale, radius, spacing, shadow and density. Take values from the sources first; where they
    give a brand colour but no scale, derive the rest and say so.
 4. **Contrast.** Declare the pairs that carry text and controls. Fix a failing pair in the tokens,
    not in the screens.
-5. **The component rules**: variants, wording, what each state looks like, from the sources.
+5. **The components**: the rules for each (variants, wording, what each state looks like) from the
+   sources, and which of the product's own parts recur across screens or carry its character:
+   those are drawn as components with examples of their states.
 
 Write a first file (step 5) once one direction and two screens exist, so the person sees it early,
 and keep it current as you go.
@@ -117,60 +131,105 @@ and keep it current as you go.
 - **An open question** is anything the sources leave open or contradict, or that someone else must
   decide. Record it in the "Open questions" card: the question, who answers it, what it blocks, and
   how the page draws it until then. Everything marked `proposed` names its row.
-- **A decision** the person makes goes in the "Decided" card, in one line.
+- **A decision** the person makes goes in the "Decided" card, in one line. With nobody to answer,
+  the card holds only decisions the sources already record, each with where it is recorded and
+  by which role; name a role, not a person.
 - **A change to another document** (the guideline says one thing, the person decides another) goes
   in "Document updates needed". This skill never edits that document.
 
 ## 5. Write the file
 
-1. **Where.** Ask the person where to write it. If the repository keeps planning or design
-   documents in a folder, suggest it, as `<name>-ui-design.html`; otherwise ask. Never overwrite an
-   existing file without the person's yes.
-2. **Copy** [`template.html`](template.html) there. Then change only two places: the JSON block
-   and the build section. Never edit the page's script or styles in a design file: a file that
-   needs a different drawing, or a new idiom, is a change to `template.html`, made and reviewed on
-   its own.
-3. **The JSON block** ([`schema.md`](schema.md)): replace the whole placeholder design; leave none
-   of it behind.
-4. **Screens.** Write each state's markup with the page's primitive classes and the tokens
-   (`var(--primary)`), never raw colours, so one markup draws every direction. Use real content in
-   the product's own words, not lorem ipsum. Put `data-note="<n>"` on what each note points at.
-   No scripts, event handlers or outside addresses (`schema.md`, "Writing screen markup").
-5. **Fonts.** Embed a font only when its licence allows it and you have the file: as a `data:` URI
-   in `data`, with `licence` and `source`. Otherwise declare it with its stack; the page says the
-   specimen is in the fallback. Never point at a font server.
-6. **Links.** Give a screen `links` to the names other designs own (a table, a service, an agent),
+Write through [`pack.py`](pack.py), never by hand-escaping markup inside JSON. It keeps a working
+folder (the JSON without its markup, one HTML file per state and per component example, the CSS,
+the build section, the font files) and makes the design file from it and `template.html`.
+[`schema.md`](schema.md), "The working folder", lists what goes where. The design file stays the
+single source of truth: the folder is working material that `pack.py unpack` can always
+regenerate, so keep it outside the repository (a temporary folder) unless the person wants it.
+
+1. **Where.** Ask the person where to write the design file. If the repository keeps planning or
+   design documents in a folder, suggest it, as `<name>-ui-design.html`; otherwise ask. Never
+   overwrite an existing file without the person's yes. With nobody to answer and no place given,
+   write it beside the UX sources it was made from and say where.
+2. **Scaffold.** `python3 -I <this skill's folder>/pack.py init <folder>` makes a working folder
+   from the template's worked example (Parcel desk). Read it once: it shows every feature in use.
+   Then replace all of it; leave none behind.
+3. **`design.json`** ([`schema.md`](schema.md)): meta, docs, library, principles, contrast,
+   directions, components, rules and screens, without markup.
+4. **Screens.** One file per state, `screens/<screen id>/<state id>.html`, written with the page's
+   primitive classes and the tokens (`var(--primary)`), never raw colours, so one markup draws
+   every direction. Shared layout goes in `shared.css`. Write real content in the product's own
+   words, from the sources: names, codes, figures, messages and errors the product would show,
+   never lorem ipsum. Put `data-note="<n>"` on what each note points at; a note's `principle` must
+   be one of its screen's `principles`. With many states that share a shell, a short script that
+   writes these files into the working folder is fine: what is never scripted is the design file
+   itself, which only `pack.py build` writes. **Make the main path
+   clickable:** `data-go="<state id>"` or `data-go="<screen id>:<state id>"` on the primary
+   action, the navigation, a row that opens its detail, the "Try again" of an error, so a reader
+   walks through the screens by clicking. No scripts, event handlers or outside addresses
+   (`schema.md`, "Writing screen markup").
+5. **The product's own components.** Every part that appears in more than one screen, or carries
+   the product's character (a status badge with its words, a timeline, a chat message, a metric
+   card), is a component with `classes` and `examples`: one file per state or variant that matters,
+   `components/<component id>/<example id>.html`. An example is a picture of the part, not a path:
+   it carries no `data-go`. They are drawn above the primitives, and a
+   screen's build brief carries the rules of the components it uses.
+6. **Fonts.** Find the files before settling for a fallback: in the repository (a fonts folder, the
+   public or static folder) and in installed dependencies (a font package's files, for example
+   under `node_modules/@fontsource*/files/` or a theme package). When a file exists and its licence
+   allows redistribution (read the licence file beside it), copy one weight as `.woff2` into
+   `fonts/`, point the font at it with `file`, and name `licence` and `source`. Only when there is
+   no file, or the licence does not allow it, declare the font with its stack and a `fallback`
+   (why, and the open question asking for the file). Never point at a font server, and never
+   download a font from the network without the person's yes.
+7. **Links.** Give a screen `links` to the names other designs own (a table, a service, an agent),
    exactly as those designs write them.
-7. **The build section**: Decided, Open questions, Document updates needed. Delete a card that has
-   nothing to say rather than leaving placeholder text.
-8. **The comment at the top** of the file stays: it tells a reader of the source where the design
-   lives. Change its first line to name this design.
+8. **`build.html`**: the heading and the Decided, Open questions and Document updates cards.
+   Delete a card that has nothing to say rather than leaving placeholder text.
+9. **Build.** `python3 -I <this skill's folder>/pack.py build <folder> <design file>`. It refuses
+   an incomplete folder and says what is missing, then runs the checker on the result. Never
+   edit the page's script or styles in a design file: a file that needs a different drawing, or a
+   new idiom, is a change to `template.html`, made and reviewed on its own.
 
-## 6. Verify
+## 6. Verify: pass this before anyone sees it
 
-Run each and fix what fails before showing the person:
+Run the checks, then review the page as the person will see it. Fix the markup, the tokens or the
+data, rebuild, and go again until every line holds. Never hand over a page that fails one; if one
+cannot be met, say which and why.
 
-1. `python3 -I <this skill's folder>/check_design.py <file>`: the JSON parses, every id resolves,
-   every principle has a source or a question, every direction has every token, every contrast
-   pair holds, and nothing loads from the network or runs. Read its warnings too.
-2. **Render it.** In a browser, or headless: no script error in the console, no "design data has
-   problems" banner. Open every view; switch every direction; switch a screen's states; look at
-   Compare; press a copy button in the Hand-off. If the browser tool will not open a file from disk,
-   serve the file's folder on `127.0.0.1` for the check and stop the server after. Look at it in both themes, with the page's Light
-   and Dark switch. If you cannot render it, say so plainly; never say it works unseen.
-3. **Look at the screens as a stranger would.** Text that overflows, a screen that only works in
-   one direction, a state that looks like another, a note on nothing: fix the markup or the tokens.
-4. **Leftovers.** Nothing of the template's example (Parcel desk, its screens and sources) is left
-   in the JSON block or the build section: search the file for its words. The sample text in the
-   Look and Components views belongs to the page and names no product.
+1. **The checker.** `python3 -I <this skill's folder>/check_design.py <file>` passes, and every
+   warning is either fixed or answered in an open question. It checks what can be checked
+   mechanically: the JSON, every id and `data-go` target, sources, tokens, contrast, safety, fonts
+   embedded or their fallback recorded, examples present, a clickable path in each screen, states
+   that differ, no lorem ipsum, no leftover of the template's example.
+2. **Render it.** Open the file in a browser (serve its folder on `127.0.0.1` if the browser tool
+   will not open a file from disk, and stop the server after). No script error in the console, no
+   "design data has problems" banner. If you cannot render it, say so plainly; never say it works
+   unseen.
+3. **Every screen at 100%, in the recommended direction, Light and Dark.** Open each screen with
+   Open (or Zoom 100%), switch every state, and both themes with the page's switch. With more than
+   about twenty state and theme pairs, look at every default state in both themes, every state
+   that has its own layout (a dialog, a long page, an error) in one theme, and say in the hand-over
+   exactly which you did not open. Reload the page after each rebuild. At real size:
+   - no text cut off, overflowing its box, or wrapping where it should not;
+   - the copy is the product's own, from the sources;
+   - each state looks different from the others at a glance, and says what it is;
+   - clicking the main path moves through the states it should (`data-go`);
+   - the fonts are the real ones, or the fallback note names why, with its open question.
+4. **The rest of the page.** Components (the product's own first, in each direction), Compare
+   (every direction in one row; open one at 100%), the Hand-off (a build brief copied and read:
+   would a coding agent build the right screen from it alone?), a phone width.
+5. **Leftovers.** Nothing of the template's example (Parcel desk, its screens and sources) is left
+   in the JSON or the build section. The sample text in the Look view and the primitives belongs to
+   the page and names no product.
 
 ## 7. Hand it over
 
 Tell the person where the file is, how to open it (any browser, no network needed), which
-direction you recommend and why, what is still open, and what the checks found. The person chooses
-a direction; record it as `chosen`, and the hand-off is then for that one. Anything the
-repository's own instructions ask after a design step (a log entry, a commit, a pull request)
-follows those instructions, not this skill.
+direction you recommend and why, what is still open, and what the checks and your review found.
+The person chooses a direction: on the page, "Choose this direction" copies a one-line instruction
+for them to paste to you. Record it as `meta.chosen` (step 8) and the page marks it and writes the
+hand-off for it. Anything the repository's own instructions ask after a design step (a log entry,
+a commit, a pull request) follows those instructions, not this skill.
 
 **Publishing it** (wherever the person's agent can publish a page) happens only when the person
 says yes to it. The published page is a viewer: publish the repository file as it is, and after
@@ -179,12 +238,14 @@ treat it as the source.
 
 ## 8. Revise an existing design
 
-1. Read the whole file, and run the checker on it.
-2. Change only its JSON block and build section, as in step 5, and keep everything already decided
-   unless the person changes it. An open question answered becomes a decision, with its answer, and
-   the proposal that named it loses its mark.
-3. Verify as in step 6, and tell the person what changed: screens, states, directions and tokens
-   added, changed and removed, and questions opened or closed.
+1. Run the checker on the file, then `pack.py unpack <design file> <new folder>`.
+2. Change only what the revision touches: one state's file, one direction's tokens in
+   `design.json`, a row of `build.html`. Keep everything already decided unless the person changes
+   it. An open question answered becomes a decision, with its answer, and the proposal that named
+   it loses its mark.
+3. `pack.py build <folder> <design file>` (it rebuilds the page from the current `template.html`
+   too), then verify as in step 6, and tell the person what changed: screens, states, directions,
+   components and tokens added, changed and removed, and questions opened or closed.
 
 ## Never
 
@@ -193,13 +254,16 @@ treat it as the source.
   the same tokens the screens are drawn with.
 - Write application code, theme files or other documents: the hand-off says what they should
   hold, and the team writes them.
-- Keep the design anywhere but the one HTML file: no Markdown copy, no second JSON file, no
-  generator. The checker is the only script, and it only reads. The page's "Save as Markdown" is a
-  copy for the team, not a source.
+- Keep the design anywhere but the one HTML file: the working folder is regenerated from it, and
+  no Markdown copy or second JSON file is a source. The page's downloads (theme file, tokens.json,
+  Markdown, build briefs) are copies for the team.
+- Write the design file with your own generator, or hand-escape markup inside the JSON: `pack.py`
+  does both directions.
 - Edit the page's script or styles inside a design file, or make the page load anything from the
   network (fonts, scripts, images, stylesheets).
-- Put a script, an event handler or a `javascript:` address in a screen.
-- Embed a font whose licence does not allow it, or one without its licence and source named.
+- Put a script, an event handler or a `javascript:` address in a screen or an example.
+- Embed a font whose licence does not allow it, or one without its licence and source named; or
+  settle for a fallback without looking for the file.
 - Put a credential, a key, a token or a real person's data in a design file; example people are
   invented.
 - Publish, commit or push without the person's yes.

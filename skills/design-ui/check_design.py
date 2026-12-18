@@ -8,14 +8,19 @@ only. For each file it:
 - finds the one block that starts on its own line with
   <script type="application/json" id="design-data"> and ends at the next line </script>,
   and parses it as JSON;
-- checks it against the schema in schema.md: sources, the library, principles, directions and
-  their tokens, fonts, components, screens and their states;
+- checks it against the schema in schema.md: sources, the library and its mapping, principles,
+  directions and their tokens, fonts, components and their examples, screens and their states;
 - checks every id it names exists: a screen's principles, a note's principle, a proposal's open
-  question (read from the "Open questions" card of the page);
+  question (read from the "Open questions" card of the page), the chosen direction, and where
+  every data-go in a screen leads;
+- warns where a first look would disappoint: the recommended (or chosen) direction showing a font
+  that is not embedded with no open question saying why, no component drawn as an example, a
+  screen with several states and nothing to click, two states with the same markup, lorem ipsum;
 - computes the contrast of every declared colour pair in every direction, light and dark;
 - checks the page and its screens load nothing from the network, and that no screen carries a
   script, an event handler or a javascript: address;
-- warns when the template's placeholder words are still in a design file.
+- warns when the template's example (Parcel desk) is still in a design
+  file.
 
 Exit status: 0 when every file passes (warnings allowed), 1 when any file has an error.
 """
@@ -50,7 +55,6 @@ FONT_ROLES = {"sans", "display", "mono"}
 GENERIC = re.compile(r"\b(sans-serif|serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace|cursive|fantasy)\s*$")
 HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
-PLACEHOLDER = re.compile(r"(?<![:\-\w])placeholder(?![=\-\w])", re.IGNORECASE)  # not the attribute, nor CSS ::placeholder
 # What makes a browser fetch something: in the page, and in any string of the data
 NETWORK = re.compile(
     r"""(?:src|href|srcset|poster|action)\s*=\s*["']?(?:https?:)?//|@import\s+(?:url\()?\s*["']?(?:https?:)?//|url\(\s*["']?(?:https?:)?//|\bfetch\(|XMLHttpRequest|new\s+WebSocket|EventSource\(""",
@@ -69,6 +73,10 @@ UNSAFE = [
     (re.compile(r"expression\s*\(", re.IGNORECASE), "a CSS expression()"),
 ]
 NOTE = re.compile(r"""data-note\s*=\s*["']?(\d+)""")
+GO = re.compile(r"""data-go\s*=\s*["']([^"']*)["']""")
+LOREM = re.compile(r"lorem\s+ipsum|dolor\s+sit\s+amet", re.IGNORECASE)
+SYSTEM_FONT = re.compile(r"^(?:system-ui|ui-sans-serif|ui-serif|ui-monospace|-apple-system|sans-serif|serif|monospace)$", re.IGNORECASE)
+EXAMPLE_WORDS = re.compile(r"Parcel desk", re.IGNORECASE)
 
 
 def extract(text: str) -> tuple[str | None, str | None]:
@@ -213,10 +221,18 @@ def check_markup(r: Report, where: str, text: object, what: str) -> None:
             r.err(where, f"{what} has {name}: a screen is a picture, and runs nothing and loads nothing")
 
 
-def check_font(r: Report, where: str, f: object) -> None:
+def check_font(r: Report, where: str, f: object, questions: set[str]) -> None:
     if not isinstance(f, dict) or not isinstance(f.get("family"), str):
         r.err(where, "a font needs family")
         return
+    fb = f.get("fallback")
+    if fb is not None:
+        if not isinstance(fb, dict) or not isinstance(fb.get("why"), str) or not fb["why"]:
+            r.err(where, "fallback needs why: what was looked for and why no file can be embedded")
+        elif fb.get("question") not in questions:
+            r.err(where, f"fallback names question {fb.get('question')!r}, which is not a row of the Open questions card")
+        if f.get("data") is not None:
+            r.err(where, "an embedded font has no fallback: drop fallback")
     stack = f.get("stack")
     data = f.get("data")
     if data is not None:
@@ -277,7 +293,7 @@ def check_direction(r: Report, d: object, pairs: list, questions: set[str]) -> s
         for role, f in fonts.items():
             if role not in FONT_ROLES:
                 r.err(f"{where}.fonts", f"role {role!r} is not one of {sorted(FONT_ROLES)}")
-            check_font(r, f"{where}.fonts.{role}", f)
+            check_font(r, f"{where}.fonts.{role}", f, questions)
     scale = d.get("scale")
     if not isinstance(scale, list) or not scale:
         r.err(where, "needs scale: the type sizes")
@@ -329,8 +345,11 @@ def check_design(d: object, questions: set[str]) -> Report:
     if lib is not None:
         if not isinstance(lib, dict) or not isinstance(lib.get("id"), str):
             r.err("library", "needs id: the component library, or \"none\"")
-        elif "source" in lib:
-            check_source(r, "library", lib["source"], docs)
+        else:
+            if "source" in lib:
+                check_source(r, "library", lib["source"], docs)
+            if "map" in lib and not (isinstance(lib["map"], dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in lib["map"].items())):
+                r.err("library.map", "must be an object from a class on the page to the component that builds it")
 
     prs = d.get("principles")
     pids: set[str] = set()
@@ -374,18 +393,67 @@ def check_design(d: object, questions: set[str]) -> Report:
         dids.add(did)
     if len(dirs) == 1:
         r.warn("directions", "only one direction: two or three give the person something to choose between")
-    if d.get("chosen") is not None and d["chosen"] not in dids:
-        r.err("chosen", f"{d['chosen']!r} is not a direction")
+    chosen = meta.get("chosen") if isinstance(meta, dict) else None
+    if d.get("chosen") is not None:
+        if chosen is not None and chosen != d["chosen"]:
+            r.err("chosen", "meta.chosen and the top-level chosen differ: keep meta.chosen only")
+        else:
+            r.warn("chosen", "the top-level chosen is the old place: move it to meta.chosen")
+            chosen = d["chosen"]
+    if chosen is not None and chosen not in dids:
+        r.err("meta.chosen", f"{chosen!r} is not a direction")
+    recs = [x for x in dirs if isinstance(x, dict) and x.get("recommended")]
+    if len(dirs) > 1 and not recs and chosen is None:
+        r.warn("directions", "none is recommended: mark the one you recommend with recommended: true")
+    if len(recs) > 1:
+        r.err("directions", "more than one direction is recommended")
+    shown = next((x for x in dirs if isinstance(x, dict) and x.get("id") == chosen), None) or (recs[0] if recs else None)
+    if isinstance(shown, dict) and isinstance(shown.get("fonts"), dict):
+        for role, f in shown["fonts"].items():
+            if not isinstance(f, dict) or f.get("data") or SYSTEM_FONT.match(str(f.get("family", "")).strip()):
+                continue
+            if not (isinstance(f.get("fallback"), dict) and f["fallback"].get("question")):
+                r.warn(f"directions.{shown['id']}.fonts.{role}",
+                       f"{f.get('family')} is not embedded, so the {'chosen' if chosen else 'recommended'} direction is shown in a fallback: "
+                       "embed the file when the project has it and its licence allows (data, licence, source), "
+                       "or record why not as fallback with its open question")
 
     cids: set[str] = set()
+    n_examples = 0
     for i, c in enumerate(d.get("components", [])):
         if not isinstance(c, dict) or not isinstance(c.get("id"), str) or not isinstance(c.get("name"), str):
             r.err(f"components[{i}]", "needs id and name")
             continue
+        if not ID.match(c["id"]):
+            r.err(f"components[{i}]", f"id {c['id']!r}: letters, digits, - _ . only (it names a folder)")
         where = f"components.{c['id']}"
         if c["id"] in cids:
             r.err(where, "id is used twice")
         cids.add(c["id"])
+        if "classes" in c and not is_str_list(c["classes"]):
+            r.err(where, "classes must be a list of class names")
+        exs = c.get("examples")
+        if exs is not None and not isinstance(exs, list):
+            r.err(where, "examples must be a list")
+            exs = []
+        xids: set[str] = set()
+        for j, x in enumerate(exs or []):
+            xw = f"{where}.examples[{j}]"
+            if not isinstance(x, dict) or not isinstance(x.get("id"), str) or not ID.match(x["id"]):
+                r.err(xw, "needs an id (letters, digits, - _ .)")
+                continue
+            if x["id"] in xids:
+                r.err(xw, "id is used twice")
+            xids.add(x["id"])
+            if not isinstance(x.get("label"), str) or not x["label"]:
+                r.err(xw, "needs a label: what the example shows")
+            if not isinstance(x.get("html"), str) or not x["html"].strip():
+                r.err(xw, "needs html: the component drawn")
+            check_markup(r, xw, x.get("html"), "its markup")
+            check_markup(r, xw, x.get("css"), "its CSS")
+            if GO.search(x.get("html") or ""):
+                r.warn(xw, "data-go does nothing in a component example: keep it for screens")
+            n_examples += 1
         for f in ("rules", "do", "dont", "principles"):
             if f in c and not is_str_list(c[f]):
                 r.err(where, f"{f} must be a list of strings")
@@ -393,6 +461,8 @@ def check_design(d: object, questions: set[str]) -> Report:
             if pid not in pids:
                 r.err(where, f"principle {pid!r} is not in principles")
         check_proposal(r, where, c, questions)
+    if d.get("components") and not n_examples:
+        r.warn("components", "no component has examples: draw the product's own recurring parts, with their states, in examples")
     rules = d.get("rules", {})
     if not isinstance(rules, dict) or not all(is_str_list(rules.get(k, [])) for k in ("do", "dont")):
         r.err("rules", "must be { do: [...], dont: [...] }")
@@ -410,6 +480,8 @@ def check_design(d: object, questions: set[str]) -> Report:
             r.err(f"screens[{i}]", "needs an id")
             continue
         where = f"screens.{s['id']}"
+        if not ID.match(s["id"]):
+            r.err(where, "id: letters, digits, - _ . only (it names a folder and a data-go target)")
         if s["id"] in sids:
             r.err(where, "id is used twice")
         sids.add(s["id"])
@@ -460,6 +532,8 @@ def check_design(d: object, questions: set[str]) -> Report:
                 r.err(sw, "height is a whole number of pixels, 200 to 4000")
             check_proposal(r, sw, st, questions)
             used_notes |= {int(n) for n in NOTE.findall(st.get("html") or "")}
+            if LOREM.search(st.get("html") or ""):
+                r.warn(sw, "lorem ipsum: write the product's own words, from the sources")
         nums: set[int] = set()
         for k, n in enumerate(s.get("notes", []) or []):
             nw = f"{where}.notes[{k}]"
@@ -475,6 +549,33 @@ def check_design(d: object, questions: set[str]) -> Report:
                 r.warn(nw, f'note {n["n"]} is on no element: put data-note="{n["n"]}" on what it points at')
         for n in sorted(used_notes - nums):
             r.warn(where, f"data-note=\"{n}\" in the markup has no note in notes")
+        seen: dict[str, str] = {}
+        for st in states:
+            if isinstance(st, dict) and isinstance(st.get("html"), str):
+                key = re.sub(r"\s+", " ", st["html"]).strip()
+                if key in seen:
+                    r.warn(f"{where}.states.{st.get('id')}", f"the same markup as state {seen[key]}: a state must look different")
+                seen.setdefault(key, str(st.get("id")))
+    # Where every data-go leads, and whether each screen can be clicked through
+    known = {s["id"]: {st["id"] for st in s.get("states") or [] if isinstance(st, dict) and isinstance(st.get("id"), str)}
+             for s in screens if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    for s in screens:
+        if not isinstance(s, dict) or s.get("id") not in known:
+            continue
+        gos = 0
+        for st in s.get("states") or []:
+            if not isinstance(st, dict):
+                continue
+            for g in GO.findall(st.get("html") or ""):
+                gos += 1
+                sid, _, stid = g.rpartition(":")
+                sid = sid or s["id"]
+                if sid not in known:
+                    r.err(f"screens.{s['id']}.states.{st.get('id')}", f'data-go="{g}": there is no screen {sid!r}')
+                elif stid not in known[sid]:
+                    r.err(f"screens.{s['id']}.states.{st.get('id')}", f'data-go="{g}": screen {sid} has no state {stid!r}')
+        if len(known[s["id"]]) > 1 and not gos:
+            r.warn(f"screens.{s['id']}", 'nothing in it can be clicked: put data-go="<state id>" on what leads to its other states (the main path)')
     return r
 
 
@@ -521,10 +622,9 @@ def check_file(path: Path) -> bool:
     r = check_design(data, qp.ids)
     remote_strings(r, data)
     if path.name != "template.html":
-        lines = sorted({text.count("\n", 0, m.start()) + 1 for m in PLACEHOLDER.finditer(text)})
+        lines = sorted({text.count("\n", 0, m.start()) + 1 for m in EXAMPLE_WORDS.finditer(text)})
         if lines:
-            shown = ", ".join(str(n) for n in lines[:8]) + (", ..." if len(lines) > 8 else "")
-            r.warn("file", f"the word 'placeholder' is still on line {shown}: is some of the template's example left?")
+            r.warn("file", f"the template's example (Parcel desk) is still on line {', '.join(str(n) for n in lines[:8])}: replace all of it")
     for w in r.warnings:
         print(f"  warn  {w}")
     for e in r.errors:
@@ -533,7 +633,9 @@ def check_file(path: Path) -> bool:
         screens = data.get("screens", [])
         n_states = sum(len(s.get("states", [])) for s in screens)
         print(f"  ok    schema: {len(data.get('directions', []))} directions, {len(data.get('principles', []))} principles, "
-              f"{len(screens)} screens, {n_states} states, {len(data.get('components', []))} component rules, {len(qp.ids)} open questions")
+              f"{len(screens)} screens, {n_states} states, {len(data.get('components', []))} component rules "
+              f"({sum(len(c.get('examples') or []) for c in data.get('components', []) if isinstance(c, dict))} examples), "
+              f"{sum(len(GO.findall(st.get('html') or '')) for s in screens for st in s.get('states', []))} click-throughs, {len(qp.ids)} open questions")
         print("  ok    contrast: every declared pair meets its minimum in every direction, light and dark" if not any("WCAG" in w for w in r.warnings) else "  ok    contrast: no pair below 3:1 for body text (see the warnings)")
     return ok and not r.errors
 
