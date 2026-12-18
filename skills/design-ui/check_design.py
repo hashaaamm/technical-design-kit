@@ -50,7 +50,7 @@ FONT_ROLES = {"sans", "display", "mono"}
 GENERIC = re.compile(r"\b(sans-serif|serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace|cursive|fantasy)\s*$")
 HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
-PLACEHOLDER = re.compile(r"placeholder(?!=)", re.IGNORECASE)  # not an input's own attribute
+PLACEHOLDER = re.compile(r"(?<![:\-\w])placeholder(?![=\-\w])", re.IGNORECASE)  # not the attribute, nor CSS ::placeholder
 # What makes a browser fetch something: in the page, and in any string of the data
 NETWORK = re.compile(
     r"""(?:src|href|srcset|poster|action)\s*=\s*["']?(?:https?:)?//|@import\s+(?:url\()?\s*["']?(?:https?:)?//|url\(\s*["']?(?:https?:)?//|\bfetch\(|XMLHttpRequest|new\s+WebSocket|EventSource\(""",
@@ -454,6 +454,10 @@ def check_design(d: object, questions: set[str]) -> Report:
                 r.err(sw, "needs html: the screen in this state")
             check_markup(r, sw, st.get("html"), "its markup")
             check_markup(r, sw, st.get("css"), "its CSS")
+            if "route" in st and not isinstance(st["route"], str):
+                r.err(sw, "route is a string: the address this state shows")
+            if "height" in st and not (isinstance(st["height"], int) and not isinstance(st["height"], bool) and 200 <= st["height"] <= 4000):
+                r.err(sw, "height is a whole number of pixels, 200 to 4000")
             check_proposal(r, sw, st, questions)
             used_notes |= {int(n) for n in NOTE.findall(st.get("html") or "")}
         nums: set[int] = set()

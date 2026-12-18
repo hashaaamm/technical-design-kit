@@ -127,15 +127,21 @@ no data.
 | `route` | string | Shown in the frame's address bar |
 | `device` | `desktop`, `tablet` or `mobile` | The frame it opens in: 1280, 834 or 390 pixels wide, scaled to fit |
 | `principles` | list of principle ids | Required, at least one: what the screen shows |
-| `notes` | list of `{ "n", "says", "principle" }` | Numbered notes. `data-note="<n>"` on an element of the markup draws the number on it |
+| `notes` | list of `{ "n", "says", "principle" }` | Numbered notes, one list per screen, shared by all its states: a number means the same thing in every state. `data-note="<n>"` on an element of a state's markup draws the number on it; give a part that only one state has a number of its own |
 | `css` | string | CSS for this screen only |
 | `links` | list of `{ "kind", "name", "note" }` | This screen in other designs of a kit (below) |
 | `proposed`, `question` | `true`, an open question id | A screen no source asks for |
 | `states` | list of states | Required: the default first, then empty, loading, error, as the screen has them |
 
-A state is `{ "id", "label", "html", "css", "desc" }`. `html` is the screen's markup in that state.
+A state is `{ "id", "label", "html", "css", "desc", "route", "height" }`. `html` is the screen's markup
+in that state. `route` is the address this state shows when it differs from the screen's (a
+register state on a sign-in screen). `height` is the least height of its frame in pixels, for a
+state taller than the screen's others (a long summary, an open dialog).
 
 ### Writing screen markup
+
+The page's own rules for headings and paragraphs (no margin) weigh nothing, so a screen's CSS wins
+over them with a single class.
 
 Markup is plain HTML with the page's primitive classes; the look comes from the tokens, so one
 markup draws every direction. Each screen is drawn in its own shadow root: its CSS cannot leak into

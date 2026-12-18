@@ -91,6 +91,11 @@ Show the person the list and let them correct it before drawing anything.
 Go one element at a time; propose from the sources, ask the few questions that decide it, record
 the answer. Ask in small batches.
 
+When nobody can answer (a worker with no way to ask, an unattended run), do not stop and do not
+decide silently: take the option you would recommend, record each such choice as an open question
+that names what was chosen and why, and set the page's status to Draft so a reader sees that no
+person has agreed to it.
+
 1. **The screens.** Which screens (four to six is enough to judge a look: a dashboard, a list, a
    detail with a form, a conversation, a phone screen), their device, and their states: the
    default, and the empty, loading and error states each one really has.
@@ -150,12 +155,14 @@ Run each and fix what fails before showing the person:
    pair holds, and nothing loads from the network or runs. Read its warnings too.
 2. **Render it.** In a browser, or headless: no script error in the console, no "design data has
    problems" banner. Open every view; switch every direction; switch a screen's states; look at
-   Compare; press a copy button in the Hand-off. Look at it in both themes, with the page's Light
+   Compare; press a copy button in the Hand-off. If the browser tool will not open a file from disk,
+   serve the file's folder on `127.0.0.1` for the check and stop the server after. Look at it in both themes, with the page's Light
    and Dark switch. If you cannot render it, say so plainly; never say it works unseen.
 3. **Look at the screens as a stranger would.** Text that overflows, a screen that only works in
    one direction, a state that looks like another, a note on nothing: fix the markup or the tokens.
-4. **Leftovers.** Nothing of the template's example (Parcel desk, its screens and sources) is left:
-   search the file for its words.
+4. **Leftovers.** Nothing of the template's example (Parcel desk, its screens and sources) is left
+   in the JSON block or the build section: search the file for its words. The sample text in the
+   Look and Components views belongs to the page and names no product.
 
 ## 7. Hand it over
 
