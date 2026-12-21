@@ -50,8 +50,8 @@ def cell(s: object) -> str:
 
 def member_brief(kind: str):
     """The brief module of the design skill for this kind, or None when it has none."""
-    path = HERE.parent / f"design-{kind}" / "brief.py"
-    if not path.is_file():
+    path = bk.member_script(kind, "brief.py")
+    if path is None:
         return None
     spec = importlib.util.spec_from_file_location(f"brief_{kind.replace('-', '_')}", path)
     mod = importlib.util.module_from_spec(spec)
@@ -94,21 +94,55 @@ def question(row: list[str]) -> str:
     return max(row[:2], key=len) if row else ""
 
 
+STOP_WORDS = set(
+    "the a an and or of to for in on at by is are be it its this that what which who whom how when "
+    "where why does do may must can should would with from as any each every there their they them "
+    "than then also only not no one two new same other into about after before more".split()
+)
+
+
+def content_words(text: str) -> set[str]:
+    """The words that carry a question's meaning, roughly stemmed (`staging` and `stage` meet)."""
+    out = set()
+    for w in re.findall(r"[a-z]+", text.lower()):
+        if len(w) < 4 or w in STOP_WORDS:
+            continue
+        for suffix in ("ing", "ed", "es", "s"):
+            if w.endswith(suffix) and len(w) - len(suffix) >= 4:
+                w = w[: -len(suffix)]
+                break
+        out.add(w)
+    return out
+
+
 def near_duplicates(opens: list[tuple[dict, list[str]]]) -> dict[int, str]:
-    """For each open question that reads almost the same as one in another design, " · same as <kind> <id>?"."""
+    """For each open question that reads almost the same as one in another design,
+    " · same as <kind> <id>?"; for one that shares most of its meaning words with one, " · may
+    overlap with <kind> <id>"."""
     norm = [re.sub(r"[^a-z0-9 ]", "", question(row).lower()) for _, row in opens]
+    words = [content_words(question(row)) for _, row in opens]
+    related: dict[int, list[str]] = {}
     out: dict[int, list[str]] = {}
     for i in range(len(opens)):
         for j in range(i + 1, len(opens)):
             if opens[i][0] is opens[j][0] or len(norm[i]) < 12 or len(norm[j]) < 12:
                 continue
             m = difflib.SequenceMatcher(None, norm[i], norm[j])
+            shared = words[i] & words[j]
             if m.real_quick_ratio() > 0.8 and m.quick_ratio() > 0.8 and m.ratio() > 0.8:
-                for a, b in ((i, j), (j, i)):
-                    d, row = opens[b]
-                    ref = row[0] if len(row) > 1 and row[0] != question(row) else f'"{question(row)[:40]}"'
-                    out.setdefault(a, []).append(f"{d['kindLabel']} {ref}")
-    return {i: " · **same as " + ", ".join(refs) + "?**" for i, refs in out.items()}
+                target = out
+            elif len(shared) >= 2 and len(shared) / max(1, min(len(words[i]), len(words[j]))) >= 0.5:
+                target = related
+            else:
+                continue
+            for a, b in ((i, j), (j, i)):
+                d, row = opens[b]
+                ref = row[0] if len(row) > 1 and row[0] != question(row) else f'"{question(row)[:40]}"'
+                target.setdefault(a, []).append(f"{d['kindLabel']} {ref}")
+    marks = {i: " · **same as " + ", ".join(refs) + "?**" for i, refs in out.items()}
+    for i, refs in related.items():
+        marks[i] = marks.get(i, "") + " · may overlap with " + ", ".join(refs)
+    return marks
 
 
 def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], title: str, source: str,
@@ -202,7 +236,8 @@ def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], titl
         same = near_duplicates(opens)
         L += ["## Every open question", "",
               "From each design's own list; " + ("its brief, listed at the end, has the full row." if compact else "its brief below has the full row.")
-              + (" A question marked \"same as\" reads almost the same as one in another design: answer them together." if same else ""), ""]
+              + (" A question marked \"same as\" reads almost the same as one in another design: answer them together."
+                 " One marked \"may overlap with\" shares most of its key words with one: check whether one answer settles both." if same else ""), ""]
         L += [f"- {cell(d['kindLabel'])} · {' · '.join(cell(c) for c in row if cell(c))}" + same.get(i, "") for i, (d, row) in enumerate(opens)] + [""]
     if diffs:
         L += ["## Differences the designs found against their sources", ""]

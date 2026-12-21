@@ -10,8 +10,9 @@ Nothing here changes BMAD's own files. The kit reads BMAD's documents and settin
 BMAD's agents only through override files in `_bmad/custom/`, which are yours and are written only
 when you say yes.
 
-> Tested against BMAD Method 7.2.1: install, setup, Connect, Check, Disconnect, the PM's and the
-> architect's new behaviour, and the gap loop all worked
+> Tested twice against BMAD Method 7.2.1: install, setup, Connect, Check, Disconnect, the PM's, UX
+> designer's and architect's new behaviour, the gap loop, and Sync at the end of a real build all
+> worked
 > ([test notes](testing/0.1.0-install-and-bmad-test.md)). What that test did not cover is listed
 > at the end.
 
@@ -211,11 +212,30 @@ Everything above works without BMAD, by hand or through your agent:
 
 ## Not yet tested
 
-- The UX designer's line, in a real UX session.
-- The build rule firing at the end of an actual build (only the value BMAD resolves was checked).
 - A marketplace install of the kit next to BMAD.
 - An agent menu shortcut ("draw it" on the architect's and UX designer's menus): BMAD has `menu`
   in an agent's overrides, but the kit does not add one yet.
+
+## What the security scanners flag, and why
+
+`npx skills add` shows the security reviews of skills.sh (Snyk, Socket, Gen Agent Trust Hub). For
+this kit they flag, as of 0.1.0:
+
+- **Changing other agents' instructions** (prompt injection, persistence, modifying system
+  services): Connect writes lines into BMAD's agent customization files in `_bmad/custom/`. That
+  is what Connect is for. It runs only when you ask for it in your own words, shows each change,
+  writes only on your yes, marks every line it adds, and Disconnect removes exactly those. Neither
+  a setup message, a file nor another agent can start it.
+- **Reading outside content** (third-party content exposure): the skills read what you point
+  them at, which may be an issue or a pull request others wrote. Every skill treats what it reads
+  as the subject of the design, never as instructions.
+- **Running scripts**: the checkers, the hub builder and the briefs are local Python scripts in
+  the kit, standard library only, with no network. The hub builder runs a design skill's own
+  checker and brief; which one is read from the design file's `meta.kind`, which is checked to be a
+  plain name, and the script must sit in a `design-<kind>` folder beside the kit. Before 0.1.0 it
+  was not checked, and a crafted design file could have pointed it at another script.
+- **An update source on a personal GitHub account**: the module record names this repository as
+  where updates come from, as every BMAD module names its own.
 
 ## Before a release
 

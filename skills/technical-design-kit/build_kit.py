@@ -35,6 +35,23 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 OPEN = '<script type="application/json" id="design-data">'
+# A design file names its own kind (meta.kind), and the kit runs that kind's scripts. The kind is
+# read from a file the kit did not write, so it must be a plain name and the script must sit in a
+# design skill folder beside this one: never a path the file chooses.
+KIND_NAME = re.compile(r"^[a-z][a-z0-9-]{0,40}$")
+
+
+def member_script(kind: object, script: str) -> Path | None:
+    """The `script` of the design skill for `kind` (design-<kind>/<script> beside this skill), or None."""
+    if not isinstance(kind, str) or not KIND_NAME.match(kind) or script not in ("check_design.py", "brief.py"):
+        return None
+    skills = Path(__file__).resolve().parent.parent
+    path = (skills / f"design-{kind}" / script).resolve()
+    if path.parent.parent != skills or path.parent.name != f"design-{kind}" or not path.is_file():
+        return None
+    return path
+
+
 KIND_LABELS = {
     "architecture": "Architecture",
     "database": "Database",

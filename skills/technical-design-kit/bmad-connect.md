@@ -14,7 +14,9 @@ Every line the kit adds starts with `[design-kit]`, and its rule has the id `des
 Check finds them and Disconnect removes them and nothing else.
 
 Fill in before writing: `<designs>` is the designs folder (`modules.design.designs_folder`, with
-`{project-root}` kept as BMAD writes it), `<brief>` the kit's compact brief,
+`{project-root}` kept as BMAD writes it, which BMAD fills in for a `file:` fact); `<designs-relative>`
+is the same folder written from the project root, without `{project-root}` (for example
+`_bmad-output/designs`), since BMAD does not fill it in inside an `on_complete` sentence; `<brief>` the kit's compact brief,
 `<core.project_name>-design-brief.md` (step 7). Leave the architect's `persistent_facts` line out
 until the brief exists: BMAD's check reports a `file:` fact that points at nothing as an error.
 
@@ -58,14 +60,14 @@ id = "design-kit-sync"
 match = "bmad-build*"
 
 [rules.workflow]
-on_complete = "[design-kit] If this work changed something the designs in <designs> settle (a service, a table, an agent, a request, a process, the pipeline, a screen), run the technical-design-kit skill in its Sync mode with this change."
+on_complete = "[design-kit] If this work changed something the designs in <designs-relative> settle (a service, a table, an agent, a request, a process, the pipeline, a screen), run the technical-design-kit skill in its Sync mode with this change."
 
 [[rules]]
 id = "design-kit-sync-review"
 match = "bmad-code-review"
 
 [rules.workflow]
-on_complete = "[design-kit] If the reviewed change touches something the designs in <designs> settle, say so, and offer to run the technical-design-kit skill in its Sync mode with it."
+on_complete = "[design-kit] If the reviewed change touches something the designs in <designs-relative> settle, say so, and offer to run the technical-design-kit skill in its Sync mode with it."
 ```
 
 ## What a real BMAD install confirmed
@@ -88,6 +90,7 @@ repository):
   with no brief, stopped and asked; with the brief, it recorded the designs as decisions by their
   names and sent gaps in the brief's form.
 
-Not yet seen in a real run: the UX designer's line, and the build rule firing at the end of an
-actual build (only its resolved value was checked). These are instructions to an agent, not a
-lock: a person can still tell an agent to skip a step.
+A second test confirmed the rest in real runs: the UX designer ended a UX session by offering
+`design-ui` and then the technical designs, and a real `bmad-build` of a small story ended by
+running the kit's Sync. These are instructions to an agent, not a lock: a person can still tell an
+agent to skip a step.

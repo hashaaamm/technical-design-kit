@@ -33,9 +33,9 @@ import build_kit as bk  # noqa: E402
 
 def member_check(d: dict) -> list[tuple[str, str]]:
     """Run the design's own checker (its skill's check_design.py) and return its errors and warnings."""
-    checker = Path(__file__).resolve().parent.parent / f"design-{d['kind']}" / "check_design.py"
-    if not checker.is_file():
-        return [("note", f"no checker found for a `{d['kind']}` design ({checker.parent.name}/check_design.py)")]
+    checker = bk.member_script(d["kind"], "check_design.py")
+    if checker is None:
+        return [("note", f"no checker found for a `{d['kind']}` design (design-<kind>/check_design.py beside this skill)")]
     run = subprocess.run([sys.executable, "-I", str(checker), str(d["path"])], capture_output=True, text=True)
     out = []
     for line in run.stdout.splitlines():
