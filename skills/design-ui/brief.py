@@ -273,7 +273,7 @@ def read_markup(markup: object) -> Markup:
         try:
             p.feed(markup)
             p.close()
-        except Exception:  # markup is data: a parse problem costs a line of the brief, not the brief
+        except Exception:  # noqa: S110 - markup is data: a parse problem costs a line of the brief, not the brief
             pass
     return p
 
@@ -557,7 +557,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
             L += [line, ""]
             states = s.get("states") or []
 
-            def label_of(xid: str) -> str:
+            def label_of(xid: str, states: list = states) -> str:
                 return next((y.get("label") or xid for y in states if y.get("id") == xid), xid)
 
             rows = []
@@ -637,9 +637,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 L += [
                     "In other designs: "
                     + "; ".join(
-                        f"{one_line(l.get('kind'))} `{one_line(l.get('name'))}`"
-                        + (f" ({one_line(l['note'])})" if l.get("note") else "")
-                        for l in s["links"]
+                        f"{one_line(link.get('kind'))} `{one_line(link.get('name'))}`"
+                        + (f" ({one_line(link['note'])})" if link.get("note") else "")
+                        for link in s["links"]
                     )
                     + ".",
                     "",
@@ -713,9 +713,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
     # What the screens need from other designs
     links: dict[tuple[str, str], list] = {}
     for s in screens:
-        for l in s.get("links") or []:
-            links.setdefault((str(l.get("kind") or ""), str(l.get("name") or "")), []).append(
-                f"`{s.get('name') or s.get('id')}`" + (f" ({one_line(l['note'])})" if l.get("note") else "")
+        for link in s.get("links") or []:
+            links.setdefault((str(link.get("kind") or ""), str(link.get("name") or "")), []).append(
+                f"`{s.get('name') or s.get('id')}`" + (f" ({one_line(link['note'])})" if link.get("note") else "")
             )
     if links:
         L += [

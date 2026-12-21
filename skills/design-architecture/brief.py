@@ -635,7 +635,12 @@ def brief(design: dict, html_text: str, source: str) -> str:
             "holds, which of it is personal, and which parts reach it are in Data stores; how "
             "they connect is in Connections; backups and keeping are in Parts in detail."
         ]
-        tables = [f"`{l.get('name')}`" for i in dbs for l in nodes[i].get("links") or [] if l.get("kind") == "database"]
+        tables = [
+            f"`{link.get('name')}`"
+            for i in dbs
+            for link in nodes[i].get("links") or []
+            if link.get("kind") == "database"
+        ]
         if tables:
             sub.append("Tables this design already names (In other designs): " + ", ".join(tables) + ".")
         respect += ["### A database design", ""] + bullets(sub) + [""]
@@ -677,21 +682,28 @@ def brief(design: dict, html_text: str, source: str) -> str:
     # Links to other designs
     links = []
     for nid, n in nodes.items():
-        for l in n.get("links") or []:
-            links.append([f"part **{n.get('name', nid)}**", l.get("kind"), f"`{l.get('name')}`", l.get("note") or ""])
-    for bid, b in bounds.items():
-        for l in b.get("links") or []:
+        for link in n.get("links") or []:
             links.append(
-                [f"boundary **{b.get('label', bid)}**", l.get("kind"), f"`{l.get('name')}`", l.get("note") or ""]
+                [f"part **{n.get('name', nid)}**", link.get("kind"), f"`{link.get('name')}`", link.get("note") or ""]
+            )
+    for bid, b in bounds.items():
+        for link in b.get("links") or []:
+            links.append(
+                [
+                    f"boundary **{b.get('label', bid)}**",
+                    link.get("kind"),
+                    f"`{link.get('name')}`",
+                    link.get("note") or "",
+                ]
             )
     for e in edges:
-        for l in e.get("links") or []:
+        for link in e.get("links") or []:
             links.append(
                 [
                     f"connection **{nm(e.get('from'))} -> {nm(e.get('to'))}**",
-                    l.get("kind"),
-                    f"`{l.get('name')}`",
-                    l.get("note") or "",
+                    link.get("kind"),
+                    f"`{link.get('name')}`",
+                    link.get("note") or "",
                 ]
             )
     if links:

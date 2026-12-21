@@ -409,7 +409,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
         order, back = walk_order(p)
         num = {nid: i for i, nid in enumerate(order, 1)}
 
-        def ref(nid: str) -> str:
+        def ref(nid: str, nodes: dict = nodes, num: dict = num) -> str:
             n = nodes.get(nid) or {}
             return f"{num.get(nid, '?')}. **{one_line(n.get('title') or nid)}**"
 
@@ -559,7 +559,8 @@ def brief(design: dict, html_text: str, source: str) -> str:
             if n.get("kind") != "decision":
                 continue
             answers = [
-                f"{one_line(e.get('label')) or '(none)'} -> {one_line((nodes.get(e.get('to')) or {}).get('title') or e.get('to'))}"
+                f"{one_line(e.get('label')) or '(none)'} -> "
+                f"{one_line((nodes.get(e.get('to')) or {}).get('title') or e.get('to'))}"
                 for e in edges
                 if e.get("from") == nid
             ]
@@ -646,13 +647,13 @@ def brief(design: dict, html_text: str, source: str) -> str:
     used: dict[str, dict[str, dict]] = {}
 
     def add_links(links, where: str) -> None:
-        for l in links or []:
-            k, name = l.get("kind") or "other", l.get("name") or ""
+        for link in links or []:
+            k, name = link.get("kind") or "other", link.get("name") or ""
             ent = used.setdefault(k, {}).setdefault(name, {"where": [], "notes": []})
             if where not in ent["where"]:
                 ent["where"].append(where)
-            if l.get("note") and one_line(l["note"]) not in ent["notes"]:
-                ent["notes"].append(one_line(l["note"]))
+            if link.get("note") and one_line(link["note"]) not in ent["notes"]:
+                ent["notes"].append(one_line(link["note"]))
 
     for aid, a in actors.items():
         add_links(a.get("links"), f"actor {one_line(a.get('label') or aid)}")

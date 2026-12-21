@@ -121,7 +121,11 @@ def main(argv: list[str]) -> int:
         problems = smoke()
         for p in problems:
             print(f"FAIL kit smoke test: {p}")
-        print("ok   kit smoke test: hub, verify, full and compact briefs, outside kind runs nothing" if not problems else "")
+        print(
+            "ok   kit smoke test: hub, verify, full and compact briefs, outside kind runs nothing"
+            if not problems
+            else ""
+        )
         failed |= bool(problems)
     if validator is not None:
         run = subprocess.run(

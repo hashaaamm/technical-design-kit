@@ -267,7 +267,9 @@ def check_scenario(
                 if not isinstance(s["id"], str) or not s["id"] or s["id"].isdigit() or "::" in s["id"]:
                     r.err(
                         at,
-                        f"id {s['id']!r} must be a string that is not a number and holds no '::': select ids are built from it",
+                        # an error message, not SQL: "select ids" are the ids the page selects by (noqa: S608 below)
+                        f"id {s['id']!r} must be a string that is not a number "  # noqa: S608
+                        "and holds no '::': select ids are built from it",
                     )
                     continue
                 if s["id"] in ids:
@@ -294,15 +296,17 @@ def check_scenario(
                         hit = w
                         break
                 if hit is None:
-                    r.err(
-                        at,
-                        f"a return with no call waiting for it ({'of ' + repr(s['of']) if 'of' in s else 'no earlier call from ' + repr(s['to']) + ' to ' + repr(s['from']) + ' is unanswered'})",
-                    )
+                    if "of" in s:
+                        why = "of " + repr(s["of"])
+                    else:
+                        why = "no earlier call from " + repr(s["to"]) + " to " + repr(s["from"]) + " is unanswered"
+                    r.err(at, f"a return with no call waiting for it ({why})")
                 else:
                     if hit["to"] != s["from"] or hit["from"] != s["to"]:
                         r.err(
                             at,
-                            f"answers {hit['at']}, which went from {hit['from']!r} to {hit['to']!r}: a return runs the other way",
+                            f"answers {hit['at']}, which went from {hit['from']!r} to {hit['to']!r}: a return runs the "
+                            "other way",
                         )
                     waiting.remove(hit)
             else:
@@ -317,7 +321,8 @@ def check_scenario(
                 if mine is not None and outer and mine > outer[-1]["ms"]:
                     r.warn(
                         at,
-                        f"waits {s['timeout']}, longer than the {outer[-1]['timeout']} of {outer[-1]['at']} it is made inside: the outer call gives up first",
+                        f"waits {s['timeout']}, longer than the {outer[-1]['timeout']} of {outer[-1]['at']} it is made "
+                        "inside: the outer call gives up first",
                     )
                 if kind == "sync" and "returns" not in s and not s.get("lost") and s["from"] != s["to"]:
                     waiting.append(
@@ -339,7 +344,8 @@ def check_scenario(
         if not w["open"]:
             r.warn(
                 w["at"],
-                "waits for an answer that is not drawn: add the return, say what comes back in returns, or set open to the reason",
+                "waits for an answer that is not drawn: add the return, say what comes back in returns, or set open to "
+                "the reason",
             )
     if not found["messages"]:
         r.err(where, "has no message")

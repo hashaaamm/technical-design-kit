@@ -285,7 +285,8 @@ def check_design(d: object) -> Report:
             if not isinstance(s, dict) or s.get("node") not in view_nodes.get(f["view"], {}):
                 r.err(
                     fw,
-                    f"step {j + 1} names node {s.get('node') if isinstance(s, dict) else s!r}, which is not in view {f['view']}",
+                    f"step {j + 1} names node {s.get('node') if isinstance(s, dict) else s!r}, which is not in view "
+                    f"{f['view']}",
                 )
     return r
 
@@ -324,7 +325,8 @@ def check_file(path: Path) -> bool:
     if not r.errors:
         n_nodes = sum(len(v.get("nodes", [])) for v in data["views"])
         print(
-            f"  ok    schema: {len(data['views'])} views, {n_nodes} nodes, {len(data.get('items', {}))} items, {len(data.get('flows', []))} flows"
+            f"  ok    schema: {len(data['views'])} views, {n_nodes} nodes, {len(data.get('items', {}))} items, "
+            f"{len(data.get('flows', []))} flows"
         )
     return ok and not r.errors
 

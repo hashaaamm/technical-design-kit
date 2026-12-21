@@ -94,9 +94,15 @@ def question(row: list[str]) -> str:
     return max(row[:2], key=len) if row else ""
 
 
-STOP_WORDS = set(
-    ["the", "a", "an", "and", "or", "of", "to", "for", "in", "on", "at", "by", "is", "are", "be", "it", "its", "this", "that", "what", "which", "who", "whom", "how", "when", "where", "why", "does", "do", "may", "must", "can", "should", "would", "with", "from", "as", "any", "each", "every", "there", "their", "they", "them", "than", "then", "also", "only", "not", "no", "one", "two", "new", "same", "other", "into", "about", "after", "before", "more"]
-)
+# fmt: off
+STOP_WORDS = {
+    "the", "a", "an", "and", "or", "of", "to", "for", "in", "on", "at", "by", "is", "are", "be", "it", "its",
+    "this", "that", "what", "which", "who", "whom", "how", "when", "where", "why", "does", "do", "may",
+    "must", "can", "should", "would", "with", "from", "as", "any", "each", "every", "there", "their", "they",
+    "them", "than", "then", "also", "only", "not", "no", "one", "two", "new", "same", "other", "into",
+    "about", "after", "before", "more",
+}
+# fmt: on
 
 
 def content_words(text: str) -> set[str]:
@@ -214,7 +220,8 @@ def kit_brief(
     L += ["## Across the designs", ""]
     if findings:
         L += [
-            f"- **{f['level']}** · {cell(by_id[f['design']]['title'] if f['design'] in by_id else f['design'])}: {cell(f['text'])}"
+            f"- **{f['level']}** · {cell(by_id[f['design']]['title'] if f['design'] in by_id else f['design'])}: "
+            f"{cell(f['text'])}"
             for f in findings
         ] + [""]
     else:
@@ -263,7 +270,8 @@ def kit_brief(
             + ("its brief, listed at the end, has the full row." if compact else "its brief below has the full row.")
             + (
                 ' A question marked "same as" reads almost the same as one in another design: answer them together.'
-                ' One marked "may overlap with" shares most of its key words with one: check whether one answer settles both.'
+                ' One marked "may overlap with" shares most of its key words with one: check whether one answer '
+                "settles both."
                 if same
                 else ""
             ),
@@ -322,7 +330,8 @@ def write_design_briefs(designs: list[dict], out: Path) -> tuple[dict[str, str],
         text, why = design_brief(d)
         if text is None:
             where[d["id"]] = (
-                f"no brief: {why}. Read `{cell(Path(os.path.relpath(d['path'].resolve(), out.resolve().parent)).as_posix())}` itself."
+                f"no brief: {why}. Read "
+                f"`{cell(Path(os.path.relpath(d['path'].resolve(), out.resolve().parent)).as_posix())}` itself."
             )
             continue
         mark = member_brief(d["kind"]).MARK
@@ -334,7 +343,8 @@ def write_design_briefs(designs: list[dict], out: Path) -> tuple[dict[str, str],
         if target.exists() and not target.read_text(encoding="utf-8").split("\n", 1)[0].startswith(mark):
             print(f"{target}: exists and was not written by design-{d['kind']} brief.py; left alone", file=sys.stderr)
             where[d["id"]] = (
-                f"no brief file: `{cell(rel)}` exists and was not generated, so it was left alone. Read `{cell(d['path'].name)}` itself."
+                f"no brief file: `{cell(rel)}` exists and was not generated, so it was left alone. Read "
+                f"`{cell(d['path'].name)}` itself."
             )
             left += 1
             continue

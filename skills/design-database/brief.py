@@ -181,7 +181,7 @@ class BuildSections(HTMLParser):
         self.flush()
         self.in_build = False
         own = self.lines[self.start :]
-        if not any(l.startswith(("### ", "| ", "- ", "```")) for l in own):
+        if not any(line.startswith(("### ", "| ", "- ", "```")) for line in own):
             del self.lines[self.start :]
 
     def handle_data(self, data):
@@ -248,7 +248,8 @@ def brief(design: dict, html_text: str, source: str) -> str:
 
     def sources_text(srcs) -> list[str]:
         return [
-            f"{one_line(docs.get(s.get('doc'), s.get('doc')))}, {one_line(s.get('where'))}: {one_line(s.get('says')).rstrip('.')}"
+            f"{one_line(docs.get(s.get('doc'), s.get('doc')))}, {one_line(s.get('where'))}: "
+            f"{one_line(s.get('says')).rstrip('.')}"
             for s in srcs or []
         ]
 
@@ -354,7 +355,8 @@ def brief(design: dict, html_text: str, source: str) -> str:
 
     def entity_block(eid: str, e: dict) -> list[str]:
         out = [
-            f"### {one_line(e.get('name', eid))} ({KIND_NAME.get(e.get('kind') or 'table', e.get('kind')).lower()}, id `{eid}`)",
+            f"### {one_line(e.get('name', eid))} ({KIND_NAME.get(e.get('kind') or 'table', e.get('kind')).lower()}, id "
+            f"`{eid}`)",
             "",
         ]
         one, desc = one_line(e.get("oneLine")), one_line(e.get("desc"))
@@ -557,18 +559,18 @@ def brief(design: dict, html_text: str, source: str) -> str:
     # What it names in other designs
     lrows = []
     for eid, e in entities.items():
-        for l in e.get("links") or []:
+        for link in e.get("links") or []:
             lrows.append(
-                [f"`{e.get('name', eid)}`", l.get("kind") or "", f"`{l.get('name', '')}`", l.get("note") or ""]
+                [f"`{e.get('name', eid)}`", link.get("kind") or "", f"`{link.get('name', '')}`", link.get("note") or ""]
             )
-    for n, r in enumerate(relations, 1):
-        for l in r.get("links") or []:
+    for r in relations:
+        for link in r.get("links") or []:
             lrows.append(
                 [
                     f"relation `{ename(r.get('from'))}` → `{ename(r.get('to'))}`",
-                    l.get("kind") or "",
-                    f"`{l.get('name', '')}`",
-                    l.get("note") or "",
+                    link.get("kind") or "",
+                    f"`{link.get('name', '')}`",
+                    link.get("note") or "",
                 ]
             )
     if lrows:

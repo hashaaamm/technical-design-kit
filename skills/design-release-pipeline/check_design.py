@@ -212,7 +212,8 @@ def check_lines(r: Report, where: str, lines: object, most: int) -> None:
         elif "icon" in x and x["icon"] not in ICONS and x["icon"] not in LOGOS:
             r.err(
                 where,
-                f"line {i + 1}: icon {x['icon']!r} is neither one of the page's icons ({sorted(ICONS)}) nor in the design's icons",
+                f"line {i + 1}: icon {x['icon']!r} is neither one of the page's icons ({sorted(ICONS)}) nor in the "
+                "design's icons",
             )
     if len(lines) > most:
         r.warn(where, f"has {len(lines)} lines; more than {most} no longer reads as a picture")
@@ -259,7 +260,8 @@ def check_picture(r: Report, pic: object, kind: dict[str, str], jobs: dict, gate
             if x not in kind:
                 r.err(
                     where,
-                    f"stands for {x!r}, which is not in the design: nothing may be in the picture that the design does not hold",
+                    f"stands for {x!r}, which is not in the design: nothing may be in the picture that the design does "
+                    "not hold",
                 )
         stood.update(stands)
         if not stands:
@@ -483,7 +485,8 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
             if not isinstance(t, dict) or t.get("event") not in events:
                 r.err(
                     where,
-                    f"trigger {i + 1} names event {t.get('event') if isinstance(t, dict) else t!r}, which is not in events",
+                    f"trigger {i + 1} names event {t.get('event') if isinstance(t, dict) else t!r}, which is not in "
+                    "events",
                 )
                 continue
             ok += 1
@@ -626,7 +629,8 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
         if not (behind & guarded) and env not in guarded and open_events:
             r.warn(
                 f"jobs.{key}",
-                f"deploys to {env} with no gate before it when started by {', '.join(map(str, open_events))}: is that meant?",
+                f"deploys to {env} with no gate before it when started by {', '.join(map(str, open_events))}: is that "
+                "meant?",
             )
 
     # Environments.
@@ -637,7 +641,8 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
         ):
             r.err(
                 where,
-                "nothing deploys to it: name the job that does (its env and deploys), or say in deployedBy who deploys it by hand",
+                "nothing deploys to it: name the job that does (its env and deploys), or say in deployedBy who deploys "
+                "it by hand",
             )
         rb = e.get("rollback")
         if rb is not None and not (isinstance(rb, dict) and all(isinstance(v, str) for v in rb.values())):
@@ -733,7 +738,8 @@ def check_file(path: Path) -> bool:
         for m in pattern.finditer(text):
             line = text.count("\n", 0, m.start()) + 1
             print(
-                f"  ERROR line {line}: looks like {what}; a design names an identity or a secret, and never holds its value"
+                f"  ERROR line {line}: looks like {what}; a design names an identity or a secret, and never holds its "
+                "value"
             )
             ok = False
     r = check_design(data)

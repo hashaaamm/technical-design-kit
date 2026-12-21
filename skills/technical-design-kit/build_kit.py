@@ -1,15 +1,16 @@
 """Build a technical design kit: one hub page over a set of design files.
 
 Usage:
-  python3 -I <this skill's folder>/build_kit.py build HUB.html [--title T] [--lede L] [--bundle] DESIGN.html|FOLDER [...]
+  python3 -I <this skill's folder>/build_kit.py build HUB.html [--title T] [--lede L] [--bundle] \
+DESIGN.html|FOLDER [...]
   python3 -I <this skill's folder>/build_kit.py refresh HUB.html
   python3 -I <this skill's folder>/build_kit.py check DESIGN.html [...]
 
 build    writes HUB.html from hub.html (beside this script) and the design files, in the order
          given. A folder stands for every design file in it, architecture first. A kit may hold
-         several files of one kind (many request flows, many flowcharts): the hub groups them. The hub frames each design, so the designs stay where they are and stay the
-         sources. With --bundle the designs are carried inside the hub: a copy to send, not a
-         source.
+         several files of one kind (many request flows, many flowcharts): the hub groups them.
+         The hub frames each design, so the designs stay where they are and stay the sources.
+         With --bundle the designs are carried inside the hub: a copy to send, not a source.
 refresh  rebuilds an existing hub from the design files it already lists, keeping its title,
          lede and order. Run it after any design changes.
 check    reads the designs and prints the findings across them, writing nothing.
@@ -449,7 +450,8 @@ def read_design(path: Path) -> dict:
         design["notes"].append(
             (
                 "note",
-                "it does not say what kind of design it is (`meta.kind`), so it is framed as it is, with no cross-reference",
+                "it does not say what kind of design it is (`meta.kind`), so it is framed as it is, with no "
+                "cross-reference",
             )
         )
     elif kind not in EXTRACTORS:
@@ -584,7 +586,8 @@ def cross_reference(designs: list[dict]) -> tuple[list[dict], list[dict]]:
                             "level": "warn",
                             "design": d["id"],
                             "select": select,
-                            "text": f"`{label}` links to `{link['name']}` in a {link['kind']} design, and this kit holds none",
+                            "text": f"`{label}` links to `{link['name']}` in a {link['kind']} design, "
+                            "and this kit holds none",
                         }
                     )
                     continue
@@ -595,7 +598,8 @@ def cross_reference(designs: list[dict]) -> tuple[list[dict], list[dict]]:
                             "level": "error",
                             "design": d["id"],
                             "select": select,
-                            "text": f"`{label}` links to `{link['name']}`, which no {link['kind']} design of this kit has",
+                            "text": f"`{label}` links to `{link['name']}`, "
+                            f"which no {link['kind']} design of this kit has",
                         }
                     )
                 for o in owners:
@@ -641,7 +645,8 @@ def report(designs: list[dict], names: list[dict], findings: list[dict]) -> None
         print(f"  {d['kindLabel']:<17} {d['path']}  ({nums}; {len(d['cards']['open'])} open questions)")
     shared = sum(1 for n in names if n["also"])
     print(
-        f"  {len(names)} names owned, {shared} used in more than one design, {sum(len(n['also']) for n in names)} cross-references"
+        f"  {len(names)} names owned, {shared} used in more than one design, {sum(len(n['also']) for n in names)} "
+        "cross-references"
     )
     for f in findings:
         print(f"  {f['level']:<5} {f['design']}: {f['text']}")
@@ -685,7 +690,8 @@ def write_hub(
             "built": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
             "foot": "A copy that carries its designs inside it: the design files are the sources."
             if bundle
-            else "Derived from the design files beside it, which are the sources. Rebuild it after any of them changes; never edit it.",
+            else "Derived from the design files beside it, which are the sources. "
+            "Rebuild it after any of them changes; never edit it.",
         },
         "designs": listed,
         "names": names,

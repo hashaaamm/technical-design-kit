@@ -258,7 +258,8 @@ def check_node(r: Report, key: str, n: object, boundaries: dict, icons: dict, en
     if n.get("tech") and kind != "person" and not n.get("icon") and not n.get("noIcon"):
         r.warn(
             where,
-            f"names a technology ({n['tech']}) and shows the neutral glyph: fetch its owner's icon (SKILL.md, Icons), or set noIcon to the reason",
+            f"names a technology ({n['tech']}) and shows the neutral glyph: fetch its owner's icon (SKILL.md, Icons), "
+            "or set noIcon to the reason",
         )
     if "noIcon" in n and not (isinstance(n["noIcon"], str) and n["noIcon"]):
         r.err(where, "noIcon must be the reason, as a string")
@@ -414,7 +415,8 @@ def check_design(d: object) -> Report:
                 if isinstance(nm, str) and nm in codes:
                     r.warn(
                         f"nodes.{key}",
-                        f"the name {nm!r} is also {codes[nm]}'s: another design that links to it by name cannot tell them apart",
+                        f"the name {nm!r} is also {codes[nm]}'s: another design that links to it by name cannot tell "
+                        "them apart",
                     )
                 elif isinstance(nm, str):
                     codes[nm] = key
@@ -474,7 +476,8 @@ def check_design(d: object) -> Report:
                 names = ", ".join(boundaries[x]["label"] for x in crossed)
                 r.warn(
                     where,
-                    f"crosses the trust boundary {names} and has no auth: how is the caller identified? Write 'none: public' if it is not",
+                    f"crosses the trust boundary {names} and has no auth: how is the caller identified? Write 'none: "
+                    "public' if it is not",
                 )
     for key, n in nodes.items():
         if not isinstance(n, dict) or key in linked:
@@ -619,7 +622,8 @@ def check_file(path: Path) -> bool:
         print(
             f"  ok    architecture: {len(nodes)} parts ({with_icon} with a vendor's icon), "
             f"{len(data.get('boundaries', {}))} boundaries, {len(data.get('edges', []))} connections, "
-            f"{len(data.get('views', []))} views, {len(data.get('flows', []))} flows, {len(data.get('icons', {}))} icons"
+            f"{len(data.get('views', []))} views, {len(data.get('flows', []))} flows, {len(data.get('icons', {}))} "
+            "icons"
         )
     return ok and not r.errors
 

@@ -257,12 +257,13 @@ def check_relation(r: Report, i: int, rel: object, entities: dict, docs: dict, i
         and not embedded
         and not rel.get("note")
         and dst.get("kind", "table") != "external"
+        and not any(s[: len(fields)] == fields or sorted(s[: len(fields)]) == sorted(fields) for s in key_sets(src))
     ):
-        if not any(s[: len(fields)] == fields or sorted(s[: len(fields)]) == sorted(fields) for s in key_sets(src)):
-            r.warn(
-                where,
-                f"no key or index of {a} starts with {', '.join(fields)}: say in the relation's note why none is needed, or add one",
-            )
+        r.warn(
+            where,
+            f"no key or index of {a} starts with {', '.join(fields)}: "
+            "say in the relation's note why none is needed, or add one",
+        )
 
 
 def check_design(d: object) -> Report:
@@ -370,7 +371,8 @@ def check_design(d: object) -> Report:
             if not isinstance(s, dict) or s.get("entity") not in entities:
                 r.err(
                     fw,
-                    f"step {j + 1} names entity {s.get('entity') if isinstance(s, dict) else s!r}, which is not in entities",
+                    f"step {j + 1} names entity {s.get('entity') if isinstance(s, dict) else s!r}, which is not in "
+                    "entities",
                 )
             elif "op" in s and s["op"] not in OPS:
                 r.err(fw, f"step {j + 1}: op must be one of {sorted(OPS)}")

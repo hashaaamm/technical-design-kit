@@ -471,7 +471,8 @@ def brief(design: dict, html_text: str, source: str) -> str:
         steps = sc.get("steps") or []
         msgs = messages(steps)
         L += [
-            f"### {one_line(sc.get('title') or sc.get('id'))} ({SCEN_KIND.get(sc.get('kind') or 'main', sc.get('kind')).lower()})",
+            f"### {one_line(sc.get('title') or sc.get('id'))} "
+            f"({SCEN_KIND.get(sc.get('kind') or 'main', sc.get('kind')).lower()})",
             "",
         ]
         head = []
@@ -505,7 +506,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
             if s.get("kind") == "return":
                 num_of[n] = answered_call(msgs, idx)
 
-        def msg_line(n: int, s: dict) -> str:
+        def msg_line(n: int, s: dict, num_of: dict = num_of) -> str:
             kind = s.get("kind") or "sync"
             frm = parts.get(s.get("from")) or {}
             label = one_line(s.get("label"))
@@ -544,7 +545,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 bits.append(f"Source: {one_line(src_line(so))}")
             return " ".join([out] + [sentence(b) for b in bits])
 
-        def has_new(items) -> bool:
+        def has_new(items, shared: int = shared) -> bool:
             for it in items:
                 if it["t"] == "msg" and it["n"] > shared:
                     return True
@@ -562,7 +563,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
                         return n
             return 10**9
 
-        def render(items, indent: str) -> list[str]:
+        def render(items, indent: str, shared: int = shared) -> list[str]:
             out: list[str] = []
             for i, it in enumerate(items):
                 if it["t"] == "msg":
@@ -708,13 +709,13 @@ def brief(design: dict, html_text: str, source: str) -> str:
     links: dict = {}
 
     def add_links(owner: str, lst) -> None:
-        for l in lst or []:
-            key = (l.get("kind"), l.get("name"))
+        for link in lst or []:
+            key = (link.get("kind"), link.get("name"))
             e = links.setdefault(key, {"by": [], "notes": []})
             if owner not in e["by"]:
                 e["by"].append(owner)
-            if l.get("note") and l["note"] not in e["notes"]:
-                e["notes"].append(l["note"])
+            if link.get("note") and link["note"] not in e["notes"]:
+                e["notes"].append(link["note"])
 
     for pid, p in parts.items():
         add_links(f"participant {pname(pid)}", p.get("links"))
@@ -723,7 +724,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
         add_links(f"scenario {t}", sc.get("links"))
     # a message that appears in several scenarios is listed once, by its label
     for sc in scenarios:
-        for n, s in messages(sc.get("steps")):
+        for _n, s in messages(sc.get("steps")):
             add_links(f"`{one_line(s.get('label'))}`", s.get("links"))
     if links:
         L += [

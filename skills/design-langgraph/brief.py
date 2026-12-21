@@ -400,8 +400,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
                     ["In other designs:"]
                     + bullets(
                         [
-                            f"{l.get('kind')} `{l.get('name')}`" + (f": {l['note']}" if l.get("note") else "")
-                            for l in it["links"]
+                            f"{link.get('kind')} `{link.get('name')}`"
+                            + (f": {link['note']}" if link.get("note") else "")
+                            for link in it["links"]
                         ]
                     )
                     + [""]

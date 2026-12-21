@@ -357,7 +357,8 @@ def check_process(r: Report, p: dict, actors: dict, process_ids: set[str], docs:
     elif len(starts) > 1:
         r.err(
             where,
-            f"has {len(starts)} starts ({', '.join(starts)}): a process starts in one place; a second trigger is a second process",
+            f"has {len(starts)} starts ({', '.join(starts)}): a process starts in one place; a second trigger is a "
+            "second process",
         )
     if not ends:
         r.err(where, "has no end")
@@ -399,7 +400,8 @@ def check_process(r: Report, p: dict, actors: dict, process_ids: set[str], docs:
         if not any(e.get("stops") for e in loop_edges):
             r.warn(
                 where,
-                f"the loop through {', '.join(sorted(group))} does not say what stops it: set stops on the way that goes back",
+                f"the loop through {', '.join(sorted(group))} does not say what stops it: set stops on the way that "
+                "goes back",
             )
     if not p.get("trigger") and not any(nodes[s].get("trigger") for s in starts):
         r.warn(where, "has no trigger: what starts it?")
@@ -554,7 +556,8 @@ def check_file(path: Path) -> bool:
         for c in r.counts:
             print(f"  ok    {c}")
         print(
-            f"  ok    schema: {len(data['processes'])} processes, {len(data.get('actors', []))} actors, {len(data.get('flows', []))} named paths"
+            f"  ok    schema: {len(data['processes'])} processes, {len(data.get('actors', []))} actors, "
+            f"{len(data.get('flows', []))} named paths"
         )
     return ok and not r.errors
 

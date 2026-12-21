@@ -255,7 +255,7 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
     )
     manual_by_id = {m.get("id"): m for m in manual if m.get("id")}
     stage_label = {s.get("id"): s.get("label") or s.get("id") for s in stages}
-    lane_label = {l.get("id"): l.get("label") or l.get("id") for l in lanes}
+    lane_label = {lane.get("id"): lane.get("label") or lane.get("id") for lane in lanes}
 
     def name_of(i: str) -> str:
         """The name of anything by its id; a job's code beside it, since job names repeat."""
@@ -873,7 +873,7 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
             if ln.get("note"):
                 notes.setdefault(key, []).append(ln["note"])
 
-    for k, s in sets:
+    for _kind, s in sets:
         for i, it in s.items():
             gather(named(i), it)
     for m in manual:

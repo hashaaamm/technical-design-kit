@@ -173,7 +173,7 @@ def unpack_text(text: str, where: str, out: Path) -> list[str]:
                 continue
             stem = f"fonts/{safe_id(d.get('id'), 'a direction id')}-{safe_id(role, 'a font role')}"
 
-            def font_out(obj: dict, name: str) -> dict:
+            def font_out(obj: dict, name: str, role: str = role, d: dict = d) -> dict:
                 """obj with its data written as a file of fonts/ and named by "file"; unchanged when it embeds none."""
                 data = obj.get("data")
                 m = re.match(r"^data:([^;,]+);base64,(.*)$", data, re.S) if isinstance(data, str) else None
@@ -182,7 +182,8 @@ def unpack_text(text: str, where: str, out: Path) -> list[str]:
                 name = f"{name}.{EXT_OF[m.group(1)]}"
                 if Path(name) in files:
                     raise PackError(
-                        f"{where}: two files of the {role} font of direction {d.get('id')} have the same weight and style"
+                        f"{where}: two files of the {role} font of direction {d.get('id')} have the same weight and "
+                        "style"
                     )
                 try:
                     files[Path(name)] = base64.b64decode(m.group(2), validate=True)
@@ -273,7 +274,8 @@ def build_text(folder: Path, template: str) -> tuple[str, list[str]]:
                 or not ID.match(x["id"])
             ):
                 problems.append(
-                    f"components[{i}] example {j + 1}: the component and the example each need an id of letters, digits, - _ ."
+                    f"components[{i}] example {j + 1}: the component and the example each need an id of letters, "
+                    "digits, - _ ."
                 )
                 continue
             put(
@@ -371,8 +373,8 @@ def cmd_build(folder: Path, out: Path) -> int:
     if out.exists():
         try:
             split_page(read(out), str(out))
-        except PackError:
-            raise PackError(f"{out} exists and is not a design file: choose another path")
+        except PackError as err:
+            raise PackError(f"{out} exists and is not a design file: choose another path") from err
     text, notes = build_text(folder, read(TEMPLATE))
     write(out, text)
     for n in notes:

@@ -344,7 +344,8 @@ def check_font(r: Report, where: str, f: object, questions: set[str]) -> None:
             if not ok_w:
                 r.err(
                     fw,
-                    f'weight is {w!r}: a number from 1 to 1000 (400, 600, 700), or the range of a variable font as "100 900"',
+                    f"weight is {w!r}: a number from 1 to 1000 (400, 600, 700), or the range of a variable font as "
+                    '"100 900"',
                 )
             style = x.get("style", "normal")
             if style not in ("normal", "italic", "oblique"):
@@ -391,7 +392,8 @@ def check_direction(r: Report, d: object, pairs: list, questions: set[str]) -> s
     if d.get("proposed") and d["proposed"] is not True and d["proposed"] not in ("light", "dark"):
         r.err(
             where,
-            f'proposed is {d["proposed"]!r}: true for the whole direction, or "light" or "dark" for the one theme no source gives',
+            f'proposed is {d["proposed"]!r}: true for the whole direction, or "light" or "dark" for the one theme no '
+            "source gives",
         )
     check_proposal(r, where, d, questions)
     for m in ("light", "dark"):
@@ -427,7 +429,8 @@ def check_direction(r: Report, d: object, pairs: list, questions: set[str]) -> s
             if m == "light" and base in t and not any(p["fg"] == k and p["bg"] == base for p in pairs):
                 r.warn(
                     where,
-                    f"{k} on {base} is not in contrast: declare the pair, so the text on the product's own colour is checked",
+                    f"{k} on {base} is not in contrast: declare the pair, so the text on the product's own colour is "
+                    "checked",
                 )
         for p in pairs:
             fg, bg = t.get(p["fg"]), t.get(p["bg"])
@@ -475,7 +478,8 @@ def check_direction(r: Report, d: object, pairs: list, questions: set[str]) -> s
 
 
 def check_vars(r: Report, d: dict, dirs: list) -> None:
-    """Every var(--name) in the markup and CSS is a token of every direction, a variable of the page, or defined there."""
+    """Every var(--name) in the markup and CSS is a token of every direction, a variable of the page,
+    or defined there."""
     texts: list[tuple[str, str]] = [("css", d.get("css"))]
     for c in d.get("components") or []:
         for x in (c.get("examples") or []) if isinstance(c, dict) else []:
@@ -515,7 +519,8 @@ def check_vars(r: Report, d: dict, dirs: list) -> None:
                 if without:
                     r.err(
                         where,
-                        f"var(--{name}) is one of the product's own tokens, and direction {', '.join(without)} does not give it: "
+                        f"var(--{name}) is one of the product's own tokens, and direction {', '.join(without)} does "
+                        "not give it: "
                         "one markup draws every direction, so every direction gives every token the markup uses",
                     )
             elif after == ")":
@@ -603,8 +608,10 @@ def check_design(d: object, questions: set[str]) -> Report:
             if without:
                 r.err(
                     "contrast",
-                    f"{p['fg']} on {p['bg']}: {side} {p[side]!r} is not a token of direction {', '.join(str(x) for x in without)}: "
-                    "a pair names one of the fixed roles, or one of the product's own tokens that every direction gives",
+                    f"{p['fg']} on {p['bg']}: {side} {p[side]!r} is not a token of direction "
+                    f"{', '.join(str(x) for x in without)}: "
+                    "a pair names one of the fixed roles, or one of the product's own tokens that every direction "
+                    "gives",
                 )
     restated = {(p["fg"], p["bg"]) for p in declared}
     pairs = [p for p in BASE_PAIRS if (p["fg"], p["bg"]) not in restated] + declared
@@ -645,8 +652,10 @@ def check_design(d: object, questions: set[str]) -> Report:
             if isinstance(f, dict) and role in ("sans", "display") and one_weight(f):
                 r.warn(
                     f"directions.{shown['id']}.fonts.{role}",
-                    f"{f.get('family')} is embedded in one weight, so the {'chosen' if chosen else 'recommended'} direction shows every other weight synthesised by the browser "
-                    "(a faked bold): embed each weight the sources use as files (weight, data), when the project has the files and their licence allows",
+                    f"{f.get('family')} is embedded in one weight, so the {'chosen' if chosen else 'recommended'} "
+                    "direction shows every other weight synthesised by the browser "
+                    "(a faked bold): embed each weight the sources use as files (weight, data), when the project has "
+                    "the files and their licence allows",
                 )
             if (
                 not isinstance(f, dict)
@@ -658,7 +667,8 @@ def check_design(d: object, questions: set[str]) -> Report:
             if not (isinstance(f.get("fallback"), dict) and f["fallback"].get("question")):
                 r.warn(
                     f"directions.{shown['id']}.fonts.{role}",
-                    f"{f.get('family')} is not embedded, so the {'chosen' if chosen else 'recommended'} direction is shown in a fallback: "
+                    f"{f.get('family')} is not embedded, so the {'chosen' if chosen else 'recommended'} direction is "
+                    "shown in a fallback: "
                     "embed the file when the project has it and its licence allows (data, licence, source), "
                     "or record why not as fallback with its open question",
                 )
@@ -836,7 +846,8 @@ def check_design(d: object, questions: set[str]) -> Report:
         if len(known[s["id"]]) > 1 and not gos:
             r.warn(
                 f"screens.{s['id']}",
-                'nothing in it can be clicked: put data-go="<state id>" on what leads to its other states (the main path)',
+                'nothing in it can be clicked: put data-go="<state id>" on what leads to its other states (the main '
+                "path)",
             )
     return r
 
@@ -919,7 +930,8 @@ def check_file(path: Path) -> bool:
         if lines:
             r.warn(
                 "file",
-                f"the template's example (Parcel desk) is still on line {', '.join(str(n) for n in lines[:8])}: replace all of it",
+                f"the template's example (Parcel desk) is still on line {', '.join(str(n) for n in lines[:8])}: "
+                "replace all of it",
             )
     for w in r.warnings:
         print(f"  warn  {w}")
@@ -929,10 +941,13 @@ def check_file(path: Path) -> bool:
         screens = data.get("screens", [])
         n_states = sum(len(s.get("states", [])) for s in screens)
         print(
-            f"  ok    schema: {len(data.get('directions', []))} directions, {len(data.get('principles', []))} principles, "
+            f"  ok    schema: {len(data.get('directions', []))} directions, {len(data.get('principles', []))} "
+            "principles, "
             f"{len(screens)} screens, {n_states} states, {len(data.get('components', []))} component rules "
-            f"({sum(len(c.get('examples') or []) for c in data.get('components', []) if isinstance(c, dict))} examples), "
-            f"{sum(len(GO.findall(st.get('html') or '')) for s in screens for st in s.get('states', []))} click-throughs, {len(qp.ids)} open questions"
+            f"({sum(len(c.get('examples') or []) for c in data.get('components', []) if isinstance(c, dict))} "
+            "examples), "
+            f"{sum(len(GO.findall(st.get('html') or '')) for s in screens for st in s.get('states', []))} "
+            f"click-throughs, {len(qp.ids)} open questions"
         )
         print(
             "  ok    contrast: every checked pair meets its minimum in every direction, light and dark"
