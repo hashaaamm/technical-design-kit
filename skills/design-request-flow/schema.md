@@ -32,7 +32,7 @@ branches, an optional part, a loop, parts that run at the same time, or one tran
 
 | Key | Shape | Drawn as |
 | --- | --- | --- |
-| `kind` | `"sequence"` | Required, always this value: what a design kit's hub reads to know which page this is |
+| `kind` | `"request-flow"` | Required, always this value (a file with the older `"sequence"` still opens, with a warning): what a design kit's hub reads to know which page this is |
 | `eyebrow` | string | The small line above the title |
 | `title` | string | The page title (and the browser tab's) |
 | `lede` | string | The paragraph under the title |
@@ -59,7 +59,7 @@ branches, an optional part, a loop, parts that run at the same time, or one tran
 | `facts` | `{ "Label": "value" }` | What a reader should know: where it runs, who owns it |
 | `refs` | list of strings | Requirement ids, as small chips |
 | `sources` | list of `{ "doc", "where", "says" }` | "Where it comes from"; `doc` is a key of `docs`, `where` the file and symbol or the section |
-| `links` | list of `{ "kind", "name", "note" }` | What it is in another design: `kind` is that design's kind (`database`, `langgraph`, `architecture`, `flowchart`, `release-pipeline`, `sequence`), `name` the name exactly as that design writes it, `note` optional. Drawn under "In other designs" |
+| `links` | list of `{ "kind", "name", "note" }` | What it is in another design: `kind` is that design's kind (`database`, `langgraph`, `architecture`, `flowchart`, `release-pipeline`, `request-flow`), `name` the name exactly as that design writes it, `note` optional. Drawn under "In other designs" |
 | `note` | string | A small note at the end; an assumption says here that it is one |
 
 ## Scenarios
@@ -169,9 +169,9 @@ A design file can stand alone, or be framed by the hub page of the `technical-de
 which shows several designs under one navigation bar, links what they share by name and
 cross-checks them. Opened alone, the page behaves exactly as described above.
 
-**Kind.** `meta.kind` is `"sequence"`.
+**Kind.** `meta.kind` is `"request-flow"`. The kit and the checker still read the older `"sequence"`.
 
-**Names this design owns.** Nothing a sequence design names is its own alone: it draws things
+**Names this design owns.** Nothing a request-flow design names is its own alone: it draws things
 other designs define, so its names must match theirs.
 
 | Thing | The name, as the code writes it | Its select id |

@@ -12,9 +12,11 @@ This skill designs a LangGraph graph with a person and writes the result as **on
 copy of [`template.html`](template.html) whose JSON block holds the design and whose build sections
 hold the lists and decisions. The page draws an interactive diagram from the JSON (views, drill
 into each agent, a detail panel per box, flows lit on the diagram) in light and dark themes, with
-nothing loaded from the network. That file is the design's single source of truth: no Markdown
-copy, no generator, nothing else to keep in step. [`schema.md`](schema.md) is the JSON's schema,
-and [`check_design.py`](check_design.py) checks a file against it.
+nothing loaded from the network. That file is the design's single source of truth: no hand-kept
+Markdown copy, no generator, nothing else to keep in step. [`schema.md`](schema.md) is the JSON's
+schema, [`check_design.py`](check_design.py) checks a file against it, and
+[`brief.py`](brief.py) generates from it the hand-off brief for whoever writes the architecture
+next (step 7).
 
 The skill ends at that file, checked. It writes no graph code, commits nothing and publishes
 nothing unless the person asks.
@@ -29,6 +31,14 @@ at the repository root, or in the agent's own settings folder there (for example
 file, or no key, means `subagent`, `opus` and `medium`. `model` and `effort` are names the
 agent in use understands; with an agent that has no such model, use its strongest and say so. What the person says in the conversation
 wins over the file.
+
+In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
+the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
+`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
+wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
+suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,
+`DESIGN.md`, `EXPERIENCE.md`, epics and stories, under its output folder) are inputs to read.
 
 - `run: subagent` or `session`: this design is made by a fresh sub-agent or session started for
   it, on that model and effort, with these instructions and the inputs as its brief. If you are
@@ -169,7 +179,20 @@ Run each and fix what fails before showing the person:
 ## 7. Hand it over
 
 Tell the person where the file is, how to open it (any browser, no network needed), what is open,
-and what the checks found. Anything the repository's own instructions ask after a planning step (a
+and what the checks found.
+
+**The hand-off brief.** When the architecture is written after this design (an agent system is
+designed first, then handed to an architect: BMAD's `bmad-agent-architect`, a tech lead, another
+planning tool), or the person asks for it, make the brief:
+`python3 -I <this skill's folder>/brief.py <file> -o <name>-agent-brief.md`, beside the design file.
+It is Markdown generated from the design: the names the design owns, the graph and its routing,
+what the architecture must provide (services and stores, the systems behind the tools, where a
+person answers, the ways out), each agent and node, the flows, and the build sections. It tells
+its reader to cite those names and to decide around the graph, not to restate it. It is a copy,
+never the source: it says so on its first line, is never edited, and is made again after every
+change to the design (it overwrites only a brief it wrote). In a BMAD project, offer to add it to
+the architect's `persistent_facts` (in `_bmad/custom/bmad-agent-architect.toml`), so the architect
+reads it in every session; that file is the person's, so only on their yes. Anything the repository's own instructions ask after a planning step (a
 log entry, a commit, a pull request) follows those instructions, not this skill.
 
 **Publishing it**, wherever the person's agent can (an artifact, a hosted page), happens only when the person says yes to it. The published copy is
@@ -180,8 +203,9 @@ repository file. Never edit the published copy, and never treat it as the source
 
 - Guess an answer the person or the requirements have not given: it is an open question.
 - Write graph code, prompt files or other documents: the design names what they should say.
-- Keep the design anywhere but the one HTML file: no Markdown copy, no second JSON file, no
-  generator. The checker is the only script, and it only reads.
+- Keep the design anywhere but the one HTML file: no hand-written Markdown copy, no second JSON
+  file, no generator of the design. The checker and `brief.py` are the only scripts; both only read
+  the design, and the brief is a generated copy, made again after every change.
 - Edit the page's script or styles inside a design file, or load anything from the network
   (fonts, scripts, images).
 - Put a convention for writing LangGraph code in a design file as if it were part of the design:

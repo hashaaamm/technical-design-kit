@@ -1,10 +1,10 @@
 ---
-name: design-sequence
-description: Use when a person asks to design, revise or draw a sequence diagram (who calls whom, in time order, for one request: the participants, the messages, what waits and what does not, transactions, timeouts and retries, what the user sees, and the failure paths), or to see how existing code handles a request as a diagram. Finds the requirements, the repository's own rules and the existing code itself, or reads the ones the person names; settles each scenario with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with diagrams that can be stepped through. Works for any stack. Writes no code.
+name: design-request-flow
+description: Use when a person asks to design, revise or draw a request flow, also called a sequence diagram (who calls whom, in time order, for one request: the participants, the messages, what waits and what does not, transactions, timeouts and retries, what the user sees, and the failure paths), or to see how existing code handles a request as a diagram. Finds the requirements, the repository's own rules and the existing code itself, or reads the ones the person names; settles each scenario with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with diagrams that can be stepped through. Works for any stack. Writes no code.
 argument-hint: "[what to design or draw] [requirements: <paths>] [rules: <paths>] [code: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
-# Design a sequence
+# Design a request flow
 
 What to design, and what to read: $ARGUMENTS
 
@@ -33,10 +33,18 @@ Before anything else, read the settings file every design skill shares, `technic
 at the repository root, or in the agent's own settings folder there (for example
 `.claude/skill-config/`)
 ([`config.example.yaml`](../technical-design-kit/config.example.yaml) is its shape). Take `run`,
-`model` and `effort` from `members.skills.design-sequence`, and what that leaves out from `members`. No
+`model` and `effort` from `members.skills.design-request-flow`, and what that leaves out from `members`. No
 file, or no key, means `subagent`, `opus` and `medium`. `model` and `effort` are names the
 agent in use understands; with an agent that has no such model, use its strongest and say so. What the person says in the conversation
 wins over the file.
+
+In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
+the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
+`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
+wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
+suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,
+`DESIGN.md`, `EXPERIENCE.md`, epics and stories, under its output folder) are inputs to read.
 
 - `run: subagent` or `session`: this design is made by a fresh sub-agent or session started for
   it, on that model and effort, with these instructions and the inputs as its brief. If you are
@@ -81,7 +89,7 @@ memory of a similar system.
    retries. Existing code is a fact the design starts from, or decides to change and says so.
 5. **Other designs** that name the same things: a database design (its tables and transactions),
    an architecture or agent design (its services and nodes), an API specification, and earlier
-   sequence designs: search for `id="design-data"`. Where one of them names something this design
+   request-flow designs: search for `id="design-data"`. Where one of them names something this design
    also draws, use its name exactly, and say so with `links` (step 5), so a page that frames
    several designs can take the reader from one to the other.
 
@@ -168,7 +176,7 @@ When a rule would be better changed, say so to the person; the design follows th
 stands until they change it.
 
 This skill adds no rule of its own. `check_design.py` reports only what is wrong or open in any
-sequence (step 6); a warning is a question to answer, with the person when it is theirs to
+request flow (step 6); a warning is a question to answer, with the person when it is theirs to
 answer, not a standard to obey.
 
 ## 5. Write the file
@@ -180,7 +188,7 @@ answer, not a standard to obey.
    and the build sections. Never edit the page's script or styles in a design file: a file that
    needs a different drawing is a change to `template.html`, made and reviewed on its own.
 3. **The JSON block** ([`schema.md`](schema.md)). Replace the whole placeholder design; leave none
-   of it behind, except `meta.kind`, which stays `"sequence"`.
+   of it behind, except `meta.kind`, which stays `"request-flow"`.
 
    | Design element | Where it goes |
    | --- | --- |

@@ -30,7 +30,7 @@ members:
     design-langgraph:
       model: opus
       effort: medium
-    design-sequence:
+    design-request-flow:
       model: opus
       effort: medium
     design-flowchart:

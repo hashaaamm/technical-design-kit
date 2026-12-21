@@ -1,0 +1,11 @@
+[skill]
+bmod = "bmod-design"
+source = "github:hashaaamm/technical-design-kit/skills"
+
+[skill.help]
+phase = "plan"
+summary = "Draws how a change travels from a commit to production and back out."
+when = "Environments, CI or deployment need settling or showing."
+not_when = "No deployment is in scope yet."
+writes = "One release-pipeline design page."
+after = "architecture"

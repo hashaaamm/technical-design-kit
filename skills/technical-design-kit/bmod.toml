@@ -1,0 +1,11 @@
+[skill]
+bmod = "bmod-design"
+source = "github:hashaaamm/technical-design-kit/skills"
+
+[skill.help]
+phase = "plan"
+summary = "Proposes which designs a project needs, makes each one, and builds a hub that frames them and lists open questions and contradictions."
+when = "A system or a new part of one is being designed, or an existing repository needs its design drawn."
+not_when = "Only one design is wanted."
+writes = "A hub page and one HTML page per design."
+after = "PRD"

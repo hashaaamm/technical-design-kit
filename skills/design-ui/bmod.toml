@@ -1,0 +1,11 @@
+[skill]
+bmod = "bmod-design"
+source = "github:hashaaamm/technical-design-kit/skills"
+
+[skill.help]
+phase = "plan"
+summary = "Draws how the screens will look, from the UX documents, with directions to compare and a build hand-off."
+when = "DESIGN.md and EXPERIENCE.md exist, or visual directions need comparing."
+not_when = "The look is already built and documented."
+writes = "One UI design page."
+after = "UX design"

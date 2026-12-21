@@ -294,7 +294,7 @@ and links what they share by name. This page works the same opened alone.
 - **Kind:** `meta.kind` is `"architecture"`.
 - **Names it owns:** every part, by `nodes.<id>.code` when it has one, else by `nodes.<id>.name`:
   services, functions, queues, stores, pipelines, external systems. `code` is the exact name the
-  code uses, and it is what a sequence, a flowchart or a pipeline design links to; give one to
+  code uses, and it is what a request flow, a flowchart or a pipeline design links to; give one to
   every service and every store. Every boundary, by `boundaries.<id>.label`. The checker warns
   when two parts share a name.
 - **In the Picture:** the same select ids work; a part the Picture does not draw opens the first

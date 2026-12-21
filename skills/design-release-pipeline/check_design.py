@@ -53,7 +53,7 @@ ICON_UNSAFE = re.compile(r"<script|<foreignObject|\son[a-z]+\s*=|javascript:", r
 ICON_REMOTE = re.compile(r"""(?:href|src)\s*=\s*["'](?!#|data:)""", re.IGNORECASE)
 STAGE_KINDS = {"plain", "checks", "steps", "env"}
 TONES = {"blue", "purple", "green", "amber", "pink", "red", "grey"}
-LINK_KINDS = {"database", "langgraph", "architecture", "sequence", "flowchart", "release-pipeline"}
+LINK_KINDS = {"database", "langgraph", "architecture", "request-flow", "sequence", "flowchart", "release-pipeline"}
 NETWORK = re.compile(
     r"""(?:src|href)\s*=\s*["']?(?:https?:)?//|@import|url\(\s*["']?(?:https?:)?//|\bfetch\(|XMLHttpRequest""",
     re.IGNORECASE,

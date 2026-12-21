@@ -1,0 +1,11 @@
+[skill]
+bmod = "bmod-design"
+source = "github:hashaaamm/technical-design-kit/skills"
+
+[skill.help]
+phase = "plan"
+summary = "Draws what is stored: tables, relations, keys, indexes, queries and lifecycle."
+when = "The data model needs settling or showing."
+not_when = "No data is stored."
+writes = "One database design page."
+after = "architecture"

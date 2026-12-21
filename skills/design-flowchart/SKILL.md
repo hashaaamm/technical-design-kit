@@ -37,6 +37,14 @@ file, or no key, means `subagent`, `opus` and `medium`. `model` and `effort` are
 agent in use understands; with an agent that has no such model, use its strongest and say so. What the person says in the conversation
 wins over the file.
 
+In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
+the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
+`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
+wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
+suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,
+`DESIGN.md`, `EXPERIENCE.md`, epics and stories, under its output folder) are inputs to read.
+
 - `run: subagent` or `session`: this design is made by a fresh sub-agent or session started for
   it, on that model and effort, with these instructions and the inputs as its brief. If you are
   already that worker (the kit skill or a person started you for this one design), carry on here.

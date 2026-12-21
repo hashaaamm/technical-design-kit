@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Sequence Design</title>
+<title>Request Flow Design</title>
 <!--
-  A sequence design, made with the design-sequence skill. Open this file in a browser for the
+  A request-flow design, made with the design-request-flow skill. Open this file in a browser for the
   clickable diagrams. This file is the design's single source of truth.
 
   For Claude Code and other readers of the source:
   - The JSON block <script type="application/json" id="design-data"> near the end holds the design:
-    meta (the page header; its kind is always "sequence"), docs (the sources cited), groups (participants that belong together
+    meta (the page header; its kind is always "request-flow"), docs (the sources cited), groups (participants that belong together
     and fold into one lifeline), participants (every person, client, service, store, queue and
     outside system, named as the code names it) and scenarios (for one request each: the messages
     in time order, with the frames, notes and transactions around them). Its schema is
@@ -509,8 +509,8 @@ code { font-family: var(--font-mono); font-size: .86em; background: var(--bg); b
 <script type="application/json" id="design-data">
 {
  "meta": {
-  "kind": "sequence",
-  "eyebrow": "example · sequence design",
+  "kind": "request-flow",
+  "eyebrow": "example · request flow design",
   "title": "Parcel desk: six requests",
   "lede": "Placeholder design: Parcel desk, a made-up service that takes orders, asks a carrier for labels and answers questions about parcels, to show what the page draws. Replace the whole JSON block with the design.",
   "status": {

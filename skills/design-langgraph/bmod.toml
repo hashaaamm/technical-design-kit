@@ -1,0 +1,11 @@
+[skill]
+bmod = "bmod-design"
+source = "github:hashaaamm/technical-design-kit/skills"
+
+[skill.help]
+phase = "plan"
+summary = "Designs an agent graph: its nodes, state, routing, tools and human checkpoints."
+when = "The system is an AI agent or a graph of agents."
+not_when = "The system has no agents."
+writes = "One agent-graph design page."
+after = "PRD"

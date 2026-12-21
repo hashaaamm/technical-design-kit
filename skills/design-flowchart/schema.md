@@ -129,12 +129,12 @@ system, as `links`: a list of `{ "kind", "name", "note" }`.
 
 | Key | Shape | Meaning |
 | --- | --- | --- |
-| `kind` | `database`, `langgraph`, `architecture`, `sequence`, `release-pipeline`, `flowchart` | The kind of the other design |
+| `kind` | `database`, `langgraph`, `architecture`, `request-flow`, `release-pipeline`, `flowchart` | The kind of the other design |
 | `name` | string | The name exactly as that design writes it: a table's name, a service's, a node's |
 | `note` | string | Optional: what this element has to do with it ("the row it inserts") |
 
 The panel lists them under "In other designs". Use one where a step reads or changes a table a
-database design owns, runs a graph an agent design owns, or is a call a sequence design draws.
+database design owns, runs a graph an agent design owns, or is a call a request-flow design draws.
 
 ## Named paths (`flows`)
 

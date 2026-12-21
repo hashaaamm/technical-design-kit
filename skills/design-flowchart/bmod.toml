@@ -1,0 +1,11 @@
+[skill]
+bmod = "bmod-design"
+source = "github:hashaaamm/technical-design-kit/skills"
+
+[skill.help]
+phase = "plan"
+summary = "Draws a process: what starts it, its steps, decisions and ends."
+when = "A process or workflow needs settling or showing."
+not_when = "Calls between services are the question."
+writes = "One flowchart design page."
+after = "PRD"

@@ -222,7 +222,7 @@ td .where button { font: inherit; font-size: 12px; color: var(--accent); backgro
   $("brand").textContent = META.title || "Technical design kit";
   if (META.title) document.title = META.title;
 
-  /* A kit may hold several files of one kind (many sequences, many flowcharts): the bar has one button per kind */
+  /* A kit may hold several files of one kind (many request flows, many flowcharts): the bar has one button per kind */
   var KINDS = [];
   DESIGNS.forEach(function (d) {
     var k = KINDS.filter(function (x) { return x.kind === d.kind; })[0];
@@ -336,6 +336,7 @@ td .where button { font: inherit; font-size: 12px; color: var(--accent); backgro
     return null;
   }
   function owners(name, kind) {
+    if (kind === "sequence") kind = "request-flow"; /* the kind's older name, still read in links */
     return NAMES.filter(function (n) { return n.name === name && (!kind || (BY[n.design] && BY[n.design].kind === kind)); });
   }
   window.addEventListener("message", function (ev) {
@@ -396,7 +397,7 @@ td .where button { font: inherit; font-size: 12px; color: var(--accent); backgro
       database: table(24, 16, 112, 4) + table(188, 36, 108, 2) + L("M136,60 H162 V72 H188") + L("M144,54 V66 M178,72 L188,65 M178,72 L188,79", "thin"),
       langgraph: P(130, 8, 60, 20) + T(112, 48, 96, 32) + T(14, 108, 84, 30) + T(118, 108, 84, 30) + T(222, 108, 84, 30) +
         L("M160,28 V42") + A(160, 48, "d") + L("M136,80 C122,94 70,88 57,101") + A(56, 108, "d") + L("M160,80 V102") + A(160, 108, "d") + L("M184,80 C198,94 250,88 263,101") + A(264, 108, "d"),
-      sequence: L("M56,36 V142 M160,36 V142 M264,36 V142", "dash") + T(18, 10, 76, 26) + T(122, 10, 76, 26) + T(226, 10, 76, 26) + r(155, 54, 10, 74, 3, "tks") +
+      "request-flow": L("M56,36 V142 M160,36 V142 M264,36 V142", "dash") + T(18, 10, 76, 26) + T(122, 10, 76, 26) + T(226, 10, 76, 26) + r(155, 54, 10, 74, 3, "tks") +
         L("M56,62 H148") + A(155, 62, "r") + L("M165,82 H257") + A(264, 82, "r") + L("M264,104 H172", "back") + A(165, 104, "l") + L("M155,124 H63", "back") + A(56, 124, "l"),
       flowchart: P(128, 5, 64, 20) + T(112, 38, 96, 26) + '<path d="M160,76 L198,99 L160,122 L122,99 Z" class="tks edge"/>' + T(12, 85, 84, 28) + T(224, 85, 84, 28) + P(132, 131, 56, 15) +
         L("M160,25 V32") + A(160, 38, "d") + L("M160,64 V70") + A(160, 76, "d") + L("M122,99 H103") + A(96, 99, "l") + L("M198,99 H217") + A(224, 99, "r") + L("M160,122 V125") + A(160, 131, "d"),
@@ -413,7 +414,7 @@ td .where button { font: inherit; font-size: 12px; color: var(--accent); backgro
     architecture: "The parts of the system, where they run and what they talk to.",
     database: "What is stored: the tables, their fields and how they relate.",
     langgraph: "The agent graph: its nodes, routing, tools and state.",
-    sequence: "Who calls whom, in order, for one request.",
+    "request-flow": "Who calls whom, in order, for one request.",
     flowchart: "A process step by step, with its decisions and ends.",
     "release-pipeline": "How a change travels from a commit to production.",
     other: "A design shown as it is."

@@ -1,0 +1,39 @@
+role = "Draws a project's technical design as self-contained HTML pages (architecture, database, agent graph, request flows, flowcharts, screens, release pipeline) and builds one hub that cross-checks them."
+not_for = "Writing application code, PRDs, epics or stories."
+rules = [
+  "For an AI agent system, design the agent graph before the architect writes the architecture, and hand the architect the design.",
+  "For any other system, draw from the BMAD documents once they are written.",
+  "A design page reads its sources and never invents; what a source leaves open is an open question.",
+]
+
+[[routes]]
+kind = "plan"
+when = "The system is an AI agent or a graph of agents, and its requirements are known."
+recommend = "design-langgraph"
+alt = "technical-design-kit"
+why = "The agent graph (nodes, state, routing, tools, human checkpoints) is settled best as a design, before the architecture is written around it."
+
+[[routes]]
+kind = "plan"
+when = "The PRD and the architecture exist and the team wants to see the system as a whole, or check the documents agree."
+recommend = "technical-design-kit"
+why = "Proposes the designs the project needs, makes each one, and builds a hub that lists open questions and contradictions."
+
+[[routes]]
+kind = "plan"
+when = "DESIGN.md and EXPERIENCE.md exist, or the team wants to compare visual directions before settling them."
+recommend = "design-ui"
+why = "Draws real-looking screens from the UX documents, and two or three directions side by side."
+
+[[routes]]
+kind = "plan"
+when = "The architecture document exists and one part needs a closer look."
+recommend = "design-architecture"
+alt = "design-database"
+why = "Each design skill draws one kind of design: architecture, database, request flow, flowchart or release pipeline."
+
+[[routes]]
+kind = "anytime"
+when = "The code exists and its design was never drawn."
+recommend = "technical-design-kit"
+why = "Its document mode reads the repository and draws what is built."

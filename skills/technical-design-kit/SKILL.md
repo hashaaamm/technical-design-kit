@@ -1,6 +1,6 @@
 ---
 name: technical-design-kit
-description: Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, sequences, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, or to check that designs agree with each other. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code.
+description: Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, request flows, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, or to check that designs agree with each other. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code.
 argument-hint: "[what to design or document] [requirements: <paths>] [rules: <paths>] [designs: <existing design files>] [out: <hub file>] [bundle]"
 ---
 
@@ -39,7 +39,7 @@ design kit". The kinds this skill knows, and the order it proposes them in:
 | 1 | `architecture` | The services, where they run, what they talk to, the boundaries | The requirements |
 | 2 | `database` | What is stored: tables, relations, keys, lifecycle | The architecture's stores |
 | 2 | `langgraph` | An agent graph: nodes, state, routing, tools | The architecture's services |
-| 3 | `sequence` | Who calls whom, in time order, for one request | Services, tables, agent nodes |
+| 3 | `request-flow` | Who calls whom, in time order, for one request (a sequence diagram) | Services, tables, agent nodes |
 | 3 | `flowchart` | A process: its steps, decisions and ends | Services, tables |
 | 3 | `ui` | How the screens will look | The UX guideline, the architecture's services |
 | 4 | `release-pipeline` | How a change travels from a commit to production | Services, environments |
@@ -88,6 +88,15 @@ root, or in the agent's own settings folder there (for example `.claude/skill-co
 shape and defaults are [`config.example.yaml`](config.example.yaml). No file, or a
 key left out, means the default. A setting the person gives in the arguments or in the
 conversation wins over the file.
+
+In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
+the setup answers come between the file and the defaults: `modules.design.run`, `.model` and
+`.effort` for every member, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`)
+or, if it cannot run, from `_bmad/config.toml` and the files in `_bmad/custom/`. The file still
+wins over them, since it can set one skill apart. `modules.design.designs_folder` is where to
+suggest the design files and the hub go, and BMAD's own documents (its PRD, architecture,
+`DESIGN.md`, `EXPERIENCE.md`, epics and stories, under its output folder) are inputs to find in
+step 1. Pass both to each worker.
 
 | Key | Default | What it sets |
 | --- | --- | --- |
@@ -148,7 +157,7 @@ where to write its file, and to run the member's own checker before it reports.
 The builder prints, and the hub's home page lists, what the designs say about each other:
 
 - **error: a link lands on nothing.** One design says a thing is in another, and it is not: a
-  sequence writes a table the database design does not have. One of the two is wrong. Take it to
+  request flow writes a table the database design does not have. One of the two is wrong. Take it to
   the person with both sides; fix it in the design that is wrong, by its own skill, and rebuild.
 - **warn: a link to a kind the kit does not hold.** Either that design is missing from the kit,
   or the link should go.

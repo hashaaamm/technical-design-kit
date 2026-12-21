@@ -542,7 +542,7 @@ body.in-kit #theme { display: none; }
    "subject": "The order, and its `orders.status`.",
    "desc": "A repeated request with the same `idempotency_key` gives the same order, never a second one.",
    "links": [
-    {"kind": "sequence", "name": "A customer places an order", "note": "The same story, as messages between the parts."}
+    {"kind": "request-flow", "name": "A customer places an order", "note": "The same story, as messages between the parts."}
    ],
    "refs": ["R-1", "R-2"],
    "sources": [
@@ -592,7 +592,7 @@ body.in-kit #theme { display: none; }
    "trigger": "A message arrives on `label-jobs`.",
    "subject": "The parcel's label, and its `labels.status`.",
    "links": [
-    {"kind": "sequence", "name": "The carrier refuses a label", "note": "The failing case, as messages between the parts."}
+    {"kind": "request-flow", "name": "The carrier refuses a label", "note": "The failing case, as messages between the parts."}
    ],
    "refs": ["R-3"],
    "sources": [
@@ -642,8 +642,8 @@ body.in-kit #theme { display: none; }
    "trigger": "The customer writes to the assistant; the web app posts the message with a `client_message_id`.",
    "subject": "The conversation, and its `conversations.status`.",
    "links": [
-    {"kind": "sequence", "name": "A customer asks where a parcel is"},
-    {"kind": "sequence", "name": "The model is too slow", "note": "What the time limit on the draft looks like between the parts."}
+    {"kind": "request-flow", "name": "A customer asks where a parcel is"},
+    {"kind": "request-flow", "name": "The model is too slow", "note": "What the time limit on the draft looks like between the parts."}
    ],
    "refs": ["R-4", "R-5", "R-6"],
    "sources": [
@@ -1788,7 +1788,7 @@ body.in-kit #theme { display: none; }
     said = id;
     kitSay({ type: "selected", id: id, name: name });
   }
-  var LINK_KINDS = { database: "Database", langgraph: "Agent graph", architecture: "Architecture", sequence: "Sequence", "release-pipeline": "Release pipeline", flowchart: "Flowchart" };
+  var LINK_KINDS = { database: "Database", langgraph: "Agent graph", architecture: "Architecture", "request-flow": "Request flow", sequence: "Request flow", "release-pipeline": "Release pipeline", flowchart: "Flowchart" };
   /* what the element is in other designs: buttons the hub opens, plain chips when the page is opened alone */
   function linksBlock(links) {
     if (!links || !links.length) return "";

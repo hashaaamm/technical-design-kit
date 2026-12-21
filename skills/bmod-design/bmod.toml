@@ -1,0 +1,36 @@
+[bmod]
+code = "design"
+version = "0.4.0"
+update_source = "github:hashaaamm/technical-design-kit/skills"
+skills = [
+  "technical-design-kit",
+  "design-architecture",
+  "design-database",
+  "design-langgraph",
+  "design-request-flow",
+  "design-flowchart",
+  "design-ui",
+  "design-release-pipeline",
+]
+pre_install_message = ""
+post_install_message = "The design kit draws your plans as pages you can open and check. Ask for `/technical-design-kit` to propose which designs a project needs. For an AI agent system, design its graph with `/design-langgraph` before the architect writes the architecture. The checkers and the hub builder need only Python 3."
+
+[[bmod.config_questions]]
+key = "designs_folder"
+prompt = "Which folder should design pages be written to?"
+default = "{project-root}/_bmad-output/designs"
+
+[[bmod.config_questions]]
+key = "run"
+prompt = "How should each design be made: subagent (a fresh background worker), session (a separate session you can watch) or inline (in the session you asked in)?"
+default = "subagent"
+
+[[bmod.config_questions]]
+key = "model"
+prompt = "Which model should a design worker use? (a name your agent understands, such as opus or sonnet)"
+default = "opus"
+
+[[bmod.config_questions]]
+key = "effort"
+prompt = "Which reasoning effort should a design worker use: low, medium, high, xhigh or max?"
+default = "medium"

@@ -62,7 +62,7 @@ tables point at any of them by id. Where another design owns a thing (a service,
 `name` (required: the name shown), `code` (the name exactly as the code writes it, where that is
 not the name shown: a job's id in its pipeline file, a pipeline's file name, a role's name), `links`
 (what this thing is in another design: a list of `{ "kind", "name", "note" }`, where `kind` is that
-design's `meta.kind` (`database`, `langgraph`, `architecture`, `sequence`, `flowchart`,
+design's `meta.kind` (`database`, `langgraph`, `architecture`, `request-flow`, `flowchart`,
 `release-pipeline`) and `name` the name as that design writes it; the panel lists them under "In
 other designs"), `oneLine`, `desc`, `status` (`new`, `changed` or `removed`, for a revision),
 `refs` (requirement ids, as chips), `sources` (a list of `{ "doc", "where", "says" }`; `doc` is a

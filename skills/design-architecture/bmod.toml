@@ -1,0 +1,11 @@
+[skill]
+bmod = "bmod-design"
+source = "github:hashaaamm/technical-design-kit/skills"
+
+[skill.help]
+phase = "plan"
+summary = "Draws the parts of a system, where they run, what they talk to and the trust boundaries."
+when = "The architecture needs settling or showing."
+not_when = "Only the agent graph is in question."
+writes = "One architecture design page."
+after = "PRD"

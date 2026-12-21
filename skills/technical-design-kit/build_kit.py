@@ -7,7 +7,7 @@ Usage:
 
 build    writes HUB.html from hub.html (beside this script) and the design files, in the order
          given. A folder stands for every design file in it, architecture first. A kit may hold
-         several files of one kind (many sequences, many flowcharts): the hub groups them. The hub frames each design, so the designs stay where they are and stay the
+         several files of one kind (many request flows, many flowcharts): the hub groups them. The hub frames each design, so the designs stay where they are and stay the
          sources. With --bundle the designs are carried inside the hub: a copy to send, not a
          source.
 refresh  rebuilds an existing hub from the design files it already lists, keeping its title,
@@ -35,11 +35,19 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 OPEN = '<script type="application/json" id="design-data">'
+# Older names of a kind, still read: a design or a link that uses one is read as the new name.
+KIND_ALIASES = {"sequence": "request-flow"}
+
+
+def kind_name(kind):
+    return KIND_ALIASES.get(kind, kind)
+
+
 KIND_LABELS = {
     "architecture": "Architecture",
     "database": "Database",
     "langgraph": "Agent graph",
-    "sequence": "Sequences",
+    "request-flow": "Request flows",
     "flowchart": "Flowcharts",
     "ui": "Screens",
     "release-pipeline": "Release pipeline",
@@ -253,7 +261,7 @@ def ex_architecture(d: dict):
     return owned, items, numbers
 
 
-def ex_sequence(d: dict):
+def ex_request_flow(d: dict):
     owned, items = [], []
     for key, p in dicts(d, "participants"):
         items.append((f"participant:{key}", named(p, "name", "title", "label") or key, p))
@@ -360,7 +368,7 @@ EXTRACTORS = {
     "architecture": ex_architecture,
     "database": ex_database,
     "langgraph": ex_langgraph,
-    "sequence": ex_sequence,
+    "request-flow": ex_request_flow,
     "flowchart": ex_flowchart,
     "release-pipeline": ex_release_pipeline,
     "ui": ex_ui,
@@ -372,7 +380,7 @@ def read_design(path: Path) -> dict:
     data, problem = extract_json(text)
     title_tag = re.search(r"<title>(.*?)</title>", text, re.S)
     meta = (data or {}).get("meta") if isinstance((data or {}).get("meta"), dict) else {}
-    kind = meta.get("kind") if isinstance(meta.get("kind"), str) else "other"
+    kind = kind_name(meta.get("kind")) if isinstance(meta.get("kind"), str) else "other"
     design = {
         "path": path,
         "text": text,
@@ -425,6 +433,7 @@ def cross_reference(designs: list[dict]) -> tuple[list[dict], list[dict]]:
                 if not isinstance(link, dict) or not isinstance(link.get("kind"), str) or not isinstance(link.get("name"), str):
                     findings.append({"level": "error", "design": d["id"], "select": select, "text": f"`{label}` has a link that is not `{{kind, name}}`"})
                     continue
+                link = dict(link, kind=kind_name(link["kind"]))
                 if link["kind"] not in kinds:
                     findings.append({"level": "warn", "design": d["id"], "select": select, "text": f"`{label}` links to `{link['name']}` in a {link['kind']} design, and this kit holds none"})
                     continue
@@ -511,7 +520,7 @@ def write_hub(hub: Path, designs: list[dict], names: list[dict], findings: list[
     hub.write_text(html, encoding="utf-8")
 
 
-ORDER = ["architecture", "database", "langgraph", "sequence", "flowchart", "release-pipeline"]
+ORDER = ["architecture", "database", "langgraph", "request-flow", "flowchart", "release-pipeline"]
 
 
 def folder(directory: Path, hub: Path) -> list[Path]:
@@ -523,7 +532,7 @@ def folder(directory: Path, hub: Path) -> list[Path]:
         data, problem = extract_json(p.read_text(encoding="utf-8"))
         if problem:
             continue
-        kind = (data.get("meta") or {}).get("kind") if isinstance(data.get("meta"), dict) else None
+        kind = kind_name((data.get("meta") or {}).get("kind")) if isinstance(data.get("meta"), dict) else None
         if kind == "kit":
             continue
         found.append((ORDER.index(kind) if kind in ORDER else len(ORDER), p.name, p))

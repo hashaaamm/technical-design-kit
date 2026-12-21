@@ -1,7 +1,7 @@
 {
   "name": "technical-design-kit",
   "version": "0.4.0",
-  "description": "A technical diagramming tool for coding agents. It adds a visual layer to your planning before you build: architecture, database, agent graph, sequences, flowcharts, release pipeline and screens, each a self-contained HTML page, and a hub that shows them on one screen and cross-checks their names.",
+  "description": "A technical diagramming tool for coding agents. It adds a visual layer to your planning before you build: architecture, database, agent graph, request flows, flowcharts, release pipeline and screens, each a self-contained HTML page, and a hub that shows them on one screen and cross-checks their names.",
   "author": {
     "name": "hashaaamm",
     "url": "https://github.com/hashaaamm"
