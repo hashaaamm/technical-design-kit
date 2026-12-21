@@ -9,14 +9,19 @@ only. For each file it:
   <script type="application/json" id="design-data"> and ends at the next line </script>,
   and parses it as JSON;
 - checks it against the schema in schema.md: sources, the library and its mapping, principles,
-  directions and their tokens, fonts, components and their examples, screens and their states;
+  directions and their tokens (the fixed roles and the product's own, in both themes), fonts and
+  each embedded file, components and their examples, screens and their states;
 - checks every id it names exists: a screen's principles, a note's principle, a proposal's open
   question (read from the "Open questions" card of the page), the chosen direction, and where
   every data-go in a screen leads;
 - warns where a first look would disappoint: the recommended (or chosen) direction showing a font
-  that is not embedded with no open question saying why, no component drawn as an example, a
-  screen with several states and nothing to click, two states with the same markup, lorem ipsum;
-- computes the contrast of every declared colour pair in every direction, light and dark;
+  that is not embedded with no open question saying why, or embedded in one weight only, no
+  component drawn as an example, a screen with several states and nothing to click, two states
+  with the same markup, lorem ipsum, a var(--name) nothing defines;
+- computes the contrast of the nine pairs every design is checked on and of every declared pair,
+  in every direction, light and dark;
+- does not render: whether a state's content fits its height is the page's to say (the mark on
+  the frame, the banner, window.designOverflows()), not this script's;
 - checks the page and its screens load nothing from the network, and that no screen carries a
   script, an event handler or a javascript: address;
 - warns when the template's example (Parcel desk) is still in a design
@@ -41,13 +46,23 @@ TOKENS = [
     "destructive", "destructive-foreground", "success", "success-foreground", "warning", "warning-foreground",
     "border", "input", "ring",
 ]
-DEFAULT_PAIRS = [
-    {"fg": "foreground", "bg": "background", "use": "body"},
-    {"fg": "card-foreground", "bg": "card", "use": "body"},
-    {"fg": "muted-foreground", "bg": "background", "use": "body"},
-    {"fg": "primary-foreground", "bg": "primary", "use": "body"},
-    {"fg": "destructive-foreground", "bg": "destructive", "use": "body"},
+# The pairs every design is checked on, declared or not; contrast adds to them, or restates one to change its use
+BASE_PAIRS = [
+    {"fg": fg, "bg": bg, "use": "body"}
+    for fg, bg in [
+        ("foreground", "background"), ("card-foreground", "card"), ("muted-foreground", "background"),
+        ("primary-foreground", "primary"), ("secondary-foreground", "secondary"), ("accent-foreground", "accent"),
+        ("destructive-foreground", "destructive"), ("success-foreground", "success"), ("warning-foreground", "warning"),
+    ]
 ]
+# The product's own colour tokens: kebab-case, and never a name the page gives a variable of its own
+TOKEN_NAME = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
+PAGE_VARS = {"radius", "space", "font-sans", "font-display", "font-mono", "control-h", "shadow-sm", "shadow-md", "row-pad", "scrim", "frame-h"}
+PAGE_VAR_PREFIXES = ("fs-", "lh-", "fw-")
+VAR_USE = re.compile(r"var\(\s*--([A-Za-z0-9_-]+)\s*([,)])")
+VAR_DEF = re.compile(r"--([A-Za-z0-9_-]+)\s*:")
+FONT_DATA = re.compile(r"data:(?:font/(?:woff2|woff|ttf|otf)|application/(?:font-woff2?|x-font-\w+|octet-stream))")
+WEIGHT_RANGE = re.compile(r"^([1-9]\d{0,3}) ([1-9]\d{0,3})$")
 SCALE = ["h1", "h2", "h3", "body", "small"]
 DEVICES = {"desktop", "tablet", "mobile"}
 DENSITIES = {"compact", "comfortable", "spacious"}
@@ -221,6 +236,22 @@ def check_markup(r: Report, where: str, text: object, what: str) -> None:
             r.err(where, f"{what} has {name}: a screen is a picture, and runs nothing and loads nothing")
 
 
+def check_font_data(r: Report, where: str, data: object) -> None:
+    if not isinstance(data, str) or not data.startswith("data:"):
+        r.err(where, "data must be a data: URI (the font file itself, base64), never an address")
+    elif not FONT_DATA.match(data):
+        r.warn(where, "data is not a font type (font/woff2 is expected)")
+
+
+def one_weight(f: dict) -> bool:
+    """An embedded font that holds a single static weight, so every other weight is synthesised by the browser."""
+    files = f.get("files")
+    if isinstance(files, list) and files:
+        upright = [x for x in files if isinstance(x, dict) and x.get("style", "normal") == "normal"] or [x for x in files if isinstance(x, dict)]
+        return len({str(x.get("weight")) for x in upright}) == 1 and not any(isinstance(x.get("weight"), str) for x in upright)
+    return bool(f.get("data"))
+
+
 def check_font(r: Report, where: str, f: object, questions: set[str]) -> None:
     if not isinstance(f, dict) or not isinstance(f.get("family"), str):
         r.err(where, "a font needs family")
@@ -231,24 +262,53 @@ def check_font(r: Report, where: str, f: object, questions: set[str]) -> None:
             r.err(where, "fallback needs why: what was looked for and why no file can be embedded")
         elif fb.get("question") not in questions:
             r.err(where, f"fallback names question {fb.get('question')!r}, which is not a row of the Open questions card")
-        if f.get("data") is not None:
+        if f.get("data") is not None or f.get("files"):
             r.err(where, "an embedded font has no fallback: drop fallback")
     stack = f.get("stack")
     data = f.get("data")
+    files = f.get("files")
     if data is not None:
-        if not isinstance(data, str) or not data.startswith("data:"):
-            r.err(where, "data must be a data: URI (the font file itself, base64), never an address")
-        else:
-            if not re.match(r"data:(?:font/(?:woff2|woff|ttf|otf)|application/(?:font-woff2?|x-font-\w+|octet-stream))", data):
-                r.warn(where, "data is not a font type (font/woff2 is expected)")
-            for key in ("licence", "source"):
-                if not isinstance(f.get(key), str) or not f[key]:
-                    r.err(where, f"an embedded font needs {key}: where it comes from, and the terms that allow embedding it")
+        check_font_data(r, where, data)
+    if files is not None:
+        if data is not None:
+            r.err(where, "both data and files: keep files (one entry per weight), or the single data")
+        if not isinstance(files, list) or not files:
+            r.err(where, "files must be a non-empty list of { weight, style, data }: one embedded file per weight and style")
+            files = []
+        faces: set[tuple[str, str]] = set()
+        for i, x in enumerate(files):
+            fw = f"{where}.files[{i}]"
+            if not isinstance(x, dict):
+                r.err(fw, "a font file is an object: { weight, style, data }")
+                continue
+            w = x.get("weight")
+            ok_w = (isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= 1000) or (
+                isinstance(w, str) and (m := WEIGHT_RANGE.match(w)) is not None and int(m.group(1)) < int(m.group(2)) <= 1000)
+            if not ok_w:
+                r.err(fw, f"weight is {w!r}: a number from 1 to 1000 (400, 600, 700), or the range of a variable font as \"100 900\"")
+            style = x.get("style", "normal")
+            if style not in ("normal", "italic", "oblique"):
+                r.err(fw, f"style is {style!r}: normal (the default), italic or oblique")
+            if (str(w), str(style)) in faces:
+                r.err(fw, f"weight {w} {style} is given twice")
+            faces.add((str(w), str(style)))
+            if x.get("data") is None:
+                r.err(fw, "needs data: the font file itself as a data: URI (in the working folder, file)")
+            else:
+                check_font_data(r, fw, x["data"])
+            if "source" in x and (not isinstance(x["source"], str) or not x["source"]):
+                r.err(fw, "source is a string: where this file came from")
+    if data is not None or files:
+        if not isinstance(f.get("licence"), str) or not f["licence"]:
+            r.err(where, "an embedded font needs licence: the terms that allow embedding it")
+        sourced = isinstance(f.get("source"), str) and f["source"]
+        if not sourced and not (files and all(isinstance(x, dict) and isinstance(x.get("source"), str) and x["source"] for x in files)):
+            r.err(where, "an embedded font needs source: where it comes from (on the font, or on every one of its files)")
     if not isinstance(stack, str) or not stack.strip():
         r.err(where, f"{f['family']} needs stack: the fallback the page uses when the font is not there")
     elif not GENERIC.search(stack.strip().rstrip(";")):
         r.warn(where, f"the stack for {f['family']} does not end in a generic family (sans-serif, serif, monospace, system-ui)")
-    elif data is None and f["family"] not in stack:
+    elif data is None and not files and f["family"] not in stack:
         r.warn(where, f"the stack does not name {f['family']} itself")
 
 
@@ -261,6 +321,8 @@ def check_direction(r: Report, d: object, pairs: list, questions: set[str]) -> s
         r.err(where, "needs a name")
     if not d.get("idea"):
         r.warn(where, "no idea: one line that says what this direction is")
+    if d.get("proposed") and d["proposed"] is not True and d["proposed"] not in ("light", "dark"):
+        r.err(where, f"proposed is {d['proposed']!r}: true for the whole direction, or \"light\" or \"dark\" for the one theme no source gives")
     check_proposal(r, where, d, questions)
     for m in ("light", "dark"):
         t = d.get(m)
@@ -273,6 +335,19 @@ def check_direction(r: Report, d: object, pairs: list, questions: set[str]) -> s
         for k, v in t.items():
             if not isinstance(v, str) or not HEX.match(v):
                 r.err(f"{where}.{m}", f"{k} is {v!r}: write a colour as #rrggbb")
+            if k in TOKENS:
+                continue
+            # One of the product's own tokens
+            if not isinstance(k, str) or not TOKEN_NAME.match(k):
+                r.err(f"{where}.{m}", f"{k!r} is not a token name: the product's own tokens are kebab-case (success-soft, brand-soft)")
+            elif k in PAGE_VARS or k.startswith(PAGE_VAR_PREFIXES):
+                r.err(f"{where}.{m}", f"{k!r} is a variable the page sets itself: give the product's token another name")
+            other = "dark" if m == "light" else "light"
+            if isinstance(d.get(other), dict) and k not in d[other]:
+                r.err(f"{where}.{other}", f"missing {k}: one of the product's own tokens is given in both themes ({m} has it)")
+            base = k[: -len("-foreground")] if k.endswith("-foreground") else None
+            if m == "light" and base in t and not any(p["fg"] == k and p["bg"] == base for p in pairs):
+                r.warn(where, f"{k} on {base} is not in contrast: declare the pair, so the text on the product's own colour is checked")
         for p in pairs:
             fg, bg = t.get(p["fg"]), t.get(p["bg"])
             if not (isinstance(fg, str) and isinstance(bg, str) and HEX.match(fg) and HEX.match(bg)):
@@ -316,6 +391,40 @@ def check_direction(r: Report, d: object, pairs: list, questions: set[str]) -> s
     if "shadow" in d and not (isinstance(d["shadow"], dict) and all(isinstance(v, str) for v in d["shadow"].values())):
         r.err(where, "shadow must be an object of CSS box-shadows (sm, md)")
     return d["id"]
+
+
+def check_vars(r: Report, d: dict, dirs: list) -> None:
+    """Every var(--name) in the markup and CSS is a token of every direction, a variable of the page, or defined there."""
+    texts: list[tuple[str, str]] = [("css", d.get("css"))]
+    for c in d.get("components") or []:
+        for x in (c.get("examples") or []) if isinstance(c, dict) else []:
+            if isinstance(x, dict):
+                texts += [(f"components.{c.get('id')}.examples.{x.get('id')}", x.get(k)) for k in ("html", "css")]
+    for s in d.get("screens") or []:
+        if not isinstance(s, dict):
+            continue
+        texts.append((f"screens.{s.get('id')}", s.get("css")))
+        for st in s.get("states") or []:
+            if isinstance(st, dict):
+                texts += [(f"screens.{s.get('id')}.states.{st.get('id')}", st.get(k)) for k in ("html", "css")]
+    texts = [(w, t) for w, t in texts if isinstance(t, str)]
+    local = {n for _, t in texts for n in VAR_DEF.findall(t)}
+    themes = [(x.get("id"), m, x[m]) for x in dirs if isinstance(x, dict) for m in ("light", "dark") if isinstance(x.get(m), dict)]
+    own_anywhere = {k for _, _, t in themes for k in t if k not in TOKENS}
+    seen: set[tuple[str, str]] = set()
+    for where, text in texts:
+        for name, after in VAR_USE.findall(text):
+            if name in TOKENS or name in PAGE_VARS or name.startswith(PAGE_VAR_PREFIXES) or name in local or (where, name) in seen:
+                continue
+            seen.add((where, name))
+            if name in own_anywhere:
+                without = sorted({str(i) for i, _, t in themes if name not in t})
+                if without:
+                    r.err(where, f"var(--{name}) is one of the product's own tokens, and direction {', '.join(without)} does not give it: "
+                                 "one markup draws every direction, so every direction gives every token the markup uses")
+            elif after == ")":
+                r.warn(where, f"var(--{name}) is no token of the design and no variable of the page: it draws nothing "
+                              "(a product's own token goes in light and dark of every direction)")
 
 
 def check_design(d: object, questions: set[str]) -> Report:
@@ -371,13 +480,23 @@ def check_design(d: object, questions: set[str]) -> Report:
         else:
             check_source(r, where, p["source"], docs)
 
-    pairs = d.get("contrast", DEFAULT_PAIRS)
-    if not isinstance(pairs, list) or not all(isinstance(p, dict) and p.get("fg") in TOKENS and p.get("bg") in TOKENS for p in pairs):
+    declared = d.get("contrast", [])
+    if not isinstance(declared, list) or not all(isinstance(p, dict) and isinstance(p.get("fg"), str) and isinstance(p.get("bg"), str) for p in declared):
         r.err("contrast", "each pair needs fg and bg, both token names, and use (body or ui)")
-        pairs = DEFAULT_PAIRS
-    for p in pairs:
+        declared = []
+    for p in declared:
         if p.get("use", "body") not in ("body", "ui"):
             r.err("contrast", f"use {p.get('use')!r} must be body or ui")
+        for side in ("fg", "bg"):
+            if p[side] in TOKENS:
+                continue
+            without = [x.get("id") for x in d.get("directions") or [] if isinstance(x, dict)
+                       and any(isinstance(x.get(m), dict) and p[side] not in x[m] for m in ("light", "dark"))]
+            if without:
+                r.err("contrast", f"{p['fg']} on {p['bg']}: {side} {p[side]!r} is not a token of direction {', '.join(str(x) for x in without)}: "
+                                  "a pair names one of the fixed roles, or one of the product's own tokens that every direction gives")
+    restated = {(p["fg"], p["bg"]) for p in declared}
+    pairs = [p for p in BASE_PAIRS if (p["fg"], p["bg"]) not in restated] + declared
 
     dirs = d.get("directions")
     dids: set[str] = set()
@@ -410,7 +529,11 @@ def check_design(d: object, questions: set[str]) -> Report:
     shown = next((x for x in dirs if isinstance(x, dict) and x.get("id") == chosen), None) or (recs[0] if recs else None)
     if isinstance(shown, dict) and isinstance(shown.get("fonts"), dict):
         for role, f in shown["fonts"].items():
-            if not isinstance(f, dict) or f.get("data") or SYSTEM_FONT.match(str(f.get("family", "")).strip()):
+            if isinstance(f, dict) and role in ("sans", "display") and one_weight(f):
+                r.warn(f"directions.{shown['id']}.fonts.{role}",
+                       f"{f.get('family')} is embedded in one weight, so the {'chosen' if chosen else 'recommended'} direction shows every other weight synthesised by the browser "
+                       "(a faked bold): embed each weight the sources use as files (weight, data), when the project has the files and their licence allows")
+            if not isinstance(f, dict) or f.get("data") or f.get("files") or SYSTEM_FONT.match(str(f.get("family", "")).strip()):
                 continue
             if not (isinstance(f.get("fallback"), dict) and f["fallback"].get("question")):
                 r.warn(f"directions.{shown['id']}.fonts.{role}",
@@ -556,6 +679,7 @@ def check_design(d: object, questions: set[str]) -> Report:
                 if key in seen:
                     r.warn(f"{where}.states.{st.get('id')}", f"the same markup as state {seen[key]}: a state must look different")
                 seen.setdefault(key, str(st.get("id")))
+    check_vars(r, d, dirs)
     # Where every data-go leads, and whether each screen can be clicked through
     known = {s["id"]: {st["id"] for st in s.get("states") or [] if isinstance(st, dict) and isinstance(st.get("id"), str)}
              for s in screens if isinstance(s, dict) and isinstance(s.get("id"), str)}
@@ -636,7 +760,7 @@ def check_file(path: Path) -> bool:
               f"{len(screens)} screens, {n_states} states, {len(data.get('components', []))} component rules "
               f"({sum(len(c.get('examples') or []) for c in data.get('components', []) if isinstance(c, dict))} examples), "
               f"{sum(len(GO.findall(st.get('html') or '')) for s in screens for st in s.get('states', []))} click-throughs, {len(qp.ids)} open questions")
-        print("  ok    contrast: every declared pair meets its minimum in every direction, light and dark" if not any("WCAG" in w for w in r.warnings) else "  ok    contrast: no pair below 3:1 for body text (see the warnings)")
+        print("  ok    contrast: every checked pair meets its minimum in every direction, light and dark" if not any("WCAG" in w for w in r.warnings) else "  ok    contrast: no pair below 3:1 for body text (see the warnings)")
     return ok and not r.errors
 
 

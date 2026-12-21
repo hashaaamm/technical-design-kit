@@ -116,9 +116,14 @@ person has agreed to it.
    idiom, only where the sources leave the library open), each with a one-line idea. A direction that departs from the sources is a proposal.
 3. **The tokens** per direction, light and dark: the roles in [`schema.md`](schema.md), the fonts,
    the scale, radius, spacing, shadow and density. Take values from the sources first; where they
-   give a brand colour but no scale, derive the rest and say so.
-4. **Contrast.** Declare the pairs that carry text and controls. Fix a failing pair in the tokens,
-   not in the screens.
+   give a brand colour but no scale, derive the rest and say so. A colour the sources name that is
+   none of the roles (a soft status background, a brand tint) keeps the product's own name as a
+   token of its own; never squeeze it into a role. When the sources give one theme and not the
+   other, derive the missing one and mark that theme alone as the proposal (`"proposed": "dark"`
+   with its open question), not the whole direction.
+4. **Contrast.** Nine pairs are always checked; declare every other pair that carries text and
+   controls ([`schema.md`](schema.md), "Contrast pairs"). Fix a failing pair in the tokens, not in
+   the screens.
 5. **The components**: the rules for each (variants, wording, what each state looks like) from the
    sources, and which of the product's own parts recur across screens or carry its character:
    those are drawn as components with examples of their states.
@@ -166,7 +171,9 @@ regenerate, so keep it outside the repository (a temporary folder) unless the pe
    clickable:** `data-go="<state id>"` or `data-go="<screen id>:<state id>"` on the primary
    action, the navigation, a row that opens its detail, the "Try again" of an error, so a reader
    walks through the screens by clicking. No scripts, event handlers or outside addresses
-   (`schema.md`, "Writing screen markup").
+   (`schema.md`, "Writing screen markup"). Leave a state's `height` out, so its frame fits its
+   content, and let the outer element fill it with `min-height: var(--frame-h)`. A dialog's
+   backdrop is `backdrop backdrop-over`, or `var(--scrim)`: never a token, which inverts in dark.
 5. **The product's own components.** Every part that appears in more than one screen, or carries
    the product's character (a status badge with its words, a timeline, a chat message, a metric
    card), is a component with `classes` and `examples`: one file per state or variant that matters,
@@ -176,8 +183,10 @@ regenerate, so keep it outside the repository (a temporary folder) unless the pe
 6. **Fonts.** Find the files before settling for a fallback: in the repository (a fonts folder, the
    public or static folder) and in installed dependencies (a font package's files, for example
    under `node_modules/@fontsource*/files/` or a theme package). When a file exists and its licence
-   allows redistribution (read the licence file beside it), copy one weight as `.woff2` into
-   `fonts/`, point the font at it with `file`, and name `licence` and `source`. Only when there is
+   allows redistribution (read the licence file beside it), copy each weight the sources and the
+   type scale use as `.woff2` into `fonts/` and list them as the font's `files` (`weight`, `file`),
+   or one variable file with its range, and name `licence` and `source`. With one weight only,
+   every other weight is faked by the browser, and the checker says so. Only when there is
    no file, or the licence does not allow it, declare the font with its stack and a `fallback`
    (why, and the open question asking for the file). Never point at a font server, and never
    download a font from the network without the person's yes.
@@ -198,19 +207,28 @@ cannot be met, say which and why.
 
 1. **The checker.** `python3 -I <this skill's folder>/check_design.py <file>` passes, and every
    warning is either fixed or answered in an open question. It checks what can be checked
-   mechanically: the JSON, every id and `data-go` target, sources, tokens, contrast, safety, fonts
-   embedded or their fallback recorded, examples present, a clickable path in each screen, states
-   that differ, no lorem ipsum, no leftover of the template's example.
+   mechanically: the JSON, every id and `data-go` target, sources, tokens (the product's own in
+   both themes and in every direction that uses them), contrast, safety, fonts embedded (and in
+   more than one weight) or their fallback recorded, examples present, a clickable path in each
+   screen, states that differ, no lorem ipsum, no leftover of the template's example. It does not
+   render, so it never says whether a state fits its frame.
 2. **Render it.** Open the file in a browser (serve its folder on `127.0.0.1` if the browser tool
    will not open a file from disk, and stop the server after). No script error in the console, no
-   "design data has problems" banner. If you cannot render it, say so plainly; never say it works
-   unseen.
+   "design data has problems" banner. That banner also lists every state whose content is taller
+   than the `height` it gives, which the checker cannot see: with a browser tool that runs script,
+   `window.designOverflows()` must return an empty list (a frame says the same in its
+   `data-overflow`). Raise the `height` or leave it out. If you cannot render it, say so plainly;
+   never say it works unseen.
 3. **Every screen at 100%, in the recommended direction, Light and Dark.** Open each screen with
-   Open (or Zoom 100%), switch every state, and both themes with the page's switch. With more than
+   Open (Real size; its arrows, or the left and right keys, step through every state of every
+   screen), and both themes with the page's switch. With more than
    about twenty state and theme pairs, look at every default state in both themes, every state
    that has its own layout (a dialog, a long page, an error) in one theme, and say in the hand-over
    exactly which you did not open. Reload the page after each rebuild. At real size:
-   - no text cut off, overflowing its box, or wrapping where it should not;
+   - no text cut off, overflowing its box, or wrapping where it should not, and no frame marked
+     "Content is N px taller than this frame";
+   - a dialog's backdrop darkens the screen behind it in Dark as in Light;
+   - a theme marked as a proposal shows its mark in that theme, and only there;
    - the copy is the product's own, from the sources;
    - each state looks different from the others at a glance, and says what it is;
    - clicking the main path moves through the states it should (`data-go`);

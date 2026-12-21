@@ -25,7 +25,7 @@ in the "Open questions" card.
 | `docs` | `{ "<docId>": { "name", "path", "what" } }` | The sources read, in the Overview. `path` is where it is (a file, a folder, a URL to a document; empty for a conversation) |
 | `library` | `{ "id", "name", "version", "source", "map" }` | The component library the screens are drawn in the idiom of, and where that was read. `id` is any library, or `"none"`. `map` (below) adds to or overrides the mapping from the page's classes to the library's components |
 | `principles` | list of principles | The UX principles table; each screen and component cites them |
-| `contrast` | list of `{ "fg", "bg", "use" }` | The colour pairs checked in every direction. Default: five body-text pairs (below) |
+| `contrast` | list of `{ "fg", "bg", "use" }` | The colour pairs checked in every direction, on top of the nine that are always checked (below) |
 | `directions` | list of directions | The direction switcher, Look, Components, Compare, Hand-off |
 | `components` | list of components | The product's own components (rules and examples) above the primitives, and the hand-off's component rules |
 | `rules` | `{ "do": [...], "dont": [...] }` | The hand-off's do and don't for the whole UI |
@@ -63,9 +63,22 @@ and the checker reads their ids.
 `fg` and `bg` are token names; `use` is `body` (text at body size: WCAG AA needs 4.5:1) or `ui`
 (large text, icons, borders and focus rings: 3:1). The page computes every pair, light and dark,
 with the WCAG 2 formula and shows pass or fail. The checker warns below the minimum, and errors
-when a `body` pair is below 3:1. With no `contrast`, the pairs are `foreground` on `background`,
-`card-foreground` on `card`, `muted-foreground` on `background`, `primary-foreground` on `primary`
-and `destructive-foreground` on `destructive`.
+when a `body` pair is below 3:1.
+
+**Which pairs.** Nine are checked in every design as `body`, declared or not, by the page and by
+the checker: `foreground` on `background`, `muted-foreground` on `background`, and every role's
+own foreground on it: `card-foreground` on `card`, `primary-foreground` on `primary`,
+`secondary-foreground` on `secondary`, `accent-foreground` on `accent`, `destructive-foreground` on
+`destructive`, `success-foreground` on `success`, `warning-foreground` on `warning`. So a status
+foreground on its status colour is always checked: the hand-off gives the two to the library as a
+pair. Nothing has to be declared for them; restate one in `contrast` only to change its `use`
+(a `success-foreground` that is only ever an icon is `ui`).
+
+`contrast` holds what is declared on top: every other combination the screens put text, an icon
+or a border on. That is text on a surface other than its own (`muted-foreground` on `muted` or on
+`card`), a colour used as text or as a line (`primary`, `destructive` or `ring` on `background`),
+and every pair that involves one of the product's own tokens (below), which are checked only when
+declared. A pair may name a product's own token when every direction gives it.
 
 ## Directions
 
@@ -75,9 +88,9 @@ and `destructive-foreground` on `destructive`.
 | `idea` | string | One line: what this look is and why |
 | `feel` | list of strings | Three or so words, as chips |
 | `recommended` | `true` | Marks the one you recommend |
-| `proposed`, `question` | `true`, an open question id | A direction that departs from the sources (another library, a colour the brand does not name) |
+| `proposed`, `question` | `true`, `"light"` or `"dark"`; an open question id | `true`: a direction that departs from the sources (another library, a colour the brand does not name). `"dark"` or `"light"`: only that theme is a proposal, because the sources give the other and say nothing of this one; the page then shows the mark only where that theme is shown (the screens in that theme, its half of the Look view, its block of the hand-off). `question` names the row either way |
 | `library` | string | Draw this direction in another library's idiom than `library.id`, to compare |
-| `light`, `dark` | `{ "<token>": "#rrggbb" }` | Every token below, for each theme |
+| `light`, `dark` | `{ "<token>": "#rrggbb" }` | Every token below, for each theme, and the product's own tokens after them |
 | `fonts` | `{ "sans", "display", "mono" }` | Each a font (below); `sans` is required |
 | `scale` | list of `{ "name", "size", "line", "weight" }` | The type scale. Names `display`, `h1`, `h2`, `h3`, `body`, `small`, `caption`; screens use them as `.t-<name>` |
 | `radius` | CSS length | The base radius. Controls use it; cards use 1.5 times it |
@@ -92,14 +105,32 @@ The tokens, each required in `light` and `dark`: `background`, `foreground`, `ca
 They are the roles most component libraries theme by; the hand-off maps them onto the library's
 own keys.
 
+**The product's own tokens.** A colour the sources name that is none of these roles (a soft status
+background, a `brand-soft`, a chart colour) goes in `light` and `dark` beside them, under the
+product's own name. Never squeeze it into a fixed role it is not, and never write it as a raw
+colour in a screen. The name is kebab-case (`success-soft`), not a fixed role and not a variable
+the page sets itself (`radius`, `space`, `scrim`, `frame-h`, `control-h`, `row-pad`, `font-*`,
+`shadow-*`, `fs-*`, `lh-*`, `fw-*`). A token given in one theme is given in the other, and a token
+the markup or a contrast pair uses is given by every direction, since one markup draws them all
+(an alternative direction derives its own value). The page emits each as a CSS variable like the
+fixed ones (`var(--success-soft)`), shows them in the Look view under "Product's own", and writes
+them into every hand-off export: the CSS variables, the theme file, `tokens.json` and each build
+brief. They are checked for contrast only in the pairs `contrast` declares.
+
+**The backdrop.** `--scrim` is the page's own variable for what dims the screen behind a dialog
+or a sheet: black at 45% in light and 66% in dark, so it darkens in both. It is not a token of the
+design and is not set in `light` or `dark`. Never build a backdrop from `--foreground` or another
+token: tokens invert between themes, and the backdrop turns into a light wash in dark.
+
 ### Fonts
 
 | Key | Shape | Meaning |
 | --- | --- | --- |
 | `family` | string | The family name |
 | `stack` | string | Required: the CSS font stack, the family first and a generic family last. The page draws with it |
-| `data` | `data:font/woff2;base64,...` | The font file itself, embedded, so the page shows the real face with no network. In the working folder, `"file": "fonts/<name>.woff2"` in its place |
-| `licence`, `source` | strings | Required with `data`: the licence that allows redistributing it (SIL Open Font License, Apache 2.0, ...), and where the file came from (`node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2`, `public/fonts/...`) |
+| `data` | `data:font/woff2;base64,...` | The font file itself, embedded, so the page shows the real face with no network: the form for a font with one file. In the working folder, `"file": "fonts/<name>.woff2"` in its place |
+| `files` | list of `{ "weight", "style", "data", "source" }` | In place of `data`, one embedded file per weight and style, so a bold heading is the real bold. `weight` is a number (`400`, `600`, `700`), or the range of a variable font as `"100 900"`; `style` is `normal` (the default), `italic` or `oblique`; `data` is as above (`file` in the working folder); `source` is that file's own, when the font's `source` does not say it. The page writes one `@font-face` per file |
+| `licence`, `source` | strings | Required with `data` or `files`: the licence that allows redistributing it (SIL Open Font License, Apache 2.0, ...), and where the files came from (`node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2`, `public/fonts/...`). `source` is on the font, or on every one of its `files` |
 | `fallback` | `{ "why", "question" }` | Only for a font that is not embedded: what was looked for and why no file can be embedded, and the open question that asks for it |
 
 **Embed whenever you can.** A font is embedded when a file of it is available to the project (in
@@ -109,7 +140,14 @@ exception: the page draws with the first font of the stack the reader's computer
 beside every specimen and screen, and the font carries `fallback` with its open question. The
 checker warns when the recommended (or chosen) direction shows a font that is neither embedded nor
 so recorded; a family that is itself a system font (`system-ui`) needs neither. Never a URL to a
-font. One weight in `woff2` is usually enough to judge the look; name the weight in `source`.
+font.
+
+**Every weight the look uses.** A font with one file is drawn in that weight only: the browser
+fakes every other one, and a faked bold is not the heading the team will ship. Embed each weight
+the type scale and the sources use (often 400, 500, 600, 700) as `files`, or a variable font once
+with its range, when the files are available under the same rules. The checker warns when the
+recommended (or chosen) direction embeds `sans` or `display` in a single weight; `mono` is left
+alone. A font given as one `data` has no weight of its own: name the weight in `source`.
 
 ## Components
 
@@ -139,7 +177,7 @@ data.
 | `name` | string | The screen's name as the code will write it (a route name, a component name). Owned by this design |
 | `title`, `desc` | strings | The heading and one paragraph |
 | `route` | string | Shown in the frame's address bar |
-| `device` | `desktop`, `tablet` or `mobile` | The frame it opens in: 1280, 834 or 390 pixels wide, scaled to fit, or at 100% (the Zoom switch, and Open) |
+| `device` | `desktop`, `tablet` or `mobile` | The frame it opens in: 1280, 834 or 390 pixels wide, scaled to fit, or at 100% (the Zoom switch, and Open). Open shows one screen alone at real size or fitted to the window's width, with a switcher for the screen and the state (the left and right arrow keys step through every state of every screen), the direction and the theme |
 | `principles` | list of principle ids | Required, at least one: what the screen shows |
 | `notes` | list of `{ "n", "says", "principle" }` | Numbered notes, one list per screen, shared by all its states: a number means the same thing in every state. `data-note="<n>"` on an element of a state's markup draws the number on it (when the reader turns Notes on), and the list beside the screen shows only the notes of the state on show; give a part that only one state has a number of its own |
 | `css` | string | CSS for this screen only |
@@ -149,8 +187,20 @@ data.
 
 A state is `{ "id", "label", "html", "css", "desc", "route", "height" }`. `html` is the screen's markup
 in that state. `route` is the address this state shows when it differs from the screen's (a
-register state on a sign-in screen). `height` is the least height of its frame in pixels, for a
-state taller than the screen's others (a long summary, an open dialog).
+register state on a sign-in screen).
+
+`height` is optional, and best left out. With none, the frame is as tall as the state's content,
+and never shorter than a viewport of its width: 720 px for `desktop`, 1112 for `tablet`, 844 for
+`mobile`. Give `height` (200 to 4000) only when the sources fix the frame's height. The page sets
+`--frame-h` to that height, or to the viewport's, for the screen's outer element to fill:
+`min-height: var(--frame-h)`, never a number of its own.
+
+A `height` smaller than the content cuts nothing off, and it is said: the frame grows, carries
+"Content is N px taller than this frame" above it and `data-overflow="N"` on its `.frame`
+element, and the banner at the top of the page lists every such state. `window.designOverflows()`
+returns them all, for every direction, as `[{ screen, state, direction, height, over }]`: an
+empty list is the pass. The checker does not render, so it checks only that `height` is a number
+in range, never that the content fits.
 
 ### Writing screen markup
 
@@ -167,7 +217,7 @@ the page, and the page's cannot leak into it.
   `radio` (`is-checked`), `switch` (`is-on`); `tabs`, `tab` (`is-active`); `card`, `card-header`,
   `card-title`, `card-desc`, `card-content` (`flush`), `card-footer`; `badge` with `badge-secondary`,
   `badge-outline`, `badge-success`, `badge-warning`, `badge-destructive`; `alert`
-  (`alert-destructive`), `alert-title`; `backdrop`, `dialog`, `dialog-actions`; `table`
+  (`alert-destructive`), `alert-title`; `backdrop` (`backdrop-over` to lay it over the whole screen), `dialog`, `dialog-actions`; `table`
   (`is-selected` on a row); `toast`; `avatar`; `skeleton`; `separator`; `kbd`; `empty`,
   `empty-icon`; `navitem` (`is-active`).
 - **Type and layout helpers:** `t-display`, `t-h1`, `t-h2`, `t-h3`, `t-body`, `t-small`,
@@ -182,7 +232,12 @@ the page, and the page's cannot leak into it.
   checker errors on a target that does not exist and warns on a screen with several states and
   nothing to click.
 - **CSS variables** for anything custom: `var(--primary)`, `var(--radius)`, `var(--space)`,
-  `var(--font-mono)`, `var(--fs-h2)`, `var(--shadow-md)`, and so on. Never a raw colour.
+  `var(--font-mono)`, `var(--fs-h2)`, `var(--shadow-md)`, a product's own token
+  (`var(--success-soft)`), and so on. Never a raw colour. The checker errors on a product's own
+  token that some direction does not give, and warns on a `var(--name)` nothing defines.
+- **A dialog or a sheet over the screen:** the state's markup ends with
+  `<div class="backdrop backdrop-over"><div class="dialog">...</div></div>`. A backdrop of your
+  own is `background: var(--scrim)`.
 - **Never:** a `<script>`, an `on...=` attribute, a `javascript:` address, an `<iframe>`, `<form>`
   or `<link>`, an `@import`, or any address outside the page in `src`, `href` or `url()`. The
   checker refuses them, and the page strips them before drawing.
@@ -247,7 +302,7 @@ also brings the page up to date). `build` then `unpack` then `build` gives the s
 | `screens/<screen id>/screen.css` | A screen's `css`, when it has one |
 | `components/<component id>/<example id>.html` | An example's `html`: required for every example |
 | `components/<component id>/<example id>.css` | An example's `css`, when it has one |
-| `fonts/<file>.woff2` | A font file (`.woff2`, `.woff`, `.ttf`, `.otf`); its font says `"file": "fonts/<file>.woff2"` |
+| `fonts/<file>.woff2` | A font file (`.woff2`, `.woff`, `.ttf`, `.otf`); its font, or the entry of its `files`, says `"file": "fonts/<file>.woff2"` where the design file says `data`. `unpack` names them `fonts/<direction id>-<role>.woff2` for a single `data` and `fonts/<direction id>-<role>-<weight>.woff2` for each of `files` (`-italic` added, `100-900` for a range); any name in `fonts/` builds |
 
 `build` refuses a folder with a missing markup file, a value given both in `design.json` and in a
 file, a font file that is not in `fonts/`, or a `design.json` that does not parse, and names what

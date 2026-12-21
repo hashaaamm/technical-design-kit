@@ -159,6 +159,7 @@ button.link { font: inherit; color: var(--accent); background: none; border: 0; 
 .clip { overflow: hidden; position: relative; }
 .scaler { transform-origin: 0 0; }
 .fontnote { font-size: 12px; color: var(--warnc); background: var(--warn-bg); border-radius: 10px; padding: 6px 10px; }
+.overnote { margin: 0 0 8px; color: var(--bad); background: var(--bad-bg); }
 .notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .notes li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
 .notes .n { width: 20px; height: 20px; border-radius: 50%; background: var(--note); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
@@ -178,7 +179,7 @@ button.link { font: inherit; color: var(--accent); background: none; border: 0; 
 /* Open: one screen alone, at real size, over the page */
 .openmode { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; }
 .openbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); background: var(--surface); }
-.openbar h2 { font-size: 16px; margin-right: 8px; }
+.openbar select { max-width: 260px; font-weight: 600; }
 .openbody { flex: 1; overflow: auto; padding: 24px 16px 48px; }
 .openbody .frame { margin: 0 auto; }
 .openbar .spacer { flex: 1; }
@@ -255,7 +256,7 @@ body.in-kit #theme { display: none; }
         <h3>1 · Decided</h3>
         <ul class="plain">
           <li><b>The library is shadcn/ui:</b> the web app is already set up with it (<code>web/components.json</code>). Every direction is drawn in its idiom except Signal, which shows the Material idiom to compare (OQ-1).</li>
-          <li><b>Light and dark both ship:</b> every direction defines both, and every pair passes the contrast check.</li>
+          <li><b>Light and dark both ship:</b> every direction defines both, and every pair passes the contrast check. The look guideline gives Counter's light colours only, so its dark theme is a proposal (OQ-5).</li>
           <li><b>No direction chosen yet:</b> Counter is recommended; the product owner chooses after the comparison.</li>
         </ul>
       </article>
@@ -269,6 +270,7 @@ body.in-kit #theme { display: none; }
             <tr><td><b>OQ-2</b></td><td>On a phone, does the latest tracking event come before the map?</td><td>Product owner</td><td>The layout of <code>track-mobile</code></td><td>Latest event first (P8, a proposal)</td></tr>
             <tr><td><b>OQ-3</b></td><td>Where do toasts appear, and how long do they stay?</td><td>UX designer</td><td>The toast rule</td><td>Bottom right, 5 seconds (a proposal)</td></tr>
             <tr><td><b>OQ-4</b></td><td>Add the files of Inter and JetBrains Mono (both SIL Open Font License 1.1) to the repository, so the design and the app show the real faces?</td><td>Front-end lead</td><td>The type in every screen of Counter</td><td>The system fallback stacks, marked beside every screen</td></tr>
+            <tr><td><b>OQ-5</b></td><td>The look guideline names Counter's light colours only. Is the dark theme derived from them here the one to ship?</td><td>UX designer</td><td>The dark tokens in the hand-off</td><td>The derived dark theme, marked as a proposal wherever it is shown</td></tr>
           </tbody>
         </table></div>
         <p class="note">A proposal is never presented as decided: the page marks it, and it stays here until it is answered.</p>
@@ -293,7 +295,7 @@ body.in-kit #theme { display: none; }
 <template id="ui-base"><style>
 :host{display:block;contain:content}
 *,*::before,*::after{box-sizing:border-box}
-.ui{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-body);-webkit-font-smoothing:antialiased;text-align:left}
+.ui{position:relative;background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-body);-webkit-font-smoothing:antialiased;text-align:left}
 :where(.ui h1,.ui h2,.ui h3,.ui h4,.ui p){margin:0}
 .ui button,.ui input,.ui textarea{font:inherit;color:inherit}
 .ui a{color:inherit}
@@ -387,7 +389,8 @@ body.in-kit #theme { display: none; }
 .alert-destructive > .i{color:var(--destructive)}
 .alert-success > .i{color:var(--success)}
 /* Dialog */
-.backdrop{position:relative;padding:28px;background:color-mix(in srgb,var(--foreground) 35%,transparent);border-radius:var(--radius);display:grid;place-items:center}
+.backdrop{position:relative;padding:28px;background:var(--scrim);border-radius:var(--radius);display:grid;place-items:center}
+.backdrop-over{position:absolute;inset:0;z-index:30;border-radius:0}
 .dialog{width:100%;max-width:400px;background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:calc(var(--radius) * 1.5);box-shadow:var(--shadow-md);padding:calc(var(--space)*5);display:flex;flex-direction:column;gap:calc(var(--space)*3)}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 /* Table */
@@ -648,6 +651,21 @@ body.in-kit #theme { display: none; }
    "fg": "ring",
    "bg": "background",
    "use": "ui"
+  },
+  {
+   "fg": "destructive",
+   "bg": "destructive-soft",
+   "use": "ui"
+  },
+  {
+   "fg": "muted-foreground",
+   "bg": "destructive-soft",
+   "use": "body"
+  },
+  {
+   "fg": "muted-foreground",
+   "bg": "brand-soft",
+   "use": "body"
   }
  ],
  "directions": [
@@ -655,6 +673,8 @@ body.in-kit #theme { display: none; }
    "id": "counter",
    "name": "Counter",
    "recommended": true,
+   "proposed": "dark",
+   "question": "OQ-5",
    "idea": "Quiet and exact, like a well-kept service counter: neutral greys, one deep teal, roomy rows.",
    "feel": [
     "calm",
@@ -762,7 +782,9 @@ body.in-kit #theme { display: none; }
     "warning-foreground": "#ffffff",
     "border": "#e4e4e7",
     "input": "#d4d4d8",
-    "ring": "#0f766e"
+    "ring": "#0f766e",
+    "destructive-soft": "#fdecec",
+    "brand-soft": "#e6f4f1"
    },
    "dark": {
     "background": "#0b0f0f",
@@ -785,7 +807,9 @@ body.in-kit #theme { display: none; }
     "warning-foreground": "#2b1a02",
     "border": "#25302e",
     "input": "#34413f",
-    "ring": "#2dd4bf"
+    "ring": "#2dd4bf",
+    "destructive-soft": "#2b1414",
+    "brand-soft": "#0f2a27"
    }
   },
   {
@@ -888,7 +912,9 @@ body.in-kit #theme { display: none; }
     "warning-foreground": "#ffffff",
     "border": "#d8d6e3",
     "input": "#77768a",
-    "ring": "#4a4fc4"
+    "ring": "#4a4fc4",
+    "destructive-soft": "#ffedea",
+    "brand-soft": "#eceaff"
    },
    "dark": {
     "background": "#131318",
@@ -911,7 +937,9 @@ body.in-kit #theme { display: none; }
     "warning-foreground": "#462a00",
     "border": "#3a3946",
     "input": "#918fa3",
-    "ring": "#bfc2ff"
+    "ring": "#bfc2ff",
+    "destructive-soft": "#3b1614",
+    "brand-soft": "#25264f"
    }
   },
   {
@@ -1011,7 +1039,9 @@ body.in-kit #theme { display: none; }
     "warning-foreground": "#ffffff",
     "border": "#dcd9d2",
     "input": "#c9c5bc",
-    "ring": "#b45309"
+    "ring": "#b45309",
+    "destructive-soft": "#fbe9e7",
+    "brand-soft": "#fbefd5"
    },
    "dark": {
     "background": "#0f0e0d",
@@ -1034,7 +1064,9 @@ body.in-kit #theme { display: none; }
     "warning-foreground": "#1f1a02",
     "border": "#2e2b27",
     "input": "#3d3934",
-    "ring": "#f59e0b"
+    "ring": "#f59e0b",
+    "destructive-soft": "#2c1513",
+    "brand-soft": "#2b2110"
    }
   }
  ],
@@ -1585,7 +1617,13 @@ body.in-kit #theme { display: none; }
     {
      "id": "default",
      "label": "Default",
-     "html": "<div class=\"phone\"><header class=\"m-top\"><button class=\"btn btn-ghost btn-icon\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 12H5M11 6l-6 6 6 6\"/><\/svg><\/button><span class=\"strong\">Track a parcel<\/span><span class=\"m-sp\"><\/span><\/header><div class=\"m-body col gap-4\"><section class=\"card m-hero\"><div class=\"row between\"><span class=\"mono t-small\">PD-48213<\/span><span class=\"badge badge-secondary\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h11v10H3z\"/><path d=\"M14 9h4l3 3v4h-7\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><\/svg>In transit<\/span><\/div><div class=\"col gap-1\"><span class=\"t-caption muted\">Arrives<\/span><span class=\"t-h2\">Thursday 14 Nov<\/span><span class=\"muted num\">08:00 to 12:00<\/span><\/div><\/section><section class=\"latest\" data-note=\"1\"><span class=\"t-caption muted\">Latest<\/span><span class=\"strong\">Left the Northgate depot<\/span><span class=\"t-small muted\">On the van for 4021<\/span><span class=\"t-caption muted num\">07:41<\/span><\/section><div class=\"map\" aria-label=\"Map of the route\"><span class=\"map-pin\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z\"/><circle cx=\"12\" cy=\"9\" r=\"2.5\"/><\/svg><\/span><\/div><ol class=\"timeline\"><li class=\"tl is-now\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Left the Northgate depot<\/span><span class=\"t-caption muted\">On the van for 4021<\/span><\/div><span class=\"t-caption muted num\">07:41<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Sorted at the Northgate depot<\/span><\/div><span class=\"t-caption muted num\">05:12<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Collected from the warehouse<\/span><\/div><span class=\"t-caption muted num\">Sun 22:30<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Label made<\/span><span class=\"t-caption muted\">Northline, 1 parcel<\/span><\/div><span class=\"t-caption muted num\">Sun 18:04<\/span><\/li><\/ol><\/div><footer class=\"m-actions col gap-2\"><button class=\"btn btn-primary full\" data-note=\"2\">Change delivery day<\/button><button class=\"btn btn-secondary full\" data-go=\"assistant-chat:default\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16v11H9l-5 4z\"/><\/svg>Ask the assistant<\/button><\/footer><\/div>"
+     "html": "<div class=\"phone\"><header class=\"m-top\"><button class=\"btn btn-ghost btn-icon\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 12H5M11 6l-6 6 6 6\"/><\/svg><\/button><span class=\"strong\">Track a parcel<\/span><span class=\"m-sp\"><\/span><\/header><div class=\"m-body col gap-4\"><section class=\"card m-hero\"><div class=\"row between\"><span class=\"mono t-small\">PD-48213<\/span><span class=\"badge badge-secondary\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h11v10H3z\"/><path d=\"M14 9h4l3 3v4h-7\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><\/svg>In transit<\/span><\/div><div class=\"col gap-1\"><span class=\"t-caption muted\">Arrives<\/span><span class=\"t-h2\">Thursday 14 Nov<\/span><span class=\"muted num\">08:00 to 12:00<\/span><\/div><\/section><section class=\"latest\" data-note=\"1\"><span class=\"t-caption muted\">Latest<\/span><span class=\"strong\">Left the Northgate depot<\/span><span class=\"t-small muted\">On the van for 4021<\/span><span class=\"t-caption muted num\">07:41<\/span><\/section><div class=\"map\" aria-label=\"Map of the route\"><span class=\"map-pin\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z\"/><circle cx=\"12\" cy=\"9\" r=\"2.5\"/><\/svg><\/span><\/div><ol class=\"timeline\"><li class=\"tl is-now\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Left the Northgate depot<\/span><span class=\"t-caption muted\">On the van for 4021<\/span><\/div><span class=\"t-caption muted num\">07:41<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Sorted at the Northgate depot<\/span><\/div><span class=\"t-caption muted num\">05:12<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Collected from the warehouse<\/span><\/div><span class=\"t-caption muted num\">Sun 22:30<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Label made<\/span><span class=\"t-caption muted\">Northline, 1 parcel<\/span><\/div><span class=\"t-caption muted num\">Sun 18:04<\/span><\/li><\/ol><\/div><footer class=\"m-actions col gap-2\"><button class=\"btn btn-primary full\" data-note=\"2\" data-go=\"confirm\">Change delivery day<\/button><button class=\"btn btn-secondary full\" data-go=\"assistant-chat:default\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16v11H9l-5 4z\"/><\/svg>Ask the assistant<\/button><\/footer><\/div>"
+    },
+    {
+     "id": "confirm",
+     "label": "Confirm the day",
+     "desc": "A dialog over the screen. Its backdrop is `var(--scrim)`, which darkens in both themes.",
+     "html": "<div class=\"phone\"><header class=\"m-top\"><button class=\"btn btn-ghost btn-icon\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 12H5M11 6l-6 6 6 6\"/><\/svg><\/button><span class=\"strong\">Track a parcel<\/span><span class=\"m-sp\"><\/span><\/header><div class=\"m-body col gap-4\"><section class=\"card m-hero\"><div class=\"row between\"><span class=\"mono t-small\">PD-48213<\/span><span class=\"badge badge-secondary\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h11v10H3z\"/><path d=\"M14 9h4l3 3v4h-7\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><\/svg>In transit<\/span><\/div><div class=\"col gap-1\"><span class=\"t-caption muted\">Arrives<\/span><span class=\"t-h2\">Thursday 14 Nov<\/span><span class=\"muted num\">08:00 to 12:00<\/span><\/div><\/section><section class=\"latest\"><span class=\"t-caption muted\">Latest<\/span><span class=\"strong\">Left the Northgate depot<\/span><span class=\"t-small muted\">On the van for 4021<\/span><span class=\"t-caption muted num\">07:41<\/span><\/section><div class=\"map\" aria-label=\"Map of the route\"><span class=\"map-pin\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z\"/><circle cx=\"12\" cy=\"9\" r=\"2.5\"/><\/svg><\/span><\/div><ol class=\"timeline\"><li class=\"tl is-now\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Left the Northgate depot<\/span><span class=\"t-caption muted\">On the van for 4021<\/span><\/div><span class=\"t-caption muted num\">07:41<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Sorted at the Northgate depot<\/span><\/div><span class=\"t-caption muted num\">05:12<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Collected from the warehouse<\/span><\/div><span class=\"t-caption muted num\">Sun 22:30<\/span><\/li><li class=\"tl\"><span class=\"tl-dot\"><\/span><div class=\"col\"><span class=\"t-small strong\">Label made<\/span><span class=\"t-caption muted\">Northline, 1 parcel<\/span><\/div><span class=\"t-caption muted num\">Sun 18:04<\/span><\/li><\/ol><\/div><footer class=\"m-actions col gap-2\"><button class=\"btn btn-primary full\">Change delivery day<\/button><button class=\"btn btn-secondary full\" data-go=\"assistant-chat:default\"><svg class=\"i\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16v11H9l-5 4z\"/><\/svg>Ask the assistant<\/button><\/footer><div class=\"backdrop backdrop-over\"><div class=\"dialog\" role=\"dialog\" aria-label=\"Move the delivery day\"><h2 class=\"t-h3\">Move delivery to Friday 15 Nov?<\/h2><p class=\"t-small muted\">Northline brings it between 08:00 and 12:00. Nothing changes until you say yes.<\/p><div class=\"dialog-actions\"><button class=\"btn btn-ghost\" data-go=\"default\">Keep Thursday<\/button><button class=\"btn btn-primary\" data-go=\"default\">Move to Friday<\/button><\/div><\/div><\/div><\/div>"
     },
     {
      "id": "new",
@@ -1600,7 +1638,7 @@ body.in-kit #theme { display: none; }
    ]
   }
  ],
- "css": ".shell{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:820px}\n.side{display:flex;flex-direction:column;gap:6px;padding:16px 12px;border-right:1px solid var(--border);background:var(--card)}\n.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;padding:4px 8px 16px;letter-spacing:-.01em}\n.brand .mark{width:28px;height:28px;border-radius:var(--radius);background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center}\n.sidefoot{padding:8px;border-top:1px solid var(--border)}\n.main{display:flex;flex-direction:column;min-width:0}\n.topbar{display:flex;align-items:center;gap:12px;height:60px;padding:0 calc(var(--space)*6);border-bottom:1px solid var(--border)}\n.content{position:relative;display:flex;flex-direction:column;gap:calc(var(--space)*5);padding:calc(var(--space)*6)}\n.kpi{padding:calc(var(--space)*4)}\n.kpi-num{font-family:var(--font-display);font-size:var(--fs-h1);line-height:var(--lh-h1);font-weight:700;margin:6px 0 2px}\n.kpi-alert .kpi-num{color:var(--destructive)}\n.grid-main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:calc(var(--space)*5);align-items:start}\n.grid-detail{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:calc(var(--space)*5);align-items:start}\n.listrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}\n.listrow:last-child{border-bottom:0}\n.tablefoot{padding:12px 16px;border-top:1px solid var(--border)}\n.dl{display:grid;grid-template-columns:90px 1fr;gap:8px 12px;margin:0;font-size:var(--fs-small)}\n.dl dt{color:var(--muted-foreground)}.dl dd{margin:0}\n.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}\n.tl{display:grid;grid-template-columns:18px 1fr auto;gap:10px;padding:0 0 16px;position:relative}\n.tl::before{content:\"\";position:absolute;left:5px;top:14px;bottom:0;width:2px;background:var(--border)}\n.tl:last-child::before{display:none}\n.tl-dot{width:12px;height:12px;border-radius:50%;margin-top:4px;background:var(--card);border:2px solid var(--input)}\n.tl.is-now .tl-dot{background:var(--primary);border-color:var(--primary);box-shadow:0 0 0 4px var(--accent)}\n.content > .toast{position:absolute;right:24px;bottom:24px;width:380px}\n.chat{display:flex;flex-direction:column;min-height:900px;background:var(--background)}\n.chat-head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--card)}\n.avatar-brand{background:var(--primary);color:var(--primary-foreground)}\n.chat-body{flex:1;display:flex;flex-direction:column;gap:14px;padding:24px 20px}\n.msg{display:flex}.msg-me{justify-content:flex-end}\n.bubble{max-width:72%;padding:12px 14px;border-radius:calc(var(--radius) * 1.6);background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-sm)}\n.msg-me .bubble{background:var(--primary);color:var(--primary-foreground);border-color:transparent;border-bottom-right-radius:4px}\n.msg:not(.msg-me) .bubble{border-bottom-left-radius:4px}\n.sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}\n.chip{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-caption);padding:3px 9px;border-radius:999px;background:var(--muted);color:var(--muted-foreground)}\n.confirm{margin-top:12px;padding:12px;border-radius:var(--radius);background:var(--accent);color:var(--accent-foreground);display:flex;flex-direction:column;gap:10px}\n.notice{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px dashed var(--border);border-radius:var(--radius);background:var(--muted)}\n.composer{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--border);background:var(--card)}\n.phone{display:flex;flex-direction:column;min-height:844px;background:var(--background)}\n.m-top{display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-bottom:1px solid var(--border)}\n.m-sp{width:36px}\n.m-body{flex:1;padding:16px}\n.m-hero{padding:16px;display:flex;flex-direction:column;gap:14px;background:var(--primary);color:var(--primary-foreground);border-color:transparent}\n.m-hero .muted{color:inherit;opacity:.85}\n.latest{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-left:3px solid var(--primary);background:var(--card);border-radius:0 var(--radius) var(--radius) 0}\n.map{height:150px;border-radius:var(--radius);border:1px solid var(--border);position:relative;background:linear-gradient(120deg,transparent 46%,var(--input) 46%,var(--input) 48%,transparent 48%),linear-gradient(30deg,transparent 60%,var(--border) 60%,var(--border) 63%,transparent 63%),repeating-linear-gradient(0deg,var(--muted) 0 22px,var(--background) 22px 23px),var(--muted)}\n.map-pin{position:absolute;left:58%;top:34%;color:var(--primary)}\n.map-pin .i{width:28px;height:28px}\n.m-actions{padding:12px 16px 28px;border-top:1px solid var(--border);background:var(--card)}"
+ "css": ".shell{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:var(--frame-h)}\n.side{display:flex;flex-direction:column;gap:6px;padding:16px 12px;border-right:1px solid var(--border);background:var(--card)}\n.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;padding:4px 8px 16px;letter-spacing:-.01em}\n.brand .mark{width:28px;height:28px;border-radius:var(--radius);background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center}\n.sidefoot{padding:8px;border-top:1px solid var(--border)}\n.main{display:flex;flex-direction:column;min-width:0}\n.topbar{display:flex;align-items:center;gap:12px;height:60px;padding:0 calc(var(--space)*6);border-bottom:1px solid var(--border)}\n.content{position:relative;display:flex;flex-direction:column;gap:calc(var(--space)*5);padding:calc(var(--space)*6)}\n.kpi{padding:calc(var(--space)*4)}\n.kpi-num{font-family:var(--font-display);font-size:var(--fs-h1);line-height:var(--lh-h1);font-weight:700;margin:6px 0 2px}\n.kpi-alert{background:var(--destructive-soft)}\n.kpi-alert .kpi-num{color:var(--destructive)}\n.grid-main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:calc(var(--space)*5);align-items:start}\n.grid-detail{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:calc(var(--space)*5);align-items:start}\n.listrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}\n.listrow:last-child{border-bottom:0}\n.tablefoot{padding:12px 16px;border-top:1px solid var(--border)}\n.dl{display:grid;grid-template-columns:90px 1fr;gap:8px 12px;margin:0;font-size:var(--fs-small)}\n.dl dt{color:var(--muted-foreground)}.dl dd{margin:0}\n.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}\n.tl{display:grid;grid-template-columns:18px 1fr auto;gap:10px;padding:0 0 16px;position:relative}\n.tl::before{content:\"\";position:absolute;left:5px;top:14px;bottom:0;width:2px;background:var(--border)}\n.tl:last-child::before{display:none}\n.tl-dot{width:12px;height:12px;border-radius:50%;margin-top:4px;background:var(--card);border:2px solid var(--input)}\n.tl.is-now .tl-dot{background:var(--primary);border-color:var(--primary);box-shadow:0 0 0 4px var(--accent)}\n.content > .toast{position:absolute;right:24px;bottom:24px;width:380px}\n.chat{display:flex;flex-direction:column;min-height:var(--frame-h);background:var(--background)}\n.chat-head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--card)}\n.avatar-brand{background:var(--primary);color:var(--primary-foreground)}\n.chat-body{flex:1;display:flex;flex-direction:column;gap:14px;padding:24px 20px}\n.msg{display:flex}.msg-me{justify-content:flex-end}\n.bubble{max-width:72%;padding:12px 14px;border-radius:calc(var(--radius) * 1.6);background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-sm)}\n.msg-me .bubble{background:var(--primary);color:var(--primary-foreground);border-color:transparent;border-bottom-right-radius:4px}\n.msg:not(.msg-me) .bubble{border-bottom-left-radius:4px}\n.sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}\n.chip{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-caption);padding:3px 9px;border-radius:999px;background:var(--muted);color:var(--muted-foreground)}\n.confirm{margin-top:12px;padding:12px;border-radius:var(--radius);background:var(--accent);color:var(--accent-foreground);display:flex;flex-direction:column;gap:10px}\n.notice{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px dashed var(--border);border-radius:var(--radius);background:var(--muted)}\n.composer{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--border);background:var(--card)}\n.phone{display:flex;flex-direction:column;min-height:var(--frame-h);background:var(--background)}\n.m-top{display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-bottom:1px solid var(--border)}\n.m-sp{width:36px}\n.m-body{flex:1;padding:16px}\n.m-hero{padding:16px;display:flex;flex-direction:column;gap:14px;background:var(--primary);color:var(--primary-foreground);border-color:transparent}\n.m-hero .muted{color:inherit;opacity:.85}\n.latest{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-left:3px solid var(--primary);background:var(--brand-soft);border-radius:0 var(--radius) var(--radius) 0}\n.map{height:150px;border-radius:var(--radius);border:1px solid var(--border);position:relative;background:linear-gradient(120deg,transparent 46%,var(--input) 46%,var(--input) 48%,transparent 48%),linear-gradient(30deg,transparent 60%,var(--border) 60%,var(--border) 63%,transparent 63%),repeating-linear-gradient(0deg,var(--muted) 0 22px,var(--background) 22px 23px),var(--muted)}\n.map-pin{position:absolute;left:58%;top:34%;color:var(--primary)}\n.map-pin .i{width:28px;height:28px}\n.m-actions{padding:12px 16px 28px;border-top:1px solid var(--border);background:var(--card)}"
 }
 </script>
 <script>
@@ -1618,12 +1656,17 @@ body.in-kit #theme { display: none; }
   var TOKENS = ["background", "foreground", "card", "card-foreground", "muted", "muted-foreground", "primary", "primary-foreground",
     "secondary", "secondary-foreground", "accent", "accent-foreground", "destructive", "destructive-foreground",
     "success", "success-foreground", "warning", "warning-foreground", "border", "input", "ring"];
-  var PAIRS = D.contrast || [
-    { fg: "foreground", bg: "background", use: "body" }, { fg: "card-foreground", bg: "card", use: "body" },
-    { fg: "muted-foreground", bg: "background", use: "body" }, { fg: "primary-foreground", bg: "primary", use: "body" },
-    { fg: "destructive-foreground", bg: "destructive", use: "body" }];
+  /* The pairs every design is checked on, declared or not; contrast adds to them, or restates one to change its use */
+  var PAIRS = ["foreground background", "card-foreground card", "muted-foreground background", "primary-foreground primary", "secondary-foreground secondary",
+    "accent-foreground accent", "destructive-foreground destructive", "success-foreground success", "warning-foreground warning"]
+    .map(function (p) { p = p.split(" "); return { fg: p[0], bg: p[1], use: "body" }; })
+    .filter(function (b) { return !(D.contrast || []).some(function (p) { return p.fg === b.fg && p.bg === b.bg; }); }).concat(D.contrast || []);
+  /* A dialog's backdrop: black in both themes, never a token that inverts */
+  var SCRIM = { light: "rgb(0 0 0 / .45)", dark: "rgb(0 0 0 / .66)" };
   var SCALE = ["display", "h1", "h2", "h3", "body", "small", "caption"];
   var DEVICES = { desktop: 1280, tablet: 834, mobile: 390 };
+  /* The least height of a frame whose state gives none: a viewport of that width */
+  var VIEWPORT = { desktop: 720, tablet: 1112, mobile: 844 };
   var VIEWS = [["overview", "Overview"], ["look", "Look"], ["components", "Components"], ["screens", "Screens"], ["compare", "Compare"], ["handoff", "Hand-off"]];
   var BASE = document.getElementById("ui-base").content.textContent;
   var NOTE_CSS = ".notes-on [data-note]{position:relative;outline:2px dashed #d6336c;outline-offset:3px}" +
@@ -1677,15 +1720,32 @@ body.in-kit #theme { display: none; }
   }
   function fontRoles(d) { var f = d.fonts || {}; return ["sans", "display", "mono"].filter(function (r) { return f[r]; }); }
   function stackOf(d, role) { var f = (d.fonts || {})[role] || (d.fonts || {}).sans || {}; return f.stack || "system-ui, sans-serif"; }
-  function notEmbedded(d) { return fontRoles(d).filter(function (r) { return !d.fonts[r].data; }).map(function (r) { return d.fonts[r].family; })
+  /* A font's embedded files: files (one per weight and style), or the one file in data */
+  function fontFiles(f) { return f.files && f.files.length ? f.files : f.data ? [{ data: f.data }] : []; }
+  function faceOf(x) { return (x.weight ? String(x.weight) : "") + (/^(italic|oblique)$/.test(x.style) ? " " + x.style : ""); }
+  function notEmbedded(d) { return fontRoles(d).filter(function (r) { return !fontFiles(d.fonts[r]).length; }).map(function (r) { return d.fonts[r].family; })
     .filter(function (v, i, a) { return a.indexOf(v) === i; }); }
+  /* The product's own colour tokens: every key of a theme that is not one of the fixed roles */
+  function own(t) { return Object.keys(t || {}).filter(function (k) { return TOKENS.indexOf(k) < 0 && /^[a-z][a-z0-9-]*$/.test(k); }); }
+  /* A proposal mark for a direction: all of it, or one theme of it (proposed: "light" or "dark"), shown where that theme is (m) */
+  function propChip(d, m) {
+    var th = d.proposed === "light" || d.proposed === "dark" ? d.proposed : null;
+    if (!d.proposed || (th && m && m !== th)) return "";
+    return '<span class="chip warn">' + (th ? (th === "dark" ? "Dark" : "Light") + " theme is a proposal" : "Proposal") + " · " + esc(d.question || "") + "</span>";
+  }
 
   /* Embedded fonts must be declared on the document: a shadow root does not load @font-face */
+  var fontLoads = [];
   (function () {
     var css = "";
     DIRS.forEach(function (d) { fontRoles(d).forEach(function (r) {
-      var f = d.fonts[r];
-      if (f.data && /^data:/.test(f.data)) css += '@font-face{font-family:"' + String(f.family).replace(/"/g, "") + '";src:url("' + f.data + '");font-display:swap}';
+      var f = d.fonts[r], fam = String(f.family).replace(/["\\;{}]/g, "");
+      fontFiles(f).forEach(function (x) {
+        if (!/^data:/.test(x.data || "")) return;
+        var w = String(x.weight || "").replace(/[^0-9 ]/g, ""), st = /^(italic|oblique|normal)$/.test(x.style) ? x.style : "";
+        css += '@font-face{font-family:"' + fam + '";src:url("' + x.data + '")' + (w ? ";font-weight:" + w : "") + (st ? ";font-style:" + st : "") + ";font-display:swap}";
+        fontLoads.push((st ? st + " " : "") + (w.split(" ")[0] || "400") + ' 16px "' + fam + '"');
+      });
     }); });
     if (css) { var s = document.createElement("style"); s.textContent = css; document.head.appendChild(s); }
   })();
@@ -1693,8 +1753,8 @@ body.in-kit #theme { display: none; }
   /* ---------- Drawing a piece of UI in a look: a shadow root, the base kit, the tokens ---------- */
   function hostCss(d, m) {
     var t = d[m] || {}, out = [];
-    TOKENS.forEach(function (k) { if (t[k]) out.push("--" + k + ":" + t[k]); });
-    out.push("--radius:" + (d.radius || "8px"), "--space:" + (d.space || 4) + "px");
+    TOKENS.concat(own(t)).forEach(function (k) { if (t[k]) out.push("--" + k + ":" + t[k]); });
+    out.push("--scrim:" + SCRIM[m], "--radius:" + (d.radius || "8px"), "--space:" + (d.space || 4) + "px");
     out.push("--font-sans:" + stackOf(d, "sans"), "--font-display:" + stackOf(d, "display"), "--font-mono:" + stackOf(d, "mono"));
     var dens = d.density || "comfortable";
     out.push("--control-h:" + (dens === "compact" ? "30px" : dens === "spacious" ? "42px" : "36px"));
@@ -1749,11 +1809,19 @@ body.in-kit #theme { display: none; }
     opts = opts || {};
     var dev = opts.device || scr.device || "desktop", w = DEVICES[dev] || 1280, bezel = dev === "desktop" ? 0 : dev === "tablet" ? 24 : 20;
     var st = stateOf(scr, stateId);
-    container.innerHTML = '<div class="framebox' + (opts.zoom && !opts.open ? " zoom" : "") + '"><div class="frame ' + dev + '"><div class="chrome"><i></i><i></i><i></i><span>' + esc(st.route || scr.route || scr.name || "") + '</span></div><div class="clip"><div class="scaler"><div class="host"></div></div></div></div></div>';
-    var box0 = container.firstChild, fr = box0.firstChild, clip = fr.querySelector(".clip"), sc = fr.querySelector(".scaler"), host = fr.querySelector(".host");
+    container.innerHTML = '<div class="framebox' + (opts.zoom && !opts.open ? " zoom" : "") + '"><p class="fontnote overnote" hidden></p><div class="frame ' + dev + '"><div class="chrome"><i></i><i></i><i></i><span>' + esc(st.route || scr.route || scr.name || "") + '</span></div><div class="clip"><div class="scaler"><div class="host"></div></div></div></div></div>';
+    var box0 = container.firstChild, over = box0.firstChild, fr = box0.lastChild, clip = fr.querySelector(".clip"), sc = fr.querySelector(".scaler"), host = fr.querySelector(".host");
     var box = mount(host, d, st.html, { css: (scr.css || "") + (st.css || ""), notes: opts.notes, width: w, mode: opts.mode, onGo: opts.onGo });
-    if (st.height && box) { box.style.minHeight = st.height + "px"; }
+    /* The frame is as tall as its content, and at least the state's height, or a viewport of this width (--frame-h, for a shell to fill) */
+    var minH = st.height || VIEWPORT[dev] || 720;
+    box.style.setProperty("--frame-h", minH + "px"); box.style.minHeight = minH + "px";
     function fit() {
+      /* Content taller than the height the state gives is said on the frame; nothing is cut off, positioned parts included */
+      var full = Math.max(box.scrollHeight, box.offsetHeight), n = st.height ? Math.round(full - st.height) : 0;
+      if (box.scrollHeight > box.offsetHeight + 1) box.style.minHeight = box.scrollHeight + "px";
+      over.hidden = n < 2;
+      if (n < 2) fr.removeAttribute("data-overflow");
+      else { fr.setAttribute("data-overflow", n); over.textContent = "Content is " + n + " px taller than this frame: the state gives height " + st.height + ". Give it at least " + (st.height + n) + ", or no height."; }
       var avail = container.clientWidth - bezel;
       var maxw = opts.maxWidth ? Math.min(avail, opts.maxWidth) : avail;
       var s = opts.zoom ? 1 : Math.min(1, Math.max(0.15, maxw / w));
@@ -1771,6 +1839,20 @@ body.in-kit #theme { display: none; }
     return [sid, stid];
   }
   window.addEventListener("resize", function () { fits.forEach(function (f) { f(); }); });
+  /* Every state that gives a height its content does not fit in, in every direction: [{ screen, state, direction, height, over }] */
+  function overflows() {
+    var out = [], tmp = document.createElement("div"), keep = fits;
+    tmp.style.cssText = "position:absolute;left:-99999px;top:0;width:1400px;visibility:hidden";
+    document.body.appendChild(tmp); fits = [];
+    SCREENS.forEach(function (s) { (s.states || []).forEach(function (x) { if (x.height) DIRS.forEach(function (d) {
+      frame(tmp, d, s, x.id, { zoom: true });
+      var n = +tmp.querySelector(".frame").getAttribute("data-overflow") || 0;
+      if (n) out.push({ screen: s.id, state: x.id, direction: d.id, height: x.height, over: n });
+    }); }); });
+    tmp.remove(); fits = keep;
+    return out;
+  }
+  window.designOverflows = overflows;
 
   /* ---------- State ---------- */
   function recommended() { return DIRS.filter(function (d) { return d.recommended; })[0] || DIRS[0] || {}; }
@@ -1824,7 +1906,7 @@ body.in-kit #theme { display: none; }
       var t = d[m] || {};
       return '<article class="card dircard" tabindex="0" data-dir="' + esc(d.id) + '" aria-current="' + (state.dir === d.id) + '">' +
         '<div class="strip"><span class="big" style="background:' + esc(t.background) + '"></span><span style="background:' + esc(t.card) + '"></span><span style="background:' + esc(t.muted) + '"></span><span style="background:' + esc(t.primary) + '"></span><span style="background:' + esc(t.accent) + '"></span><span style="background:' + esc(t.foreground) + '"></span></div>' +
-        '<div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>' + esc(d.name) + "</h3>" + (CHOSEN === d.id ? '<span class="chip ok">Chosen</span>' : d.recommended ? '<span class="chip accent">Recommended</span>' : "") + (d.proposed ? '<span class="chip warn">Proposal · ' + esc(d.question || "") + "</span>" : "") + "</div>" +
+        '<div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>' + esc(d.name) + "</h3>" + (CHOSEN === d.id ? '<span class="chip ok">Chosen</span>' : d.recommended ? '<span class="chip accent">Recommended</span>' : "") + propChip(d, m) + "</div>" +
         '<p class="desc">' + fmt(d.idea || "") + "</p>" +
         '<div class="feel">' + (d.feel || []).map(function (f) { return '<span class="chip">' + esc(f) + "</span>"; }).join("") + '<span class="chip">' + esc(libName(d)) + '</span><span class="chip">radius ' + esc(d.radius || "") + '</span><span class="chip">' + esc(d.density || "comfortable") + "</span></div>" +
         '<p class="note">Type: ' + esc(((d.fonts || {}).sans || {}).family || "system") + " · " + esc(((d.fonts || {}).mono || {}).family || "system mono") + "</p>" + (CHOSEN ? "" : "<div>" + chooseBtn(d) + "</div>") + "</article>";
@@ -1847,12 +1929,14 @@ body.in-kit #theme { display: none; }
     var el = document.getElementById("v-look"), d = cur(), m = mode();
     var pairs = {};
     PAIRS.forEach(function (p) { pairs[p.bg] = pairs[p.bg] || p; });
-    var sw = TOKENS.filter(function (k) { return k.indexOf("-foreground") < 0; }).map(function (k) {
+    function swatches(keys) { return keys.filter(function (k) { return !(/-foreground$/.test(k) && keys.indexOf(k.replace(/-foreground$/, "")) >= 0); }).map(function (k) {
       var fgk = k + "-foreground", L = (d.light || {})[k], Dk = (d.dark || {})[k];
       function on(bg) { return ratio(bg || "#ffffff", "#000000") > ratio(bg || "#ffffff", "#ffffff") ? "#000000" : "#ffffff"; }
       var fgL = (d.light || {})[fgk] || on(L), fgD = (d.dark || {})[fgk] || on(Dk);
-      return '<div class="sw"><div class="chips"><span style="background:' + esc(L) + ";color:" + esc(fgL) + '">' + esc(L) + '</span><span style="background:' + esc(Dk) + ";color:" + esc(fgD) + '">' + esc(Dk) + '</span></div><div class="meta"><b>--' + esc(k) + "</b><span>" + ((d.light || {})[fgk] ? "with --" + esc(fgk) : "light · dark") + "</span></div></div>";
-    }).join("");
+      return '<div class="sw"><div class="chips"><span style="background:' + esc(L) + ";color:" + esc(fgL) + '">' + esc(L) + '</span><span style="background:' + esc(Dk) + ";color:" + esc(fgD) + '">' + esc(Dk || "missing") + '</span></div><div class="meta"><b>--' + esc(k) + "</b><span>" + ((d.light || {})[fgk] ? "with --" + esc(fgk) : "light · dark") + "</span></div></div>";
+    }).join(""); }
+    var sw = swatches(TOKENS), ownSw = swatches(own(d.light));
+    function pm(t) { return d.proposed === t ? ' <span class="chip warn">proposal · ' + esc(d.question || "") + "</span>" : ""; }
     var rows = PAIRS.map(function (p) {
       var cells = ["light", "dark"].map(function (mm) {
         var t = d[mm] || {};
@@ -1865,11 +1949,13 @@ body.in-kit #theme { display: none; }
     var missing = notEmbedded(d);
     var fonts = fontRoles(d).map(function (r) {
       var f = d.fonts[r];
-      return "<tr><td><b>" + esc(r) + "</b></td><td>" + esc(f.family) + "</td><td><code>" + esc(f.stack || "") + "</code></td><td>" + (f.data ? '<span class="chip ok">Embedded</span> ' + esc(f.licence || "") + (f.source ? " · " + esc(f.source) : "") : '<span class="chip warn">Not embedded</span> shown in the fallback') + "</td></tr>";
+      var ff = fontFiles(f), faces = ff.map(faceOf).filter(Boolean).join(", ");
+      return "<tr><td><b>" + esc(r) + "</b></td><td>" + esc(f.family) + "</td><td><code>" + esc(f.stack || "") + "</code></td><td>" + (ff.length ? '<span class="chip ok">Embedded</span> ' + esc(faces ? faces + " · " : ff.length === 1 ? "one weight, others are synthesised · " : "") + esc(f.licence || "") + (f.source ? " · " + esc(f.source) : "") : '<span class="chip warn">Not embedded</span> shown in the fallback') + "</td></tr>";
     }).join("");
     el.innerHTML = '<div class="vhead"><h2>' + esc(d.name) + ": the look</h2><p>" + fmt(d.idea || "") + "</p></div>" +
-      '<div class="grid"><article class="card wide"><h3>Palette</h3><p class="desc">Every colour role, light on the left of each tile and dark on the right, with the text colour that goes on it.</p><div class="swatches">' + sw + "</div></article>" +
-      '<article class="card wide"><h3>Contrast</h3><p class="desc">Each declared pair, computed with the WCAG 2 formula. Body text needs 4.5:1 for AA; large text, icons and borders need 3:1.</p><div class="tablewrap"><table class="rules"><thead><tr><th>Pair</th><th>Used for</th><th>Light</th><th>Dark</th></tr></thead><tbody>' + rows + "</tbody></table></div></article>" +
+      '<div class="grid"><article class="card wide"><h3>Palette ' + propChip(d) + '</h3><p class="desc">Every colour role, light on the left of each tile and dark on the right, with the text colour that goes on it.</p><div class="swatches">' + sw + "</div>" +
+      (ownSw ? '<h3>Product&#39;s own</h3><p class="desc">Colours the product names beyond the roles above, under its own names.</p><div class="swatches">' + ownSw + "</div>" : "") + "</article>" +
+      '<article class="card wide"><h3>Contrast</h3><p class="desc">The pairs every design is checked on and the ones this design declares, computed with the WCAG 2 formula. Body text needs 4.5:1 for AA; large text, icons and borders need 3:1.</p><div class="tablewrap"><table class="rules"><thead><tr><th>Pair</th><th>Used for</th><th>Light' + pm("light") + "</th><th>Dark" + pm("dark") + "</th></tr></thead><tbody>" + rows + "</tbody></table></div></article>" +
       '<article class="card wide"><h3>Type</h3>' + (missing.length ? '<p class="fontnote">Not embedded in this page: ' + esc(missing.join(", ")) + ". The specimens below use the first font of each stack this computer has, so the real face may look different.</p>" : "") +
       '<div class="tablewrap"><table class="rules"><thead><tr><th>Role</th><th>Family</th><th>Stack</th><th>In this page</th></tr></thead><tbody>' + fonts + '</tbody></table></div><div class="specimen-host" id="look-type"></div></article>' +
       '<article class="card wide"><h3>Shape, space and depth</h3><div class="specimen-host" id="look-shape"></div></article></div>';
@@ -1949,7 +2035,7 @@ body.in-kit #theme { display: none; }
   function fontNote(d) {
     var missing = notEmbedded(d);
     if (!missing.length) return "";
-    var why = fontRoles(d).map(function (r) { return d.fonts[r]; }).filter(function (f) { return !f.data && f.fallback && f.fallback.why; })
+    var why = fontRoles(d).map(function (r) { return d.fonts[r]; }).filter(function (f) { return !fontFiles(f).length && f.fallback && f.fallback.why; })
       .map(function (f) { return f.fallback.why + (f.fallback.question ? " (" + f.fallback.question + ")" : ""); }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     return '<p class="fontnote">Shown in the fallback fonts: ' + esc(missing.join(", ")) + " " + (missing.length > 1 ? "are" : "is") + " not embedded in this page." + (why.length ? " " + esc(why.join(" ")) : "") + "</p>";
   }
@@ -1966,7 +2052,7 @@ body.in-kit #theme { display: none; }
       '<span class="barlabel">Zoom</span>' + seg("zoomsw", [["fit", "Fit"], ["100", "100%"]], state.zoom ? "100" : "fit") +
       '<button type="button" class="tool" id="notesw" aria-pressed="' + state.notes + '">Notes</button><button type="button" class="tool" id="opensw">Open</button><button type="button" class="tool" id="briefsw">Copy build brief</button></div>' +
       fontNote(d) + '<div id="sframe"></div><p class="note">Click what leads on: a marked part of the screen switches to the state it leads to.</p></div>' +
-      '<aside class="card side"><div class="sidecol"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">' + esc(d.name) + '</span><span class="chip">' + esc(libName(d)) + '</span><span class="chip">' + esc(mode()) + "</span></div>" +
+      '<aside class="card side"><div class="sidecol"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">' + esc(d.name) + '</span><span class="chip">' + esc(libName(d)) + '</span><span class="chip">' + esc(mode()) + "</span>" + propChip(d, mode()) + "</div>" +
       '<p class="note">Route <code>' + esc(st0.route || s.route || "") + "</code> · name <code>" + esc(s.name) + "</code></p>" + (st0.desc ? '<p class="note">' + fmt(st0.desc) + "</p>" : "") +
       "</div>" + (notes.length ? '<div class="sidecol"><h4 style="font-size:13px">Notes in this state</h4><ol class="notes">' + notes.map(function (n) {
         var p = PR[n.principle];
@@ -1986,7 +2072,15 @@ body.in-kit #theme { display: none; }
   }
 
   /* ---------- Open: one screen alone at its real size ---------- */
-  function openScreen(sid, stid, did, dev) { state.open = { screen: sid, st: stid, dir: did, device: dev || null }; drawOpen(); }
+  function openScreen(sid, stid, did, dev) { state.open = { screen: sid, st: stid, dir: did, device: dev || null, fit: false }; drawOpen(); }
+  /* The next or the previous state, running on into the next or the previous screen */
+  function stepOpen(n) {
+    var o = state.open, all = [], at = 0;
+    SCREENS.forEach(function (s) { (s.states || []).forEach(function (x) { if (s.id === o.screen && x.id === stateOf(s, o.st).id) at = all.length; all.push([s.id, x.id]); }); });
+    var to = all[(at + n + all.length) % all.length];
+    if (to[0] !== o.screen) o.device = null;
+    o.screen = to[0]; o.st = to[1]; drawOpen();
+  }
   function closeOpen() { state.open = null; drawOpen(); }
   function drawOpen() {
     var o = state.open, box = document.getElementById("openmode");
@@ -1996,21 +2090,33 @@ body.in-kit #theme { display: none; }
     if (!box) { box = document.createElement("div"); box.id = "openmode"; box.className = "openmode"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); document.body.appendChild(box); }
     document.documentElement.style.overflow = "hidden";
     var stId = stateOf(s, o.st).id, m = mode();
-    box.setAttribute("aria-label", s.title + " at real size");
-    box.innerHTML = '<div class="openbar"><h2>' + esc(s.title) + '</h2><span class="barlabel">State</span>' + seg("ostsw", (s.states || []).map(function (x) { return [x.id, x.label || x.id]; }), stId) +
+    box.setAttribute("aria-label", s.title + ", alone");
+    box.innerHTML = '<div class="openbar"><button type="button" class="tool" id="oprev" title="Previous state (left arrow)" aria-label="Previous state">&#8249;</button><select class="tool" id="oscr" aria-label="Screen">' +
+      SCREENS.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === s.id ? " selected" : "") + ">" + esc(x.title) + "</option>"; }).join("") +
+      '</select><button type="button" class="tool" id="onext" title="Next state (right arrow)" aria-label="Next state">&#8250;</button><span class="barlabel">State</span>' + seg("ostsw", (s.states || []).map(function (x) { return [x.id, x.label || x.id]; }), stId) +
       '<span class="barlabel">Direction</span>' + seg("odirsw", DIRS.map(function (x) { return [x.id, x.name]; }), d.id) +
       '<span class="barlabel">Theme</span>' + seg("othsw", [["light", "Light"], ["dark", "Dark"]], m) +
+      seg("osizesw", [["100", "Real size"], ["fit", "Fit width"]], o.fit ? "fit" : "100") + propChip(d, m) +
       '<span class="spacer"></span><button type="button" class="tool" id="obrief">Copy build brief</button><button type="button" class="tool primary" id="oclose">Close <span class="note" style="color:inherit">Esc</span></button></div>' +
       '<div class="openbody">' + fontNote(d) + '<div id="oframe"></div></div>';
-    frame(document.getElementById("oframe"), d, s, stId, { device: o.device || s.device, zoom: true, open: true, onGo: function (g) { var t = target(s, g); if (t) { o.screen = t[0]; o.st = t[1]; o.device = null; drawOpen(); } } });
+    frame(document.getElementById("oframe"), d, s, stId, { device: o.device || s.device, zoom: !o.fit, open: true, onGo: function (g) { var t = target(s, g); if (t) { o.screen = t[0]; o.st = t[1]; o.device = null; drawOpen(); } } });
     box.querySelectorAll("#ostsw button").forEach(function (b) { b.onclick = function () { o.st = b.getAttribute("data-v"); drawOpen(); }; });
     box.querySelectorAll("#odirsw button").forEach(function (b) { b.onclick = function () { o.dir = b.getAttribute("data-v"); drawOpen(); }; });
     box.querySelectorAll("#othsw button").forEach(function (b) { b.onclick = function () { setTheme(b.getAttribute("data-v")); }; });
+    box.querySelectorAll("#osizesw button").forEach(function (b) { b.onclick = function () { o.fit = b.getAttribute("data-v") === "fit"; drawOpen(); }; });
+    document.getElementById("oscr").onchange = function () { o.screen = this.value; o.st = null; o.device = null; drawOpen(); };
+    document.getElementById("oprev").onclick = function () { stepOpen(-1); };
+    document.getElementById("onext").onclick = function () { stepOpen(1); };
     document.getElementById("obrief").onclick = function () { copy(brief(d, s), this); };
     document.getElementById("oclose").onclick = closeOpen;
     document.getElementById("oclose").focus();
   }
-  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && state.open) closeOpen(); });
+  document.addEventListener("keydown", function (ev) {
+    if (!state.open) return;
+    var on = ev.composedPath ? ev.composedPath()[0] : ev.target, arrow = ev.key === "ArrowLeft" ? -1 : ev.key === "ArrowRight" ? 1 : 0;
+    if (ev.key === "Escape") closeOpen();
+    else if (arrow && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(on.tagName || "")) { ev.preventDefault(); stepOpen(arrow); }
+  });
 
   /* ---------- Compare ---------- */
   function chooseLine(d) {
@@ -2027,7 +2133,7 @@ body.in-kit #theme { display: none; }
     el.innerHTML = '<div class="vhead"><h2>Compare the directions</h2><p>The same screen and state in every direction, side by side, each in its own tokens and library idiom. Open any one to see it at its real size.</p></div>' +
       '<div class="stagebar"><span class="barlabel">Screen</span>' + seg("cmpsc", SCREENS.map(function (x) { return [x.id, x.title]; }), s.id) + '<span class="barlabel">State</span>' + seg("cmpst", (s.states || []).map(function (x) { return [x.id, x.label || x.id]; }), stId) + "</div>" +
       '<div class="compare">' + DIRS.map(function (d) {
-        return '<article class="card"><div class="cmphead"><h3>' + esc(d.name) + "</h3>" + (CHOSEN === d.id ? '<span class="chip ok">Chosen</span>' : d.recommended ? '<span class="chip accent">Recommended</span>' : "") + (d.proposed ? '<span class="chip warn">Proposal · ' + esc(d.question || "") + "</span>" : "") + '</div><p class="note">' + fmt(d.idea || "") + '</p><div class="cmpframe" data-dir="' + esc(d.id) + '"></div>' +
+        return '<article class="card"><div class="cmphead"><h3>' + esc(d.name) + "</h3>" + (CHOSEN === d.id ? '<span class="chip ok">Chosen</span>' : d.recommended ? '<span class="chip accent">Recommended</span>' : "") + propChip(d, mode()) + '</div><p class="note">' + fmt(d.idea || "") + '</p><div class="cmpframe" data-dir="' + esc(d.id) + '"></div>' +
           '<div class="cmpactions"><button type="button" class="tool primary" data-open="' + esc(d.id) + '">Open at 100%</button><button type="button" class="tool" data-pick="' + esc(d.id) + '">Show in Screens</button>' + chooseBtn(d) + "</div></article>";
       }).join("") + "</div>";
     fits = [];
@@ -2101,8 +2207,8 @@ body.in-kit #theme { display: none; }
   }
   function tokensJson(d) {
     var fonts = {};
-    fontRoles(d).forEach(function (r) { var f = d.fonts[r]; fonts[r] = { family: f.family, stack: f.stack, embedded: !!f.data, licence: f.licence || null, source: f.source || null }; });
-    return JSON.stringify({ design: META.title || "", direction: d.id, name: d.name, chosen: CHOSEN === d.id, library: libName(d), light: d.light || {}, dark: d.dark || {},
+    fontRoles(d).forEach(function (r) { var f = d.fonts[r], ff = fontFiles(f); fonts[r] = { family: f.family, stack: f.stack, embedded: !!ff.length, faces: ff.map(faceOf).filter(Boolean), licence: f.licence || null, source: f.source || null }; });
+    return JSON.stringify({ design: META.title || "", direction: d.id, name: d.name, chosen: CHOSEN === d.id, proposed: d.proposed || false, question: d.proposed ? d.question || null : null, library: libName(d), light: d.light || {}, dark: d.dark || {}, scrim: SCRIM,
       radius: d.radius, space: d.space || 4, density: d.density || "comfortable", shadow: d.shadow || {}, fonts: fonts, scale: d.scale || [] }, null, 2) + "\n";
   }
   function themeFile(d) { var i = idiom(d); return i === "shadcn" ? "globals.css" : i === "material" ? "theme.ts" : "theme.css"; }
@@ -2116,18 +2222,19 @@ body.in-kit #theme { display: none; }
   }
   function varsBlock(t, sel, ind) {
     ind = ind || "  ";
-    return sel + " {\n" + TOKENS.filter(function (k) { return t[k]; }).map(function (k) { return ind + "--" + k + ": " + t[k] + ";"; }).join("\n");
+    return sel + " {\n" + TOKENS.concat(own(t)).filter(function (k) { return t[k]; }).map(function (k) { return ind + "--" + k + ": " + t[k] + ";"; }).join("\n");
   }
   function cssVars(d) {
     var extra = "\n  --radius: " + d.radius + ";\n  --font-sans: " + stackOf(d, "sans") + ";\n  --font-display: " + stackOf(d, "display") + ";\n  --font-mono: " + stackOf(d, "mono") + ";\n";
-    return "/* " + d.name + ": light */\n" + varsBlock(d.light || {}, ":root") + extra + "}\n\n/* " + d.name + ": dark */\n" + varsBlock(d.dark || {}, ".dark") + "\n}\n";
+    function head(m) { return "/* " + d.name + ": " + m + (d.proposed === m ? " (a proposal, " + (d.question || "open") + ")" : "") + " */\n"; }
+    return head("light") + varsBlock(d.light || {}, ":root") + "\n  --scrim: " + SCRIM.light + ";" + extra + "}\n\n" + head("dark") + varsBlock(d.dark || {}, ".dark") + "\n  --scrim: " + SCRIM.dark + ";\n}\n";
   }
   function px(v) { var n = parseFloat(v); return isNaN(n) ? 8 : n; }
   function themeConfig(d) {
     var i = idiom(d), L = d.light || {}, K = d.dark || {};
     if (i === "shadcn") {
       return "/* app/globals.css: shadcn/ui on Tailwind CSS 4 */\n@" + "import \"tailwindcss\";\n@custom-variant dark (&:is(.dark *));\n\n" + cssVars(d) + "\n@theme inline {\n" +
-        TOKENS.map(function (k) { return "  --color-" + k + ": var(--" + k + ");"; }).join("\n") +
+        TOKENS.concat(own(L)).map(function (k) { return "  --color-" + k + ": var(--" + k + ");"; }).join("\n") +
         "\n  --radius-sm: calc(var(--radius) - 4px);\n  --radius-md: calc(var(--radius) - 2px);\n  --radius-lg: var(--radius);\n  --radius-xl: calc(var(--radius) + 4px);\n  --font-sans: var(--font-sans);\n  --font-mono: var(--font-mono);\n}\n\n@layer base {\n  * { @apply border-border outline-ring/50; }\n  body { @apply bg-background text-foreground; font-feature-settings: \"tnum\" 0; }\n  .tabular { font-variant-numeric: tabular-nums; }\n}\n";
     }
     if (i === "material") {
@@ -2139,16 +2246,20 @@ body.in-kit #theme { display: none; }
         return "    " + key + ": { fontSize: \"" + s.size + "\", lineHeight: \"" + s.line + "\", fontWeight: " + s.weight + " },";
       }).join("\n");
       var common = "  shape: { borderRadius: " + px(d.radius) + " },\n  typography: {\n    fontFamily: " + JSON.stringify(stackOf(d, "sans")) + ",\n" + typo + "\n  },\n  components: {\n    MuiButton: { styleOverrides: { root: { borderRadius: 999, textTransform: \"none\" } } },\n    MuiTextField: { defaultProps: { variant: \"filled\" } },\n  },\n";
-      return "// theme.ts: Material UI (MUI v6)\nimport { createTheme } from \"@mui/material/styles\";\n\nexport const lightTheme = createTheme({\n  palette: " + pal(L, "light") + ",\n" + common + "});\n\nexport const darkTheme = createTheme({\n  palette: " + pal(K, "dark") + ",\n" + common + "});\n";
+      function pick(t) { var o = {}; own(t).forEach(function (k) { o[k] = t[k]; }); return o; }
+      return "// theme.ts: Material UI (MUI v6)\nimport { createTheme } from \"@mui/material/styles\";\n\nexport const lightTheme = createTheme({\n  palette: " + pal(L, "light") + ",\n" + common + "});\n\nexport const darkTheme = createTheme({\n  palette: " + pal(K, "dark") + ",\n" + common + "});\n" +
+        (own(L).length ? "\n// The product's own colours: no palette key holds them, so they are exported beside the themes\nexport const productTokens = " + JSON.stringify({ light: pick(L), dark: pick(K) }, null, 2) + ";\n" : "");
     }
-    return "/* theme.css: Tailwind CSS 4, or plain CSS variables for any library */\n@theme {\n" + TOKENS.map(function (k) { return "  --color-" + k + ": " + L[k] + ";"; }).join("\n") +
+    return "/* theme.css: Tailwind CSS 4, or plain CSS variables for any library */\n@theme {\n" + TOKENS.concat(own(L)).map(function (k) { return "  --color-" + k + ": " + L[k] + ";"; }).join("\n") +
       "\n  --radius: " + d.radius + ";\n  --font-sans: " + stackOf(d, "sans") + ";\n  --font-mono: " + stackOf(d, "mono") + ";\n}\n\n" + varsBlock(K, ".dark").replace(/--/g, "--color-") + "\n}\n/* " + (LIB.name || LIB.id || "This library") + " has no idiom on this page: map these tokens onto its own theme keys. */\n";
   }
   function fontSetup(d) {
     var out = [];
     fontRoles(d).forEach(function (r) {
-      var f = d.fonts[r];
-      if (f.data) out.push("/* " + r + ": " + f.family + ", licence " + (f.licence || "to check") + (f.source ? ", from " + f.source : "") + ". Ship the file with the app. */\n@font-face {\n  font-family: \"" + f.family + "\";\n  src: url(\"/fonts/" + String(f.family).toLowerCase().replace(/\s+/g, "-") + ".woff2\") format(\"woff2\");\n  font-display: swap;\n}");
+      var f = d.fonts[r], ff = fontFiles(f);
+      if (ff.length) out.push("/* " + r + ": " + f.family + ", licence " + (f.licence || "to check") + (f.source ? ", from " + f.source : "") + ". Ship the file" + (ff.length > 1 ? "s" : "") + " with the app. */\n" + ff.map(function (x) {
+        return "@font-face {\n  font-family: \"" + f.family + "\";\n  src: url(\"/fonts/" + slug(f.family + " " + faceOf(x)) + ".woff2\") format(\"woff2\");\n" + (x.weight ? "  font-weight: " + x.weight + ";\n" : "") + (x.style ? "  font-style: " + x.style + ";\n" : "") + "  font-display: swap;\n}";
+      }).join("\n"));
       else out.push("/* " + r + ": " + f.family + (f.licence ? " (" + f.licence + ")" : "") + ". Not embedded in the design: add the font files to the app, or rely on the stack. */\n--font-" + r + ": " + (f.stack || "system-ui, sans-serif") + ";");
     });
     out.push("/* Type scale */\n" + (d.scale || []).map(function (s) { return "--text-" + s.name + ": " + s.size + "; --text-" + s.name + "--line-height: " + s.line + "; --text-" + s.name + "--font-weight: " + s.weight + ";"; }).join("\n"));
@@ -2196,6 +2307,7 @@ body.in-kit #theme { display: none; }
     var banner = CHOSEN === d.id ? '<span class="chip ok">Chosen</span> This is the chosen direction: build this one.'
       : CHOSEN ? "<span><b>" + esc((DIR[CHOSEN] || {}).name || CHOSEN) + "</b> is the chosen direction; this is the hand-off for " + esc(d.name) + ", to compare.</span>"
       : "<span>No direction is chosen yet: this is the hand-off for <b>" + esc(d.name) + "</b>, the one on show. Pick another above, or choose this one.</span>" + chooseBtn(d);
+    banner += propChip(d);
     el.innerHTML = '<div class="vhead"><h2>' + esc(d.name) + ": hand-off</h2><p>The instructions to build what this page shows, written from the same data as the pictures, so the two cannot drift. Copy a block, download the files, or copy a build brief per screen for a coding agent.</p></div>" +
       '<p class="banner">' + banner + "</p>" +
       '<div class="toolrow"><button type="button" class="tool primary" data-dl="theme">Download ' + esc(themeFile(d)) + '</button><button type="button" class="tool" data-dl="tokens">Download tokens.json</button><button type="button" class="tool" data-dl="md">Download the hand-off (Markdown)</button></div>' +
@@ -2280,6 +2392,13 @@ body.in-kit #theme { display: none; }
   started = true;
   render();
   fromHash();
+  /* Once the embedded fonts are in: a height that is too small is a problem of the data, said in the banner */
+  function sayOver() {
+    var o = overflows();
+    if (o.length) warn("content is taller than the height its state gives (" + o.slice(0, 6).map(function (x) { return x.screen + ":" + x.state + " in " + x.direction + ", " + x.over + " px"; }).join("; ") + (o.length > 6 ? "; and " + (o.length - 6) + " more" : "") + "): raise height or leave it out");
+    render();
+  }
+  if (document.fonts && document.fonts.load && fontLoads.length) Promise.all(fontLoads.map(function (f) { return document.fonts.load(f); })).then(sayOver, sayOver); else sayOver();
   kitSay({ type: "ready", kind: META.kind, title: META.title });
 })();
 </script>

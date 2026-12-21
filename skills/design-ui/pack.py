@@ -23,7 +23,8 @@ The folder:
   components/<component id>/<example id>.html   a component example's markup
   components/<component id>/<example id>.css    its CSS (optional)
   fonts/<file>                       a font file; in design.json the font says "file": "fonts/<file>"
-                                     where the design file says "data": "data:font/...;base64,..."
+                                     where the design file says "data": "data:font/...;base64,...",
+                                     and so does each entry of a font's "files" (one per weight)
 
 Standard library only. Exit status: 0 on success, 1 on any error, 2 on wrong usage.
 """
@@ -111,6 +112,13 @@ def with_key(obj: dict, old: str, new: str, value: object) -> dict:
     return {(new if k == old else k): (value if k == old else v) for k, v in obj.items()}
 
 
+def face_slug(x: dict, i: int) -> str:
+    """What names one file of a font: its weight ("100 900" gives 100-900) and its style when not normal."""
+    weight = re.sub(r"[^0-9]+", "-", str(x.get("weight", ""))).strip("-") or f"file{i + 1}"
+    style = re.sub(r"[^a-z]+", "", str(x.get("style", "")).lower())
+    return weight + (f"-{style}" if style and style != "normal" else "")
+
+
 def empty_dir(d: Path) -> None:
     if d.exists() and (not d.is_dir() or any(d.iterdir())):
         raise PackError(f"{d} exists and is not an empty folder: give a new or empty one")
@@ -156,15 +164,29 @@ def unpack_text(text: str, where: str, out: Path) -> list[str]:
         if not isinstance(d, dict) or not isinstance(d.get("fonts"), dict):
             continue
         for role, f in list(d["fonts"].items()):
-            m = re.match(r"^data:([^;,]+);base64,(.*)$", f.get("data") or "", re.S) if isinstance(f, dict) else None
-            if not m or m.group(1) not in EXT_OF:
+            if not isinstance(f, dict):
                 continue
-            name = f"fonts/{safe_id(d.get('id'), 'a direction id')}-{role}.{EXT_OF[m.group(1)]}"
-            try:
-                files[Path(name)] = base64.b64decode(m.group(2), validate=True)
-            except ValueError as exc:
-                raise PackError(f"{where}: the {role} font of direction {d.get('id')} is not valid base64") from exc
-            d["fonts"][role] = with_key(f, "data", "file", name)
+            stem = f"fonts/{safe_id(d.get('id'), 'a direction id')}-{safe_id(role, 'a font role')}"
+
+            def font_out(obj: dict, name: str) -> dict:
+                """obj with its data written as a file of fonts/ and named by "file"; unchanged when it embeds none."""
+                data = obj.get("data")
+                m = re.match(r"^data:([^;,]+);base64,(.*)$", data, re.S) if isinstance(data, str) else None
+                if not m or m.group(1) not in EXT_OF:
+                    return obj
+                name = f"{name}.{EXT_OF[m.group(1)]}"
+                if Path(name) in files:
+                    raise PackError(f"{where}: two files of the {role} font of direction {d.get('id')} have the same weight and style")
+                try:
+                    files[Path(name)] = base64.b64decode(m.group(2), validate=True)
+                except ValueError as exc:
+                    raise PackError(f"{where}: the {role} font of direction {d.get('id')} is not valid base64") from exc
+                return with_key(obj, "data", "file", name)
+
+            # One file per weight: fonts/<direction>-<role>-<weight>[-<style>].<ext>; the single file keeps its name
+            if isinstance(f.get("files"), list):
+                f["files"] = [font_out(x, f"{stem}-{face_slug(x, i)}") if isinstance(x, dict) else x for i, x in enumerate(f["files"])]
+            d["fonts"][role] = font_out(f, stem)
     files[Path("build.html")] = "\n".join(lines[b0:b1]) + "\n"
     files[Path("design.json")] = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
     empty_dir(out)
@@ -241,21 +263,32 @@ def build_text(folder: Path, template: str) -> tuple[str, list[str]]:
         if not isinstance(d, dict) or not isinstance(d.get("fonts"), dict):
             continue
         for role, f in list(d["fonts"].items()):
-            if not isinstance(f, dict) or "file" not in f:
+            if not isinstance(f, dict):
                 continue
-            rel = f["file"]
-            ext = str(rel).rsplit(".", 1)[-1].lower()
-            p = folder / str(rel)
-            if "data" in f:
-                problems.append(f"direction {d.get('id')}, font {role}: both file and data; keep one")
-            elif ext not in FONT_TYPES:
-                problems.append(f"direction {d.get('id')}, font {role}: {rel} is not a .woff2, .woff, .ttf or .otf file")
-            elif not p.is_file() or p.resolve().parent != (folder / "fonts").resolve():
-                problems.append(f"direction {d.get('id')}, font {role}: {rel} is not a file in fonts/")
-            else:
-                uri = f"data:{FONT_TYPES[ext]};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
-                d["fonts"][role] = with_key(f, "file", "data", uri)
-                used.add(Path(rel))
+
+            def font_in(obj: dict, what: str) -> dict:
+                """obj with the font file its "file" names embedded as "data"; unchanged when it names none."""
+                if "file" not in obj:
+                    return obj
+                rel = obj["file"]
+                ext = str(rel).rsplit(".", 1)[-1].lower()
+                p = folder / str(rel)
+                if "data" in obj:
+                    problems.append(f"{what}: both file and data; keep one")
+                elif ext not in FONT_TYPES:
+                    problems.append(f"{what}: {rel} is not a .woff2, .woff, .ttf or .otf file")
+                elif not p.is_file() or p.resolve().parent != (folder / "fonts").resolve():
+                    problems.append(f"{what}: {rel} is not a file in fonts/")
+                else:
+                    used.add(Path(rel))
+                    uri = f"data:{FONT_TYPES[ext]};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+                    return with_key(obj, "file", "data", uri)
+                return obj
+
+            what = f"direction {d.get('id')}, font {role}"
+            if isinstance(f.get("files"), list):
+                f["files"] = [font_in(x, f"{what}, file {i + 1}") if isinstance(x, dict) else x for i, x in enumerate(f["files"])]
+            d["fonts"][role] = font_in(f, what)
     bh = folder / "build.html"
     if not bh.is_file():
         problems.append("build.html is missing: the build section (Decided, Open questions, Document updates)")
