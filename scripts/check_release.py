@@ -1,6 +1,6 @@
 """Checks to run before a release of the technical design kit.
 
-Usage:  python3 -I scripts/check_release.py [--bmad-validator PATH]
+Usage:  python3 -I scripts/check_release.py [--smoke] [--bmad-validator PATH]
 
 1. Every skills/*/SKILL.md starts with front matter whose values strict YAML parsers read as
    written: a plain (unquoted) value may not hold ": " or " #", or start with a character YAML
@@ -9,6 +9,9 @@ Usage:  python3 -I scripts/check_release.py [--bmad-validator PATH]
 3. With --bmad-validator, BMAD's own validate_manifests.py (from a BMAD install:
    .claude/skills/bmad/scripts/validate_manifests.py) checks the module record and the bmod.toml
    files. It needs uv: `uv run --no-cache <validator> --project-root .` is what is run.
+4. With --smoke, the kit end to end on the seven template designs, in a temporary folder: the
+   hub is built, verified with no error, briefed in full and compact form, and every design's own
+   brief is written; a design whose kind points outside the kit runs nothing.
 
 Standard library only. Exit status: 0 when everything passes, 1 otherwise.
 """
@@ -16,8 +19,10 @@ Standard library only. Exit status: 0 when everything passes, 1 otherwise.
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,16 +45,64 @@ def front_matter_problems(path: Path) -> list[str]:
         if not value or value[0] in "\"'" or value in ("|", ">", "|-", ">-"):
             continue
         if ": " in value or " #" in value or value.startswith(SPECIAL_START):
-            problems.append(f"{path}:{n}: `{km.group(1)}` is unquoted and holds a character strict YAML "
-                            "reads differently; put the value in double quotes")
+            problems.append(
+                f"{path}:{n}: `{km.group(1)}` is unquoted and holds a character strict YAML "
+                "reads differently; put the value in double quotes"
+            )
+    return problems
+
+
+def run_kit(*args: str) -> subprocess.CompletedProcess:
+    script = ROOT / "skills" / "technical-design-kit" / args[0]
+    return subprocess.run([sys.executable, "-I", str(script), *args[1:]], capture_output=True, text=True)
+
+
+def smoke() -> list[str]:
+    """The kit on the template designs; the problems found."""
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        for template in sorted((ROOT / "skills").glob("design-*/template.html")):
+            shutil.copy(template, folder / f"{template.parent.name[len('design-') :]}.html")
+        hub, brief = folder / "index.html", folder / "kit-design-brief.md"
+        steps = [
+            ("build the hub", run_kit("build_kit.py", "build", str(hub), str(folder))),
+            ("verify the kit", run_kit("verify_kit.py", str(folder))),
+            ("full brief", run_kit("brief_kit.py", str(hub), "-o", str(folder / "full.md"))),
+            ("compact brief", run_kit("brief_kit.py", str(hub), "--compact", "-o", str(brief))),
+        ]
+        for name, run in steps:
+            if run.returncode != 0:
+                problems.append(f"{name}: exit {run.returncode}: {(run.stdout + run.stderr).strip()[-400:]}")
+        designs = len(list((ROOT / "skills").glob("design-*/template.html")))
+        written = len(list(folder.glob("*-brief.md"))) - 1  # less the kit brief itself
+        if written != designs:
+            problems.append(f"compact brief: {written} design briefs written, expected {designs}")
+        # A design whose kind climbs out of the kit must run nothing.
+        marker = folder / "outside" / "RAN"
+        (folder / "outside").mkdir()
+        for script in ("check_design.py", "brief.py"):
+            (folder / "outside" / script).write_text(f"open({str(marker)!r}, 'w').write('ran')\n")
+        text = (folder / "database.html").read_text(encoding="utf-8")
+        climb = "database/" + "../" * 12 + str(folder / "outside").lstrip("/")
+        (folder / "bad").mkdir()
+        (folder / "bad" / "bad.html").write_text(text.replace('"kind": "database"', f'"kind": "{climb}"', 1))
+        run_kit("verify_kit.py", str(folder / "bad"))
+        run_kit("brief_kit.py", str(folder / "bad"), "-o", str(folder / "bad" / "b.md"))
+        if marker.exists():
+            problems.append("a design whose kind points outside the kit ran a script there")
     return problems
 
 
 def main(argv: list[str]) -> int:
-    validator = None
-    if argv[:1] == ["--bmad-validator"] and len(argv) == 2:
-        validator = Path(argv[1])
-    elif argv:
+    validator, do_smoke = None, False
+    args = list(argv)
+    if "--smoke" in args:
+        do_smoke = True
+        args.remove("--smoke")
+    if args[:1] == ["--bmad-validator"] and len(args) == 2:
+        validator = Path(args[1])
+    elif args:
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     failed = False
@@ -64,9 +117,16 @@ def main(argv: list[str]) -> int:
         run = subprocess.run([sys.executable, "-I", str(checker), str(template)], capture_output=True, text=True)
         print(f"{'ok  ' if run.returncode == 0 else 'FAIL'} {template.parent.name}: its checker on its template")
         failed |= run.returncode != 0
+    if do_smoke:
+        problems = smoke()
+        for p in problems:
+            print(f"FAIL kit smoke test: {p}")
+        print("ok   kit smoke test: hub, verify, full and compact briefs, outside kind runs nothing" if not problems else "")
+        failed |= bool(problems)
     if validator is not None:
-        run = subprocess.run(["uv", "run", "--no-cache", str(validator), "--project-root", str(ROOT)],
-                             capture_output=True, text=True)
+        run = subprocess.run(
+            ["uv", "run", "--no-cache", str(validator), "--project-root", str(ROOT)], capture_output=True, text=True
+        )
         out = (run.stdout.strip() or run.stderr.strip()).splitlines()
         print(("ok   " if run.returncode == 0 else "FAIL ") + "BMAD validator: " + (out[-1] if out else "no output"))
         if run.returncode != 0:
