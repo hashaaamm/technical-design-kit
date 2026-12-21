@@ -91,6 +91,21 @@ def smoke() -> list[str]:
         run_kit("brief_kit.py", str(folder / "bad"), "-o", str(folder / "bad" / "b.md"))
         if marker.exists():
             problems.append("a design whose kind points outside the kit ran a script there")
+        # A link that lands on nothing fails the build, and the hub is still written to show it.
+        (folder / "dangling").mkdir()
+        for design in ("database", "flowchart"):
+            shutil.copy(folder / f"{design}.html", folder / "dangling" / f"{design}.html")
+        flow = folder / "dangling" / "flowchart.html"
+        link = '{"kind": "database", "name": "sessions"}'
+        flow.write_text(flow.read_text(encoding="utf-8").replace(link, link.replace("sessions", "no_such_table"), 1))
+        dangling_hub = folder / "dangling" / "index.html"
+        for cmd in ("build", "check"):
+            args = [cmd, str(dangling_hub)] if cmd == "build" else [cmd]
+            run = run_kit("build_kit.py", *args, str(folder / "dangling" / "database.html"), str(flow))
+            if run.returncode != 1 or "no_such_table" not in run.stdout:
+                problems.append(f"build_kit {cmd} with a link that lands on nothing: exit {run.returncode}")
+        if not dangling_hub.exists():
+            problems.append("build_kit build with a link that lands on nothing wrote no hub")
     return problems
 
 
@@ -122,7 +137,7 @@ def main(argv: list[str]) -> int:
         for p in problems:
             print(f"FAIL kit smoke test: {p}")
         print(
-            "ok   kit smoke test: hub, verify, full and compact briefs, outside kind runs nothing"
+            "ok   kit smoke test: hub, verify, full and compact briefs, outside kind runs nothing, dangling link fails"
             if not problems
             else ""
         )

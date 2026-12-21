@@ -21,7 +21,10 @@ names the design owns, the links it declares to other designs) and the plain-HTM
 questions, differences found). Across designs it reports a link that lands on nothing, a link to
 a kind of design the kit does not hold, and a name two designs of one kind both own.
 
-Exit status: 0 when the hub was written or the check ran, 1 when a file could not be read.
+Exit status: 0 when the hub was written or the check ran with no error finding; 1 when a file
+could not be read, or when a finding is an error (a link lands on nothing, a link is malformed).
+build and refresh still write the hub on an error finding, so the hub lists it; warnings and
+notes never fail.
 """
 
 from __future__ import annotations
@@ -639,7 +642,8 @@ def load(paths: list[Path]) -> tuple[list[dict], list[dict], list[dict]] | None:
     return designs, names, findings
 
 
-def report(designs: list[dict], names: list[dict], findings: list[dict]) -> None:
+def report(designs: list[dict], names: list[dict], findings: list[dict]) -> int:
+    """Print the kit in numbers and the findings; the exit status they call for."""
     for d in designs:
         nums = ", ".join(f"{n} {label}" for n, label in d["numbers"]) or "not read"
         print(f"  {d['kindLabel']:<17} {d['path']}  ({nums}; {len(d['cards']['open'])} open questions)")
@@ -652,6 +656,7 @@ def report(designs: list[dict], names: list[dict], findings: list[dict]) -> None
         print(f"  {f['level']:<5} {f['design']}: {f['text']}")
     if not findings:
         print("  ok    every link between designs lands, and no name is owned twice")
+    return 1 if any(f["level"] == "error" for f in findings) else 0
 
 
 def write_hub(
@@ -761,8 +766,7 @@ def main(argv: list[str]) -> int:
         loaded = load([Path(a) for a in rest])
         if loaded is None or not rest:
             return 1
-        report(*loaded)
-        return 0
+        return report(*loaded)
     if not rest:
         print("ERROR name the hub file")
         return 1
@@ -802,8 +806,7 @@ def main(argv: list[str]) -> int:
         return 1
     write_hub(hub, *loaded, title=title, lede=lede, bundle=bundle)
     print(f"{hub}")
-    report(*loaded)
-    return 0
+    return report(*loaded)
 
 
 if __name__ == "__main__":

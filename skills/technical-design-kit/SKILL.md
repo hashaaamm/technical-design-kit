@@ -149,7 +149,9 @@ where to write its file, and to run the member's own checker before it reports.
    `python3 -I <this skill's folder>/build_kit.py build <hub file> --title "<title>" --lede "<one line>" <design file> [...]`
 
    After any design changes: `build_kit.py refresh <hub file>`. To only read the findings:
-   `build_kit.py check <design file> [...]`.
+   `build_kit.py check <design file> [...]`. Each exits 1 when a finding is an error, and
+   `build` and `refresh` still write the hub so it shows the error: read the findings (step 5)
+   before calling the kit built.
 3. The hub is **derived**: the builder is the only thing that writes it. Never edit it by hand;
    change a design and rebuild.
 4. Only when the person asks for a copy to send: `build ... --bundle` writes a single file that
