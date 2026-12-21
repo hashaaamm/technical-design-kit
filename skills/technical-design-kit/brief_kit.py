@@ -95,9 +95,7 @@ def question(row: list[str]) -> str:
 
 
 STOP_WORDS = set(
-    "the a an and or of to for in on at by is are be it its this that what which who whom how when "
-    "where why does do may must can should would with from as any each every there their they them "
-    "than then also only not no one two new same other into about after before more".split()
+    ["the", "a", "an", "and", "or", "of", "to", "for", "in", "on", "at", "by", "is", "are", "be", "it", "its", "this", "that", "what", "which", "who", "whom", "how", "when", "where", "why", "does", "do", "may", "must", "can", "should", "would", "with", "from", "as", "any", "each", "every", "there", "their", "they", "them", "than", "then", "also", "only", "not", "no", "one", "two", "new", "same", "other", "into", "about", "after", "before", "more"]
 )
 
 
@@ -145,8 +143,14 @@ def near_duplicates(opens: list[tuple[dict, list[str]]]) -> dict[int, str]:
     return marks
 
 
-def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], title: str, source: str,
-              compact: dict[str, str] | None = None) -> str:
+def kit_brief(
+    designs: list[dict],
+    names: list[dict],
+    findings: list[dict],
+    title: str,
+    source: str,
+    compact: dict[str, str] | None = None,
+) -> str:
     """The kit's brief. With `compact` (each design's id: where its own brief is, as Markdown), the
     short form: each design's brief is named, not carried."""
     by_id = {d["id"]: d for d in designs}
@@ -201,32 +205,50 @@ def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], titl
     for d in designs:
         status = d.get("status") or {}
         nums = ", ".join(f"{n} {label}" for n, label in d["numbers"])
-        L.append(f"| {cell(d['kindLabel'])} | {cell(d['title'])} | `{cell(d['path'].name)}` | "
-                 f"{cell(status.get('label'))} | {cell(nums)} | {len(d['cards']['open'])} |")
+        L.append(
+            f"| {cell(d['kindLabel'])} | {cell(d['title'])} | `{cell(d['path'].name)}` | "
+            f"{cell(status.get('label'))} | {cell(nums)} | {len(d['cards']['open'])} |"
+        )
     L.append("")
 
     L += ["## Across the designs", ""]
     if findings:
-        L += [f"- **{f['level']}** · {cell(by_id[f['design']]['title'] if f['design'] in by_id else f['design'])}: {cell(f['text'])}"
-              for f in findings] + [""]
+        L += [
+            f"- **{f['level']}** · {cell(by_id[f['design']]['title'] if f['design'] in by_id else f['design'])}: {cell(f['text'])}"
+            for f in findings
+        ] + [""]
     else:
-        L += ["The kit's cross-check found nothing: every link between the designs lands, and no "
-              "name is owned twice.", ""]
+        L += [
+            "The kit's cross-check found nothing: every link between the designs lands, and no name is owned twice.",
+            "",
+        ]
     shared = bk.shared_names(designs, names)
     if shared:
-        L += ["Names more than one design uses, one row per thing. The design under \"Owned by\" is the "
-              "source of the name; the others must use it exactly as written. A design of another kind "
-              "may name the same thing too (an architecture's part and the agent graph's box for it): "
-              "that is one thing seen from two designs, not a name owned twice.", "",
-              "| Name | Owned by | Also used in |", "| --- | --- | --- |"]
+        L += [
+            'Names more than one design uses, one row per thing. The design under "Owned by" is the '
+            "source of the name; the others must use it exactly as written. A design of another kind "
+            "may name the same thing too (an architecture's part and the agent graph's box for it): "
+            "that is one thing seen from two designs, not a name owned twice.",
+            "",
+            "| Name | Owned by | Also used in |",
+            "| --- | --- | --- |",
+        ]
         for r in shared:
             owner = by_id[r["owner"]["design"]]
             names_cell = " · ".join(f"`{cell(x)}`" for x in r["names"])
             owned_by = f"{cell(owner['kindLabel'])} ({cell(r['owner']['type'])})"
             if r["twice"]:
-                owned_by += " · owned twice: " + "; ".join(f"`{cell(name)}` by two {cell(kind)} designs" for kind, name in r["twice"])
-            others = list(dict.fromkeys(by_id[i]["kindLabel"] if sum(1 for x in designs if x["kind"] == by_id[i]["kind"]) == 1
-                                        else by_id[i]["title"] for i in r["also"]))
+                owned_by += " · owned twice: " + "; ".join(
+                    f"`{cell(name)}` by two {cell(kind)} designs" for kind, name in r["twice"]
+                )
+            others = list(
+                dict.fromkeys(
+                    by_id[i]["kindLabel"]
+                    if sum(1 for x in designs if x["kind"] == by_id[i]["kind"]) == 1
+                    else by_id[i]["title"]
+                    for i in r["also"]
+                )
+            )
             L.append(f"| {names_cell} | {owned_by} | {cell(', '.join(others))} |")
         L.append("")
 
@@ -234,19 +256,35 @@ def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], titl
     diffs = [(d, row) for d in designs for row in d["cards"]["differences"]]
     if opens:
         same = near_duplicates(opens)
-        L += ["## Every open question", "",
-              "From each design's own list; " + ("its brief, listed at the end, has the full row." if compact else "its brief below has the full row.")
-              + (" A question marked \"same as\" reads almost the same as one in another design: answer them together."
-                 " One marked \"may overlap with\" shares most of its key words with one: check whether one answer settles both." if same else ""), ""]
-        L += [f"- {cell(d['kindLabel'])} · {' · '.join(cell(c) for c in row if cell(c))}" + same.get(i, "") for i, (d, row) in enumerate(opens)] + [""]
+        L += [
+            "## Every open question",
+            "",
+            "From each design's own list; "
+            + ("its brief, listed at the end, has the full row." if compact else "its brief below has the full row.")
+            + (
+                ' A question marked "same as" reads almost the same as one in another design: answer them together.'
+                ' One marked "may overlap with" shares most of its key words with one: check whether one answer settles both.'
+                if same
+                else ""
+            ),
+            "",
+        ]
+        L += [
+            f"- {cell(d['kindLabel'])} · {' · '.join(cell(c) for c in row if cell(c))}" + same.get(i, "")
+            for i, (d, row) in enumerate(opens)
+        ] + [""]
     if diffs:
         L += ["## Differences the designs found against their sources", ""]
         L += [f"- {cell(d['kindLabel'])} · {' · '.join(cell(c) for c in row if cell(c))}" for d, row in diffs] + [""]
 
     if compact is not None:
-        L += ["## Each design's brief", "",
-              "Each design's own brief, beside its design file, in the order of the table above. Open "
-              "the one a piece of work needs; each is generated from its design like this one.", ""]
+        L += [
+            "## Each design's brief",
+            "",
+            "Each design's own brief, beside its design file, in the order of the table above. Open "
+            "the one a piece of work needs; each is generated from its design like this one.",
+            "",
+        ]
         for d in designs:
             L.append(f"- {cell(d['kindLabel'])}: {cell(d['title'])} · {compact[d['id']]}")
         L.append("")
@@ -255,7 +293,12 @@ def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], titl
         for d in designs:
             text, why = design_brief(d)
             if text is None:
-                L += [f"## {cell(d['kindLabel'])}: {cell(d['title'])}", "", f"No brief for this design: {why}. Read `{d['path'].name}` itself.", ""]
+                L += [
+                    f"## {cell(d['kindLabel'])}: {cell(d['title'])}",
+                    "",
+                    f"No brief for this design: {why}. Read `{d['path'].name}` itself.",
+                    "",
+                ]
                 continue
             L += demote(text, "Generated by") + [""]
 
@@ -278,7 +321,9 @@ def write_design_briefs(designs: list[dict], out: Path) -> tuple[dict[str, str],
         rel = Path(os.path.relpath(target.resolve(), out.resolve().parent)).as_posix()
         text, why = design_brief(d)
         if text is None:
-            where[d["id"]] = f"no brief: {why}. Read `{cell(Path(os.path.relpath(d['path'].resolve(), out.resolve().parent)).as_posix())}` itself."
+            where[d["id"]] = (
+                f"no brief: {why}. Read `{cell(Path(os.path.relpath(d['path'].resolve(), out.resolve().parent)).as_posix())}` itself."
+            )
             continue
         mark = member_brief(d["kind"]).MARK
         if target.resolve() == out.resolve():
@@ -288,7 +333,9 @@ def write_design_briefs(designs: list[dict], out: Path) -> tuple[dict[str, str],
             continue
         if target.exists() and not target.read_text(encoding="utf-8").split("\n", 1)[0].startswith(mark):
             print(f"{target}: exists and was not written by design-{d['kind']} brief.py; left alone", file=sys.stderr)
-            where[d["id"]] = f"no brief file: `{cell(rel)}` exists and was not generated, so it was left alone. Read `{cell(d['path'].name)}` itself."
+            where[d["id"]] = (
+                f"no brief file: `{cell(rel)}` exists and was not generated, so it was left alone. Read `{cell(d['path'].name)}` itself."
+            )
             left += 1
             continue
         target.write_text(text, encoding="utf-8")
@@ -313,7 +360,13 @@ def main(argv: list[str]) -> int:
         return usage()
     title, source = "Technical design kit", None
     first = Path(args[0])
-    hub = bk.existing(first) if len(args) == 1 and first.is_file() and (bk.extract_json(first.read_text(encoding="utf-8"))[0] or {}).get("meta", {}).get("kind") == "kit" else None
+    hub = (
+        bk.existing(first)
+        if len(args) == 1
+        and first.is_file()
+        and (bk.extract_json(first.read_text(encoding="utf-8"))[0] or {}).get("meta", {}).get("kind") == "kit"
+        else None
+    )
     if hub is not None:
         if any(d.get("inline") for d in hub.get("designs", [])):
             print(f"ERROR {first} is a bundled copy: give the hub it was copied from", file=sys.stderr)

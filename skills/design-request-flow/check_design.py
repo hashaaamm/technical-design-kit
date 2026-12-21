@@ -148,7 +148,9 @@ def check_participant(r: Report, key: str, p: object, groups: set[str], docs: di
     check_links(r, where, p.get("links"))
 
 
-def check_scenario(r: Report, i: int, sc: object, parts: dict, docs: dict, scen_ids: set[str], touched: set[str]) -> dict:
+def check_scenario(
+    r: Report, i: int, sc: object, parts: dict, docs: dict, scen_ids: set[str], touched: set[str]
+) -> dict:
     """Check one scenario; return what it holds: messages, frames, whether it shows a failure."""
     found = {"messages": 0, "frames": 0, "tx": 0, "fails": False}
     where = f"scenarios[{i}]"
@@ -263,7 +265,10 @@ def check_scenario(r: Report, i: int, sc: object, parts: dict, docs: dict, scen_
             check_links(r, at, s.get("links"))
             if "id" in s:
                 if not isinstance(s["id"], str) or not s["id"] or s["id"].isdigit() or "::" in s["id"]:
-                    r.err(at, f"id {s['id']!r} must be a string that is not a number and holds no '::': select ids are built from it")
+                    r.err(
+                        at,
+                        f"id {s['id']!r} must be a string that is not a number and holds no '::': select ids are built from it",
+                    )
                     continue
                 if s["id"] in ids:
                     r.err(at, f"id {s['id']!r} is used twice in this scenario")
@@ -289,29 +294,53 @@ def check_scenario(r: Report, i: int, sc: object, parts: dict, docs: dict, scen_
                         hit = w
                         break
                 if hit is None:
-                    r.err(at, f"a return with no call waiting for it ({'of ' + repr(s['of']) if 'of' in s else 'no earlier call from ' + repr(s['to']) + ' to ' + repr(s['from']) + ' is unanswered'})")
+                    r.err(
+                        at,
+                        f"a return with no call waiting for it ({'of ' + repr(s['of']) if 'of' in s else 'no earlier call from ' + repr(s['to']) + ' to ' + repr(s['from']) + ' is unanswered'})",
+                    )
                 else:
                     if hit["to"] != s["from"] or hit["from"] != s["to"]:
-                        r.err(at, f"answers {hit['at']}, which went from {hit['from']!r} to {hit['to']!r}: a return runs the other way")
+                        r.err(
+                            at,
+                            f"answers {hit['at']}, which went from {hit['from']!r} to {hit['to']!r}: a return runs the other way",
+                        )
                     waiting.remove(hit)
             else:
                 if "of" in s:
                     r.err(at, "only a return has of")
                 if s.get("retry") and not s.get("idempotency"):
-                    r.warn(at, "is sent again on failure (retry) and has no idempotency: what makes a second copy safe?")
+                    r.warn(
+                        at, "is sent again on failure (retry) and has no idempotency: what makes a second copy safe?"
+                    )
                 mine = millis(s.get("timeout"))
                 outer = [w for w in waiting if w["ms"] is not None]
                 if mine is not None and outer and mine > outer[-1]["ms"]:
-                    r.warn(at, f"waits {s['timeout']}, longer than the {outer[-1]['timeout']} of {outer[-1]['at']} it is made inside: the outer call gives up first")
+                    r.warn(
+                        at,
+                        f"waits {s['timeout']}, longer than the {outer[-1]['timeout']} of {outer[-1]['at']} it is made inside: the outer call gives up first",
+                    )
                 if kind == "sync" and "returns" not in s and not s.get("lost") and s["from"] != s["to"]:
-                    waiting.append({"id": s.get("id"), "from": s["from"], "to": s["to"], "at": at, "ms": mine, "timeout": s.get("timeout"), "open": s.get("open")})
+                    waiting.append(
+                        {
+                            "id": s.get("id"),
+                            "from": s["from"],
+                            "to": s["to"],
+                            "at": at,
+                            "ms": mine,
+                            "timeout": s.get("timeout"),
+                            "open": s.get("open"),
+                        }
+                    )
         else:
             r.err(at, "is not a message (from, to), a frame, a branch (else, and), an end or a note")
     for frame in stack:
         r.err(frame["at"], f"the {frame['kind']} frame is never closed")
     for w in waiting:
         if not w["open"]:
-            r.warn(w["at"], "waits for an answer that is not drawn: add the return, say what comes back in returns, or set open to the reason")
+            r.warn(
+                w["at"],
+                "waits for an answer that is not drawn: add the return, say what comes back in returns, or set open to the reason",
+            )
     if not found["messages"]:
         r.err(where, "has no message")
     return found
@@ -327,7 +356,10 @@ def check_design(d: object) -> tuple[Report, dict]:
     if not isinstance(meta, dict) or not isinstance(meta.get("title"), str):
         r.err("meta", "needs an object with a title")
     elif meta.get("kind") != KIND:
-        r.err("meta", f"kind must be {KIND!r} (it is {meta.get('kind')!r}): a design kit reads it to know what this page is")
+        r.err(
+            "meta",
+            f"kind must be {KIND!r} (it is {meta.get('kind')!r}): a design kit reads it to know what this page is",
+        )
     if not isinstance(docs, dict) or not all(isinstance(v, str) for v in docs.values()):
         r.err("docs", "must be an object of strings")
         docs = {}
@@ -389,7 +421,10 @@ def check_design(d: object) -> tuple[Report, dict]:
         if key not in touched:
             r.warn(f"participants.{key}", "no message of any scenario touches it")
     if not totals["failing"]:
-        r.warn("scenarios", "none shows a failure path: no scenario of kind failure, no message marked error or lost, no rollback")
+        r.warn(
+            "scenarios",
+            "none shows a failure path: no scenario of kind failure, no message marked error or lost, no rollback",
+        )
     return r, totals
 
 
@@ -412,7 +447,9 @@ def check_file(path: Path) -> bool:
     print(f"  ok    the JSON parses ({len(body.splitlines())} lines)")
     for m in NETWORK.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
-        print(f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained")
+        print(
+            f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained"
+        )
         ok = False
     r, totals = check_design(data)
     if path.name != "template.html":

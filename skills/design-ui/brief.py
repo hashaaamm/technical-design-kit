@@ -44,6 +44,7 @@ def load_checker():
 
 # ---------- Markdown helpers ----------
 
+
 def one_line(s: object) -> str:
     """A string fit for one line or one table cell."""
     return re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "\\|")
@@ -65,21 +66,22 @@ def md_table(head: list[str], rows: list[list[str]]) -> list[str]:
 
 # ---------- The build sections: plain HTML to Markdown ----------
 
+
 class BuildSections(HTMLParser):
     """Turns each <section class="build"> of the page into Markdown lines."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.lines: list[str] = []
-        self.depth = 0          # nesting of tags inside the current build section
+        self.depth = 0  # nesting of tags inside the current build section
         self.in_build = False
-        self.buf = ""           # inline text being gathered
-        self.block = None       # "h2", "h3", "p", "li", "td", "th", "pre"
+        self.buf = ""  # inline text being gathered
+        self.block = None  # "h2", "h3", "p", "li", "td", "th", "pre"
         self.row: list[str] = []
         self.rows: list[list[str]] = []
         self.head: list[str] = []
         self.in_thead = False
-        self.skip = 0           # inside a tag whose text is not wanted (the eyebrow)
+        self.skip = 0  # inside a tag whose text is not wanted (the eyebrow)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -197,7 +199,7 @@ ROW = "a row of the table"
 
 def quoted(words: str) -> str:
     """The words on a clickable element, quoted; a table row is named, not quoted."""
-    return words if words == ROW else f"\"{words}\""
+    return words if words == ROW else f'"{words}"'
 
 
 class Markup(HTMLParser):
@@ -209,7 +211,7 @@ class Markup(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.gos: list[tuple[str, str, bool]] = []
         self.messages: list[str] = []
-        self.open: list[list] = []   # [kind, tag, target, text, nav, depth]
+        self.open: list[list] = []  # [kind, tag, target, text, nav, depth]
         self.depth = 0
         self.svg = 0
 
@@ -278,6 +280,7 @@ def read_markup(markup: object) -> Markup:
 
 # ---------- The brief ----------
 
+
 def brief(design: dict, html_text: str, source: str) -> str:
     meta = design.get("meta") or {}
     docs = design.get("docs") or {}
@@ -299,7 +302,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
         if src.get("where"):
             parts.append(str(src["where"]))
         text = ", ".join(p for p in parts if p)
-        return text + (f": \"{one_line(src['says'])}\"" if src.get("says") else "")
+        return text + (f': "{one_line(src["says"])}"' if src.get("says") else "")
 
     def proposal(el: dict) -> str:
         p = el.get("proposed")
@@ -384,14 +387,24 @@ def brief(design: dict, html_text: str, source: str) -> str:
         rows = []
         for s in screens:
             dev = s.get("device") or "desktop"
-            rows.append([f"**{s.get('name') or s.get('id')}**", "screen", f"`screen:{s.get('id')}`",
-                         f"`{s.get('route') or ''}`" if s.get("route") else "",
-                         f"{dev} ({DEVICE_PX.get(dev, '?')} px)",
-                         (s.get("title") or "") + (f" ({proposal(s)})" if proposal(s) else ""),
-                         ", ".join(s.get("principles") or [])])
-        L += ["## Names this design owns", "",
-              "Other designs refer to a screen by its name. Principles, directions and component "
-              "rules are cited by the ids given in their sections below.", ""]
+            rows.append(
+                [
+                    f"**{s.get('name') or s.get('id')}**",
+                    "screen",
+                    f"`screen:{s.get('id')}`",
+                    f"`{s.get('route') or ''}`" if s.get("route") else "",
+                    f"{dev} ({DEVICE_PX.get(dev, '?')} px)",
+                    (s.get("title") or "") + (f" ({proposal(s)})" if proposal(s) else ""),
+                    ", ".join(s.get("principles") or []),
+                ]
+            )
+        L += [
+            "## Names this design owns",
+            "",
+            "Other designs refer to a screen by its name. Principles, directions and component "
+            "rules are cited by the ids given in their sections below.",
+            "",
+        ]
         L += md_table(["Name", "Kind", "Id", "Route", "Device", "What it is", "Principles"], rows) + [""]
 
     # Directions
@@ -400,8 +413,11 @@ def brief(design: dict, html_text: str, source: str) -> str:
         if dirs.get(chosen):
             L += [f"**Chosen:** {one_line(dirs[chosen].get('name'))} (`{chosen}`). The page's hand-off is for it.", ""]
         else:
-            L += ["**No direction chosen yet.**"
-                  + (f" Recommended: {one_line(rec.get('name'))} (`{rec.get('id')}`)." if rec else ""), ""]
+            L += [
+                "**No direction chosen yet.**"
+                + (f" Recommended: {one_line(rec.get('name'))} (`{rec.get('id')}`)." if rec else ""),
+                "",
+            ]
         rows = []
         for d in directions:
             mark = "chosen" if d.get("id") == chosen else "recommended" if d.get("recommended") else ""
@@ -420,18 +436,40 @@ def brief(design: dict, html_text: str, source: str) -> str:
                     how = "not embedded"
                 fl.append(f"{role} {f.get('family') or '?'} ({how})")
             look = f"radius {d.get('radius', '?')}, spacing {d.get('space', 4)} px, {d.get('density') or 'comfortable'}"
-            rows.append([f"**{d.get('name') or d.get('id')}**", f"`{d.get('id')}`", mark,
-                         d.get("idea") or "", ", ".join(d.get("feel") or []),
-                         d.get("library") or lib.get("name") or lib.get("id") or "",
-                         "; ".join(fl), look, proposal(d)])
-        L += md_table(["Direction", "Id", "Status", "Idea", "Feel", "Library idiom", "Fonts", "Shape", "Proposal"], rows) + [""]
+            rows.append(
+                [
+                    f"**{d.get('name') or d.get('id')}**",
+                    f"`{d.get('id')}`",
+                    mark,
+                    d.get("idea") or "",
+                    ", ".join(d.get("feel") or []),
+                    d.get("library") or lib.get("name") or lib.get("id") or "",
+                    "; ".join(fl),
+                    look,
+                    proposal(d),
+                ]
+            )
+        L += md_table(
+            ["Direction", "Id", "Status", "Idea", "Feel", "Library idiom", "Fonts", "Shape", "Proposal"], rows
+        ) + [""]
 
     # Principles
     if principles:
-        rows = [[p.get("id"), f"**{p.get('title') or ''}**", p.get("statement") or "",
-                 f"proposal, {p.get('question') or 'open'}" if p.get("proposed") else cite(p.get("source"))]
-                for p in principles]
-        L += ["## UX principles", "", "Each is taken from a source, or marked as a proposal with its open question.", ""]
+        rows = [
+            [
+                p.get("id"),
+                f"**{p.get('title') or ''}**",
+                p.get("statement") or "",
+                f"proposal, {p.get('question') or 'open'}" if p.get("proposed") else cite(p.get("source")),
+            ]
+            for p in principles
+        ]
+        L += [
+            "## UX principles",
+            "",
+            "Each is taken from a source, or marked as a proposal with its open question.",
+            "",
+        ]
         L += md_table(["Id", "Principle", "Statement", "Source"], rows) + [""]
 
     # Library and the product's own components
@@ -443,7 +481,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 line += f", {one_line(lib['version'])}"
             if lib.get("source"):
                 line += f". Read from {cite(lib['source'])}"
-            L += [line if line.endswith((".", ".\"")) else line + ".", ""]
+            L += [line if line.endswith((".", '."')) else line + ".", ""]
         lmap = lib.get("map") or {}
         for c in components:
             head = f"### {one_line(c.get('name') or c.get('id'))} (`{c.get('id')}`)"
@@ -456,13 +494,20 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 facts.append(p[:1].upper() + p[1:])
             code = [lmap[k] for k in c.get("classes") or [] if k in lmap]
             if code:
-                facts.append("In code: " + "; ".join(re.sub(r"(<[^<>`]+>)", r"`\1`", one_line(x))
-                                                     for x in dict.fromkeys(code)))
+                facts.append(
+                    "In code: " + "; ".join(re.sub(r"(<[^<>`]+>)", r"`\1`", one_line(x)) for x in dict.fromkeys(code))
+                )
             want = set(c.get("classes") or [])
-            used = [s.get("name") or s.get("id") for s in screens
-                    if not want or any(want & set(m.split())
-                                       for x in s.get("states") or []
-                                       for m in re.findall(r'class="([^"]*)"', str(x.get("html") or "")))]
+            used = [
+                s.get("name") or s.get("id")
+                for s in screens
+                if not want
+                or any(
+                    want & set(m.split())
+                    for x in s.get("states") or []
+                    for m in re.findall(r'class="([^"]*)"', str(x.get("html") or ""))
+                )
+            ]
             if used:
                 facts.append("On " + ", ".join(f"`{u}`" for u in used))
             if c.get("examples"):
@@ -481,8 +526,8 @@ def brief(design: dict, html_text: str, source: str) -> str:
 
     # Screens, states and navigation
     if screens:
-        edges: dict[tuple[str, str], list] = {}   # target (screen, state) -> [(from screen, from state, words, nav)]
-        outs: dict[str, list] = {}                 # screen -> [(from state, words, nav, target screen, target state)]
+        edges: dict[tuple[str, str], list] = {}  # target (screen, state) -> [(from screen, from state, words, nav)]
+        outs: dict[str, list] = {}  # screen -> [(from state, words, nav, target screen, target state)]
         for s in screens:
             sid = s.get("id")
             for x in s.get("states") or []:
@@ -493,11 +538,15 @@ def brief(design: dict, html_text: str, source: str) -> str:
                     edges.setdefault((ts, tx), []).append((sid, x.get("id"), words, nav))
                     outs.setdefault(sid, []).append((x.get("id"), words, nav, ts, tx))
 
-        L += ["## Screens, their states and how they connect", "",
-              "The page makes the main path clickable: the actions below are the ones the design "
-              "draws as leading somewhere, and the menu's links are listed once per screen. A state "
-              "that nothing leads to is one the app enters by itself (loading, an error, a reply "
-              "arriving).", ""]
+        L += [
+            "## Screens, their states and how they connect",
+            "",
+            "The page makes the main path clickable: the actions below are the ones the design "
+            "draws as leading somewhere, and the menu's links are listed once per screen. A state "
+            "that nothing leads to is one the app enters by itself (loading, an error, a reply "
+            "arriving).",
+            "",
+        ]
         for s in screens:
             sid = s.get("id")
             dev = s.get("device") or "desktop"
@@ -533,11 +582,13 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 shows = one_line(x.get("desc"))
                 if not shows:
                     said = list(dict.fromkeys(read_markup(x.get("html")).messages))
-                    shows = "Says " + "; ".join(f"\"{m}\"" for m in said[:2]) if said else (
-                        "The screen as it first opens." if x is states[0] else "")
+                    shows = (
+                        "Says " + "; ".join(f'"{m}"' for m in said[:2])
+                        if said
+                        else ("The screen as it first opens." if x is states[0] else "")
+                    )
                 route = f"`{x['route']}`" if x.get("route") else ""
-                rows.append([f"{x.get('label') or x.get('id')} (`{x.get('id')}`)", shows, route,
-                             "; ".join(came)])
+                rows.append([f"{x.get('label') or x.get('id')} (`{x.get('id')}`)", shows, route, "; ".join(came)])
             has_route = any(r[2] for r in rows)
             head = ["State", "Shows", "Route", "Reached from"] if has_route else ["State", "Shows", "Reached from"]
             L += md_table(head, [r if has_route else [r[0], r[1], r[3]] for r in rows]) + [""]
@@ -558,8 +609,11 @@ def brief(design: dict, html_text: str, source: str) -> str:
                             continue
                         nav_lines.append(f"{quoted(words)} to {to}" if words else to)
                         continue
-                    where = "every state" if len(all_states) > 1 and set(froms) == set(all_states) else ", ".join(
-                        label_of(f) for f in froms)
+                    where = (
+                        "every state"
+                        if len(all_states) > 1 and set(froms) == set(all_states)
+                        else ", ".join(label_of(f) for f in froms)
+                    )
                     what = (quoted(words)[:1].upper() + quoted(words)[1:]) if words else "An element"
                     act_lines.append(f"{what} ({where}) leads to {to}")
                 if act_lines:
@@ -568,48 +622,112 @@ def brief(design: dict, html_text: str, source: str) -> str:
                     L += ["Navigation: " + "; ".join(dict.fromkeys(nav_lines)) + ".", ""]
             notes = s.get("notes") or []
             if notes:
-                L += ["Notes:"] + bullets([f"Note {n.get('n')}: {n.get('says')}" + (f" ({n['principle']})" if n.get("principle") else "")
-                                           for n in notes]) + [""]
+                L += (
+                    ["Notes:"]
+                    + bullets(
+                        [
+                            f"Note {n.get('n')}: {n.get('says')}"
+                            + (f" ({n['principle']})" if n.get("principle") else "")
+                            for n in notes
+                        ]
+                    )
+                    + [""]
+                )
             if s.get("links"):
-                L += ["In other designs: " + "; ".join(
-                    f"{one_line(l.get('kind'))} `{one_line(l.get('name'))}`" + (f" ({one_line(l['note'])})" if l.get("note") else "")
-                    for l in s["links"]) + ".", ""]
+                L += [
+                    "In other designs: "
+                    + "; ".join(
+                        f"{one_line(l.get('kind'))} `{one_line(l.get('name'))}`"
+                        + (f" ({one_line(l['note'])})" if l.get("note") else "")
+                        for l in s["links"]
+                    )
+                    + ".",
+                    "",
+                ]
 
     # Tokens, short
     if main:
-        L += ["## Tokens in short", "",
-              f"For {one_line(main.get('name'))} (`{main.get('id')}`), "
-              + ("the chosen direction" if main.get("id") == chosen else "the recommended direction" if main.get("recommended") else "the first direction")
-              + ". Every direction gives the same token names; the values of each, and the files to build "
-              "from, are in the page's Look and Hand-off views.", ""]
+        L += [
+            "## Tokens in short",
+            "",
+            f"For {one_line(main.get('name'))} (`{main.get('id')}`), "
+            + (
+                "the chosen direction"
+                if main.get("id") == chosen
+                else "the recommended direction"
+                if main.get("recommended")
+                else "the first direction"
+            )
+            + ". Every direction gives the same token names; the values of each, and the files to build "
+            "from, are in the page's Look and Hand-off views.",
+            "",
+        ]
         light, dark = main.get("light") or {}, main.get("dark") or {}
         names = list(dict.fromkeys(list(light) + list(dark)))
         if names:
-            fixed = {"background", "foreground", "card", "card-foreground", "muted", "muted-foreground", "primary",
-                     "primary-foreground", "secondary", "secondary-foreground", "accent", "accent-foreground",
-                     "destructive", "destructive-foreground", "success", "success-foreground", "warning",
-                     "warning-foreground", "border", "input", "ring"}
-            dark_h = "Dark" + (f" (proposal, {main.get('question') or 'open'})" if main.get("proposed") == "dark" else "")
-            light_h = "Light" + (f" (proposal, {main.get('question') or 'open'})" if main.get("proposed") == "light" else "")
-            L += md_table(["Token", light_h, dark_h, "Kind"],
-                          [[f"`{k}`", light.get(k, ""), dark.get(k, ""), "role" if k in fixed else "product's own"] for k in names]) + [""]
+            fixed = {
+                "background",
+                "foreground",
+                "card",
+                "card-foreground",
+                "muted",
+                "muted-foreground",
+                "primary",
+                "primary-foreground",
+                "secondary",
+                "secondary-foreground",
+                "accent",
+                "accent-foreground",
+                "destructive",
+                "destructive-foreground",
+                "success",
+                "success-foreground",
+                "warning",
+                "warning-foreground",
+                "border",
+                "input",
+                "ring",
+            }
+            dark_h = "Dark" + (
+                f" (proposal, {main.get('question') or 'open'})" if main.get("proposed") == "dark" else ""
+            )
+            light_h = "Light" + (
+                f" (proposal, {main.get('question') or 'open'})" if main.get("proposed") == "light" else ""
+            )
+            L += md_table(
+                ["Token", light_h, dark_h, "Kind"],
+                [
+                    [f"`{k}`", light.get(k, ""), dark.get(k, ""), "role" if k in fixed else "product's own"]
+                    for k in names
+                ],
+            ) + [""]
         scale = main.get("scale") or []
         if scale:
-            L += ["Type scale (size / line height, weight): " + "; ".join(
-                f"`{x.get('name')}` {x.get('size')} / {x.get('line')}, {x.get('weight')}" for x in scale) + ".", ""]
+            L += [
+                "Type scale (size / line height, weight): "
+                + "; ".join(f"`{x.get('name')}` {x.get('size')} / {x.get('line')}, {x.get('weight')}" for x in scale)
+                + ".",
+                "",
+            ]
 
     # What the screens need from other designs
     links: dict[tuple[str, str], list] = {}
     for s in screens:
         for l in s.get("links") or []:
             links.setdefault((str(l.get("kind") or ""), str(l.get("name") or "")), []).append(
-                f"`{s.get('name') or s.get('id')}`" + (f" ({one_line(l['note'])})" if l.get("note") else ""))
+                f"`{s.get('name') or s.get('id')}`" + (f" ({one_line(l['note'])})" if l.get("note") else "")
+            )
     if links:
-        L += ["## What the screens need from other designs", "",
-              "Names as the other designs write them. Each is something a screen shows or calls: the "
-              "service that serves it, the table it reads, the agent behind it.", ""]
-        L += md_table(["Design kind", "Name", "Used by"],
-                      [[k, f"`{n}`", "; ".join(v)] for (k, n), v in sorted(links.items())]) + [""]
+        L += [
+            "## What the screens need from other designs",
+            "",
+            "Names as the other designs write them. Each is something a screen shows or calls: the "
+            "service that serves it, the table it reads, the agent behind it.",
+            "",
+        ]
+        L += md_table(
+            ["Design kind", "Name", "Used by"], [[k, f"`{n}`", "; ".join(v)] for (k, n), v in sorted(links.items())]
+        ) + [""]
 
     L += build_sections(html_text)
     out: list[str] = []
@@ -651,7 +769,7 @@ def main(argv: list[str]) -> int:
         print(f"{path}: the design-data JSON does not parse: {e}", file=sys.stderr)
         return 1
     if not isinstance(design, dict) or (design.get("meta") or {}).get("kind") != "ui":
-        print(f"{path}: not a design-ui design (meta.kind is not \"ui\")", file=sys.stderr)
+        print(f'{path}: not a design-ui design (meta.kind is not "ui")', file=sys.stderr)
         return 1
     result = brief(design, text, path.name)
     if out is None:

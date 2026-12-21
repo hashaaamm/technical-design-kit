@@ -54,6 +54,7 @@ class PackError(Exception):
 
 # ---------- The file: its three filled parts ----------
 
+
 def split_page(text: str, where: str) -> tuple[list[str], int, int, int, int]:
     """Return (lines, json start, json end, build start, build end) as line indexes (exclusive bounds)."""
     lines = text.split("\n")
@@ -84,6 +85,7 @@ def dump_json(data: dict) -> str:
 
 # ---------- Small file helpers ----------
 
+
 def read(path: Path) -> str:
     with open(path, encoding="utf-8", newline="") as f:
         return f.read()
@@ -103,7 +105,9 @@ def body_of(path: Path) -> str:
 
 def safe_id(value: object, what: str) -> str:
     if not isinstance(value, str) or not ID.match(value):
-        raise PackError(f"{what} {value!r} cannot name a file: use letters, digits, - _ . (and start with a letter or digit)")
+        raise PackError(
+            f"{what} {value!r} cannot name a file: use letters, digits, - _ . (and start with a letter or digit)"
+        )
     return value
 
 
@@ -125,6 +129,7 @@ def empty_dir(d: Path) -> None:
 
 
 # ---------- unpack: file -> folder ----------
+
 
 def unpack_text(text: str, where: str, out: Path) -> list[str]:
     lines, j0, j1, b0, b1 = split_page(text, where)
@@ -176,7 +181,9 @@ def unpack_text(text: str, where: str, out: Path) -> list[str]:
                     return obj
                 name = f"{name}.{EXT_OF[m.group(1)]}"
                 if Path(name) in files:
-                    raise PackError(f"{where}: two files of the {role} font of direction {d.get('id')} have the same weight and style")
+                    raise PackError(
+                        f"{where}: two files of the {role} font of direction {d.get('id')} have the same weight and style"
+                    )
                 try:
                     files[Path(name)] = base64.b64decode(m.group(2), validate=True)
                 except ValueError as exc:
@@ -185,7 +192,10 @@ def unpack_text(text: str, where: str, out: Path) -> list[str]:
 
             # One file per weight: fonts/<direction>-<role>-<weight>[-<style>].<ext>; the single file keeps its name
             if isinstance(f.get("files"), list):
-                f["files"] = [font_out(x, f"{stem}-{face_slug(x, i)}") if isinstance(x, dict) else x for i, x in enumerate(f["files"])]
+                f["files"] = [
+                    font_out(x, f"{stem}-{face_slug(x, i)}") if isinstance(x, dict) else x
+                    for i, x in enumerate(f["files"])
+                ]
             d["fonts"][role] = font_out(f, stem)
     files[Path("build.html")] = "\n".join(lines[b0:b1]) + "\n"
     files[Path("design.json")] = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
@@ -200,6 +210,7 @@ def unpack_text(text: str, where: str, out: Path) -> list[str]:
 
 
 # ---------- build: folder -> file ----------
+
 
 def build_text(folder: Path, template: str) -> tuple[str, list[str]]:
     notes: list[str] = []
@@ -221,7 +232,7 @@ def build_text(folder: Path, template: str) -> tuple[str, list[str]]:
         p = folder / rel
         if p.is_file():
             if key in obj:
-                problems.append(f"{what}: both {rel} and a \"{key}\" in design.json; keep one")
+                problems.append(f'{what}: both {rel} and a "{key}" in design.json; keep one')
                 return
             obj[key] = body_of(p)
             used.add(Path(rel))
@@ -231,7 +242,7 @@ def build_text(folder: Path, template: str) -> tuple[str, list[str]]:
     sh = folder / "shared.css"
     if sh.is_file():
         if "css" in data:
-            problems.append("shared.css and a top-level \"css\" in design.json; keep one")
+            problems.append('shared.css and a top-level "css" in design.json; keep one')
         else:
             data["css"] = body_of(sh)
             used.add(Path("shared.css"))
@@ -254,10 +265,24 @@ def build_text(folder: Path, template: str) -> tuple[str, list[str]]:
         if not isinstance(c, dict):
             continue
         for j, x in enumerate(c.get("examples") or []):
-            if not isinstance(c.get("id"), str) or not ID.match(c["id"]) or not isinstance(x, dict) or not isinstance(x.get("id"), str) or not ID.match(x["id"]):
-                problems.append(f"components[{i}] example {j + 1}: the component and the example each need an id of letters, digits, - _ .")
+            if (
+                not isinstance(c.get("id"), str)
+                or not ID.match(c["id"])
+                or not isinstance(x, dict)
+                or not isinstance(x.get("id"), str)
+                or not ID.match(x["id"])
+            ):
+                problems.append(
+                    f"components[{i}] example {j + 1}: the component and the example each need an id of letters, digits, - _ ."
+                )
                 continue
-            put(x, "html", f"components/{c['id']}/{x['id']}.html", True, f"the markup of example {x['id']} of component {c['id']}")
+            put(
+                x,
+                "html",
+                f"components/{c['id']}/{x['id']}.html",
+                True,
+                f"the markup of example {x['id']} of component {c['id']}",
+            )
             put(x, "css", f"components/{c['id']}/{x['id']}.css", False, "")
     for d in data.get("directions") or []:
         if not isinstance(d, dict) or not isinstance(d.get("fonts"), dict):
@@ -287,7 +312,9 @@ def build_text(folder: Path, template: str) -> tuple[str, list[str]]:
 
             what = f"direction {d.get('id')}, font {role}"
             if isinstance(f.get("files"), list):
-                f["files"] = [font_in(x, f"{what}, file {i + 1}") if isinstance(x, dict) else x for i, x in enumerate(f["files"])]
+                f["files"] = [
+                    font_in(x, f"{what}, file {i + 1}") if isinstance(x, dict) else x for i, x in enumerate(f["files"])
+                ]
             d["fonts"][role] = font_in(f, what)
     bh = folder / "build.html"
     if not bh.is_file():
@@ -312,7 +339,13 @@ def build_text(folder: Path, template: str) -> tuple[str, list[str]]:
     text = "\n".join(lines)
     title = data.get("meta", {}).get("title") if isinstance(data.get("meta"), dict) else None
     if isinstance(title, str) and title:
-        text = re.sub(r"<title>.*?</title>", lambda _: "<title>" + html.escape(title, quote=False) + "</title>", text, count=1, flags=re.S)
+        text = re.sub(
+            r"<title>.*?</title>",
+            lambda _: "<title>" + html.escape(title, quote=False) + "</title>",
+            text,
+            count=1,
+            flags=re.S,
+        )
     return text, notes
 
 
@@ -324,6 +357,7 @@ def run_checker(path: Path) -> bool:
 
 
 # ---------- The commands ----------
+
 
 def cmd_init(folder: Path) -> int:
     files = unpack_text(read(TEMPLATE), "template.html", folder)

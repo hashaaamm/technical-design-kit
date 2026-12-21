@@ -20,6 +20,7 @@ stop for. It prints findings and exits 1 when any is an error:
 It fetches nothing and edits nothing: icons are fetched by the design skill (its "Icons" step),
 links are fixed in the design that is wrong, by its own skill.
 """
+
 from __future__ import annotations
 
 import difflib
@@ -31,11 +32,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_kit as bk  # noqa: E402
 
+
 def member_check(d: dict) -> list[tuple[str, str]]:
     """Run the design's own checker (its skill's check_design.py) and return its errors and warnings."""
     checker = bk.member_script(d["kind"], "check_design.py")
     if checker is None:
-        return [("note", f"no checker found for a `{d['kind']}` design (design-<kind>/check_design.py beside this skill)")]
+        return [
+            ("note", f"no checker found for a `{d['kind']}` design (design-<kind>/check_design.py beside this skill)")
+        ]
     run = subprocess.run([sys.executable, "-I", str(checker), str(d["path"])], capture_output=True, text=True)
     out = []
     for line in run.stdout.splitlines():

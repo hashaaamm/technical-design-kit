@@ -67,6 +67,7 @@ def load_checker():
 
 # ---------- Markdown helpers ----------
 
+
 def one_line(s: object) -> str:
     """A string fit for one line or one table cell."""
     return re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "\\|")
@@ -94,21 +95,22 @@ def sentence(s: object) -> str:
 
 # ---------- The build sections: plain HTML to Markdown ----------
 
+
 class BuildSections(HTMLParser):
     """Turns each <section class="build"> of the page into Markdown lines."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.lines: list[str] = []
-        self.depth = 0          # nesting of tags inside the current build section
+        self.depth = 0  # nesting of tags inside the current build section
         self.in_build = False
-        self.buf = ""           # inline text being gathered
-        self.block = None       # "h2", "h3", "p", "li", "td", "th", "pre"
+        self.buf = ""  # inline text being gathered
+        self.block = None  # "h2", "h3", "p", "li", "td", "th", "pre"
         self.row: list[str] = []
         self.rows: list[list[str]] = []
         self.head: list[str] = []
         self.in_thead = False
-        self.skip = 0           # inside a tag whose text is not wanted (the eyebrow)
+        self.skip = 0  # inside a tag whose text is not wanted (the eyebrow)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -227,6 +229,7 @@ def build_sections(html_text: str) -> list[str]:
 
 # ---------- The brief ----------
 
+
 def walk_order(proc: dict) -> tuple[list[str], set[int]]:
     """Node ids in reading order (a depth-first walk from the start, the usual way before
     errors and time-outs), and the indexes of the edges that lead back (loops)."""
@@ -311,8 +314,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
         "each actor runs, the services, queues and stores the steps reach, how the time limits and "
         "retries are enforced, security and operations. A change to a process is made in the "
         "design file.",
-        "- An open question stays open until the person who answers it does; the design draws the "
-        "assumption it lists.",
+        "- An open question stays open until the person who answers it does; the design draws the assumption it lists.",
         "",
     ]
 
@@ -322,30 +324,52 @@ def brief(design: dict, html_text: str, source: str) -> str:
     # Names the design owns
     prow = []
     for p in procs:
-        prow.append([f"**{proc_name(p)}**", f"`{p['name']}`" if p.get("name") else "",
-                     f"`{p.get('id')}`", p.get("sub") or p.get("desc") or "",
-                     ", ".join(p.get("refs") or [])])
+        prow.append(
+            [
+                f"**{proc_name(p)}**",
+                f"`{p['name']}`" if p.get("name") else "",
+                f"`{p.get('id')}`",
+                p.get("sub") or p.get("desc") or "",
+                ", ".join(p.get("refs") or []),
+            ]
+        )
     nrow = []
     any_code = False
     for p in procs:
         for n in p.get("nodes") or []:
             k = n.get("kind") or "step"
-            what = n.get("oneLine") or {
-                "decision": n.get("question"),
-                "end": n.get("means"),
-                "wait": n.get("waitsFor"),
-                "start": n.get("trigger") or p.get("trigger"),
-                "sub": f"Runs the process {proc_name(pmap.get(n.get('process')) or {})}.",
-            }.get(k) or n.get("desc") or ""
+            what = (
+                n.get("oneLine")
+                or {
+                    "decision": n.get("question"),
+                    "end": n.get("means"),
+                    "wait": n.get("waitsFor"),
+                    "start": n.get("trigger") or p.get("trigger"),
+                    "sub": f"Runs the process {proc_name(pmap.get(n.get('process')) or {})}.",
+                }.get(k)
+                or n.get("desc")
+                or ""
+            )
             any_code = any_code or bool(n.get("name"))
-            nrow.append([f"**{n.get('title') or n.get('id')}**", f"`{n['name']}`" if n.get("name") else "",
-                         NODE_KIND.get(k, k), proc_name(p), f"`{p.get('id')}::{n.get('id')}`", what,
-                         ", ".join(n.get("refs") or [])])
+            nrow.append(
+                [
+                    f"**{n.get('title') or n.get('id')}**",
+                    f"`{n['name']}`" if n.get("name") else "",
+                    NODE_KIND.get(k, k),
+                    proc_name(p),
+                    f"`{p.get('id')}::{n.get('id')}`",
+                    what,
+                    ", ".join(n.get("refs") or []),
+                ]
+            )
     if prow or nrow:
         L += ["## Names this design owns", ""]
         if prow:
-            L += ["### Processes", ""] + md_table(
-                ["Process", "Code name", "Id", "What it is", "Requirements"], prow) + [""]
+            L += (
+                ["### Processes", ""]
+                + md_table(["Process", "Code name", "Id", "What it is", "Requirements"], prow)
+                + [""]
+            )
         if nrow:
             head = ["Name", "Code name", "Kind", "Process", "Id", "What it is", "Requirements"]
             if not any_code:
@@ -360,12 +384,22 @@ def brief(design: dict, html_text: str, source: str) -> str:
             for n in p.get("nodes") or []:
                 if n.get("actor") in actors and proc_name(p) not in acts_in.setdefault(n["actor"], []):
                     acts_in[n["actor"]].append(proc_name(p))
-        rows = [[f"**{a.get('label') or aid}**", f"`{a['name']}`" if a.get("name") else "",
-                 ACTOR_KIND.get(a.get("kind"), a.get("kind") or ""), a.get("desc") or "",
-                 ", ".join(acts_in.get(aid, []))] for aid, a in actors.items()]
-        L += ["## Who does the steps", "",
-              "Actors are named here as the processes use them; their code names belong to the code "
-              "or to other designs.", ""]
+        rows = [
+            [
+                f"**{a.get('label') or aid}**",
+                f"`{a['name']}`" if a.get("name") else "",
+                ACTOR_KIND.get(a.get("kind"), a.get("kind") or ""),
+                a.get("desc") or "",
+                ", ".join(acts_in.get(aid, [])),
+            ]
+            for aid, a in actors.items()
+        ]
+        L += [
+            "## Who does the steps",
+            "",
+            "Actors are named here as the processes use them; their code names belong to the code or to other designs.",
+            "",
+        ]
         L += md_table(["Actor", "Code name", "Kind", "Its part", "Acts in"], rows) + [""]
 
     # Each process
@@ -402,9 +436,12 @@ def brief(design: dict, html_text: str, source: str) -> str:
             facts.append("**Who takes part:** " + ", ".join(actor_name(a) for a in doers))
         if p.get("refs"):
             facts.append(f"**Requirements:** {', '.join(p['refs'])}")
-        used_by = [f"**{one_line(n.get('title'))}** in {proc_name(q)}"
-                   for q in procs for n in q.get("nodes") or []
-                   if n.get("kind") == "sub" and n.get("process") == p.get("id")]
+        used_by = [
+            f"**{one_line(n.get('title'))}** in {proc_name(q)}"
+            for q in procs
+            for n in q.get("nodes") or []
+            if n.get("kind") == "sub" and n.get("process") == p.get("id")
+        ]
         if used_by:
             facts.append("**Run as a sub-process by:** " + "; ".join(used_by))
         L += bullets(facts) + [""] if facts else []
@@ -421,9 +458,13 @@ def brief(design: dict, html_text: str, source: str) -> str:
         # The walk
         if order:
             has_end = any((nodes.get(i) or {}).get("kind") == "end" for i in order)
-            L += ["### The walk", "",
-                  "Every node once, in order from the start. Each says where it goes next; follow "
-                  "the numbers." + (" What each end means is in Ends below." if has_end else ""), ""]
+            L += [
+                "### The walk",
+                "",
+                "Every node once, in order from the start. Each says where it goes next; follow "
+                "the numbers." + (" What each end means is in Ends below." if has_end else ""),
+                "",
+            ]
         for nid in order:
             n = nodes.get(nid) or {}
             k = n.get("kind") or "step"
@@ -447,8 +488,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 text.append(one_line(n["question"]))
             if k == "sub":
                 sp = pmap.get(n.get("process")) or {}
-                text.append(f"Runs the process **{one_line(proc_name(sp))}** (`{n.get('process')}`), "
-                            "walked in its own section.")
+                text.append(
+                    f"Runs the process **{one_line(proc_name(sp))}** (`{n.get('process')}`), walked in its own section."
+                )
             if n.get("oneLine") and k != "end":
                 text.append(sentence(n["oneLine"]))
             if n.get("desc"):
@@ -463,8 +505,11 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 sub.append(f"Rule: {n['rule']}")
             if k == "wait":
                 if n.get("waitFor"):
-                    sub.append("Waits for " + WAIT_FOR.get(n["waitFor"], n["waitFor"])
-                               + (f": {n['waitsFor']}" if n.get("waitsFor") else ""))
+                    sub.append(
+                        "Waits for "
+                        + WAIT_FOR.get(n["waitFor"], n["waitFor"])
+                        + (f": {n['waitsFor']}" if n.get("waitsFor") else "")
+                    )
                 elif n.get("waitsFor"):
                     sub.append(f"Waits for: {n['waitsFor']}")
                 if n.get("timeout"):
@@ -513,12 +558,20 @@ def brief(design: dict, html_text: str, source: str) -> str:
             n = nodes.get(nid) or {}
             if n.get("kind") != "decision":
                 continue
-            answers = [f"{one_line(e.get('label')) or '(none)'} -> {one_line((nodes.get(e.get('to')) or {}).get('title') or e.get('to'))}"
-                       for e in edges if e.get("from") == nid]
+            answers = [
+                f"{one_line(e.get('label')) or '(none)'} -> {one_line((nodes.get(e.get('to')) or {}).get('title') or e.get('to'))}"
+                for e in edges
+                if e.get("from") == nid
+            ]
             by = DECIDED_BY.get(n.get("decidedBy"), n.get("decidedBy") or "")
             who = actor_name(n.get("actor")) if n.get("actor") else ""
-            drows.append([f"{num[nid]}. **{one_line(n.get('title'))}**",
-                          ", ".join(x for x in (who, by) if x), "; ".join(answers)])
+            drows.append(
+                [
+                    f"{num[nid]}. **{one_line(n.get('title'))}**",
+                    ", ".join(x for x in (who, by) if x),
+                    "; ".join(answers),
+                ]
+            )
         if drows:
             L += ["### Decisions", ""] + md_table(["Decision", "Taken by", "Answers -> next"], drows) + [""]
 
@@ -528,9 +581,14 @@ def brief(design: dict, html_text: str, source: str) -> str:
             n = nodes.get(nid) or {}
             if n.get("kind") != "end":
                 continue
-            erows.append([f"{num[nid]}. **{one_line(n.get('title'))}**",
-                          OUTCOME.get(n.get("outcome"), n.get("outcome") or ""),
-                          f"`{n['status']}`" if n.get("status") else "", n.get("means") or ""])
+            erows.append(
+                [
+                    f"{num[nid]}. **{one_line(n.get('title'))}**",
+                    OUTCOME.get(n.get("outcome"), n.get("outcome") or ""),
+                    f"`{n['status']}`" if n.get("status") else "",
+                    n.get("means") or "",
+                ]
+            )
         if erows:
             L += ["### Ends", ""] + md_table(["End", "Outcome", "Final status", "What it means"], erows) + [""]
 
@@ -540,7 +598,11 @@ def brief(design: dict, html_text: str, source: str) -> str:
             for i in sorted(back):
                 e = edges[i]
                 lab = f" ({one_line(e['label'])})" if e.get("label") else ""
-                stops = f" Stops when: {sentence(e['stops'])}" if e.get("stops") else " Nothing in the design says what stops it."
+                stops = (
+                    f" Stops when: {sentence(e['stops'])}"
+                    if e.get("stops")
+                    else " Nothing in the design says what stops it."
+                )
                 lines.append(f"From {ref(e.get('from'))}{lab} back to {ref(e.get('to'))}.{stops}")
             L += ["### Loops", ""] + bullets(lines) + [""]
 
@@ -555,8 +617,10 @@ def brief(design: dict, html_text: str, source: str) -> str:
             n = nodes.get(nid) or {}
             if n.get("status") and n.get("kind") == "end":
                 final.setdefault(n["status"], []).append(one_line(n.get("title") or nid))
-        srows = [[f"`{s}`", ", ".join(st.get(s, [])), ", ".join(final.get(s, []))]
-                 for s in list(dict.fromkeys(list(st) + list(final)))]
+        srows = [
+            [f"`{s}`", ", ".join(st.get(s, [])), ", ".join(final.get(s, []))]
+            for s in list(dict.fromkeys(list(st) + list(final)))
+        ]
         if srows:
             L += ["### Statuses", "", "The statuses the subject is in, as the code writes them.", ""]
             L += md_table(["Status", "Holds after", "Final at the end"], srows) + [""]
@@ -566,8 +630,11 @@ def brief(design: dict, html_text: str, source: str) -> str:
         if mine:
             L += ["### Named paths", ""]
             for f in mine:
-                L += [f"**{one_line(f.get('title') or f.get('id'))}** (`{f.get('id')}`)"
-                      + (f": {one_line(f['example'])}" if f.get("example") else ""), ""]
+                L += [
+                    f"**{one_line(f.get('title') or f.get('id'))}** (`{f.get('id')}`)"
+                    + (f": {one_line(f['example'])}" if f.get("example") else ""),
+                    "",
+                ]
                 for i, s in enumerate(f.get("steps") or [], 1):
                     t = one_line((nodes.get(s.get("node")) or {}).get("title") or s.get("node"))
                     L.append(f"{i}. **{t}**" + (f": {one_line(s['says'])}" if s.get("says") else ""))
@@ -594,12 +661,15 @@ def brief(design: dict, html_text: str, source: str) -> str:
         for n in p.get("nodes") or []:
             add_links(n.get("links"), one_line(n.get("title") or n.get("id")))
     if used:
-        L += ["## What this design needs from other designs", "",
-              "Each name as the other design writes it, and the elements here that use it.", ""]
+        L += [
+            "## What this design needs from other designs",
+            "",
+            "Each name as the other design writes it, and the elements here that use it.",
+            "",
+        ]
         kinds = [k for k in LINK_KIND if k in used] + [k for k in used if k not in LINK_KIND]
         for k in kinds:
-            rows = [[f"`{name}`", ", ".join(ent["where"]), " ".join(ent["notes"])]
-                    for name, ent in used[k].items()]
+            rows = [[f"`{name}`", ", ".join(ent["where"]), " ".join(ent["notes"])] for name, ent in used[k].items()]
             L += [f"### {LINK_KIND.get(k, k)}", ""] + md_table(["Name there", "Used here by", "Note"], rows) + [""]
 
     L += build_sections(html_text)
@@ -637,7 +707,7 @@ def main(argv: list[str]) -> int:
         print(f"{path}: the design-data JSON does not parse: {e}", file=sys.stderr)
         return 1
     if not isinstance(design, dict) or (design.get("meta") or {}).get("kind") != "flowchart":
-        print(f"{path}: not a design-flowchart design (meta.kind is not \"flowchart\")", file=sys.stderr)
+        print(f'{path}: not a design-flowchart design (meta.kind is not "flowchart")', file=sys.stderr)
         return 1
     if not isinstance(design.get("processes"), list) or not design["processes"]:
         print(f"{path}: the design has no processes", file=sys.stderr)

@@ -37,8 +37,25 @@ from pathlib import Path
 OPEN = '<script type="application/json" id="design-data">'
 KIT_KIND = "architecture"
 KINDS = {
-    "person", "client", "compute", "function", "gateway", "cdn", "queue", "database", "storage", "cache",
-    "identity", "secret", "model", "monitor", "pipeline", "registry", "notify", "external", "other",
+    "person",
+    "client",
+    "compute",
+    "function",
+    "gateway",
+    "cdn",
+    "queue",
+    "database",
+    "storage",
+    "cache",
+    "identity",
+    "secret",
+    "model",
+    "monitor",
+    "pipeline",
+    "registry",
+    "notify",
+    "external",
+    "other",
 }
 STORES = {"database", "storage", "cache"}
 BOUNDARY_KINDS = {"org", "account", "region", "network", "zone", "environment", "cluster", "group"}
@@ -148,7 +165,9 @@ def check_icons(r: Report, icons: object) -> dict:
             if not svg.lstrip().startswith("<svg") and "<svg" not in svg[:300]:
                 r.err(where, "svg must be one <svg ...> element")
             if ICON_UNSAFE.search(svg):
-                r.err(where, "the svg holds a script, an event handler or a foreignObject: take the vendor's plain icon")
+                r.err(
+                    where, "the svg holds a script, an event handler or a foreignObject: take the vendor's plain icon"
+                )
             if re.search(r"""(?:href|src)\s*=\s*["'](?!#|data:)""", svg):
                 r.err(where, "the svg points at an address outside the file: an icon must be whole in itself")
         elif isinstance(data, str):
@@ -237,11 +256,17 @@ def check_node(r: Report, key: str, n: object, boundaries: dict, icons: dict, en
     if not n.get("sources"):
         r.warn(where, "has no sources: which requirement, which code, or which choice is it there for?")
     if n.get("tech") and kind != "person" and not n.get("icon") and not n.get("noIcon"):
-        r.warn(where, f"names a technology ({n['tech']}) and shows the neutral glyph: fetch its owner's icon (SKILL.md, Icons), or set noIcon to the reason")
+        r.warn(
+            where,
+            f"names a technology ({n['tech']}) and shows the neutral glyph: fetch its owner's icon (SKILL.md, Icons), or set noIcon to the reason",
+        )
     if "noIcon" in n and not (isinstance(n["noIcon"], str) and n["noIcon"]):
         r.err(where, "noIcon must be the reason, as a string")
     if boundaries and "in" not in n and kind != "person" and not n.get("outside"):
-        r.warn(where, "sits in no boundary: where does it run? If outside all of them on purpose, set outside to the reason")
+        r.warn(
+            where,
+            "sits in no boundary: where does it run? If outside all of them on purpose, set outside to the reason",
+        )
 
 
 def check_picture(r: Report, pic: object, nodes: dict, boundaries: dict, flows: list) -> None:
@@ -387,7 +412,10 @@ def check_design(d: object) -> Report:
         if isinstance(n, dict):
             for nm in {n.get("code"), n.get("name")} - {None}:
                 if isinstance(nm, str) and nm in codes:
-                    r.warn(f"nodes.{key}", f"the name {nm!r} is also {codes[nm]}'s: another design that links to it by name cannot tell them apart")
+                    r.warn(
+                        f"nodes.{key}",
+                        f"the name {nm!r} is also {codes[nm]}'s: another design that links to it by name cannot tell them apart",
+                    )
                 elif isinstance(nm, str):
                     codes[nm] = key
         if key[:2] in ("b:", "e:", "x:"):
@@ -444,7 +472,10 @@ def check_design(d: object) -> Report:
             crossed = [x for x in ca + cb if (x in ca) != (x in cb) and boundaries[x].get("trust")]
             if crossed:
                 names = ", ".join(boundaries[x]["label"] for x in crossed)
-                r.warn(where, f"crosses the trust boundary {names} and has no auth: how is the caller identified? Write 'none: public' if it is not")
+                r.warn(
+                    where,
+                    f"crosses the trust boundary {names} and has no auth: how is the caller identified? Write 'none: public' if it is not",
+                )
     for key, n in nodes.items():
         if not isinstance(n, dict) or key in linked:
             continue
@@ -507,7 +538,9 @@ def check_design(d: object) -> Report:
         if key not in drawn:
             r.warn(f"nodes.{key}", "no view draws it")
 
-    check_picture(r, d.get("picture"), nodes, boundaries, d.get("flows", []) if isinstance(d.get("flows", []), list) else [])
+    check_picture(
+        r, d.get("picture"), nodes, boundaries, d.get("flows", []) if isinstance(d.get("flows", []), list) else []
+    )
 
     # Flows.
     seen_flows: set[str] = set()
@@ -536,7 +569,13 @@ def check_design(d: object) -> Report:
             for n in named:
                 if n not in nodes:
                     r.err(fw, f"step {j + 1} names node {n!r}, which is not in nodes")
-            if "from" in s and "to" in s and s["from"] in nodes and s["to"] in nodes and (s["from"], s["to"]) not in pairs:
+            if (
+                "from" in s
+                and "to" in s
+                and s["from"] in nodes
+                and s["to"] in nodes
+                and (s["from"], s["to"]) not in pairs
+            ):
                 r.warn(fw, f"step {j + 1} goes from {s['from']} to {s['to']}, and no connection joins them")
     return r
 
@@ -560,7 +599,9 @@ def check_file(path: Path) -> bool:
     print(f"  ok    the JSON parses ({len(body.splitlines())} lines)")
     for m in NETWORK.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
-        print(f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained")
+        print(
+            f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained"
+        )
         ok = False
     r = check_design(data)
     if path.name != "template.html":

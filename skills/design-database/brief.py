@@ -66,6 +66,7 @@ def load_checker():
 
 # ---------- Markdown helpers ----------
 
+
 def one_line(s: object) -> str:
     """A string fit for one line or one table cell."""
     return re.sub(r"(?<!\\)\|", r"\\|", re.sub(r"\s+", " ", str(s or "")).strip())
@@ -92,6 +93,7 @@ def code(s: object) -> str:
 
 # ---------- The build sections: plain HTML to Markdown ----------
 
+
 class BuildSections(HTMLParser):
     """Turns each <section class="build"> of the page into Markdown lines.
 
@@ -101,16 +103,16 @@ class BuildSections(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.lines: list[str] = []
-        self.depth = 0          # nesting of tags inside the current build section
+        self.depth = 0  # nesting of tags inside the current build section
         self.in_build = False
-        self.start = 0          # where the current build section's lines begin
-        self.buf = ""           # inline text being gathered
-        self.block = None       # "h2", "h3", "p", "li", "td", "th", "pre"
+        self.start = 0  # where the current build section's lines begin
+        self.buf = ""  # inline text being gathered
+        self.block = None  # "h2", "h3", "p", "li", "td", "th", "pre"
         self.row: list[str] = []
         self.rows: list[list[str]] = []
         self.head: list[str] = []
         self.in_thead = False
-        self.skip = 0           # inside a tag whose text is not wanted (the eyebrow)
+        self.skip = 0  # inside a tag whose text is not wanted (the eyebrow)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -178,9 +180,9 @@ class BuildSections(HTMLParser):
     def end_section(self) -> None:
         self.flush()
         self.in_build = False
-        own = self.lines[self.start:]
+        own = self.lines[self.start :]
         if not any(l.startswith(("### ", "| ", "- ", "```")) for l in own):
-            del self.lines[self.start:]
+            del self.lines[self.start :]
 
     def handle_data(self, data):
         if self.in_build and not self.skip and self.block:
@@ -224,6 +226,7 @@ def build_sections(html_text: str) -> list[str]:
 
 # ---------- The brief ----------
 
+
 def brief(design: dict, html_text: str, source: str) -> str:
     meta = design.get("meta") or {}
     store = design.get("store") or {}
@@ -244,8 +247,10 @@ def brief(design: dict, html_text: str, source: str) -> str:
         return [f.get("name") for f in (entities.get(eid) or {}).get("fields") or [] if f.get("pk")]
 
     def sources_text(srcs) -> list[str]:
-        return [f"{one_line(docs.get(s.get('doc'), s.get('doc')))}, {one_line(s.get('where'))}: {one_line(s.get('says')).rstrip('.')}"
-                for s in srcs or []]
+        return [
+            f"{one_line(docs.get(s.get('doc'), s.get('doc')))}, {one_line(s.get('where'))}: {one_line(s.get('says')).rstrip('.')}"
+            for s in srcs or []
+        ]
 
     # Which field refers to what, from the relations
     refs_of: dict[tuple, list[str]] = {}
@@ -286,8 +291,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
         "database runs, how it is hosted, backed up and secured, the services that own and read "
         "each entity, and how migrations are run. A change to the schema is made in the design "
         "file.",
-        "- An open question stays open until the person who answers it does; the design draws the "
-        "assumption it lists.",
+        "- An open question stays open until the person who answers it does; the design draws the assumption it lists.",
         "",
     ]
 
@@ -300,12 +304,23 @@ def brief(design: dict, html_text: str, source: str) -> str:
     # Names the design owns
     rows = []
     for eid, e in entities.items():
-        rows.append([f"`{e.get('name', eid)}`", KIND_NAME.get(e.get("kind") or "table", e.get("kind")),
-                     f"`{eid}`", gname.get(e.get("group"), e.get("group") or ""),
-                     e.get("oneLine") or "", ", ".join(e.get("refs") or [])])
+        rows.append(
+            [
+                f"`{e.get('name', eid)}`",
+                KIND_NAME.get(e.get("kind") or "table", e.get("kind")),
+                f"`{eid}`",
+                gname.get(e.get("group"), e.get("group") or ""),
+                e.get("oneLine") or "",
+                ", ".join(e.get("refs") or []),
+            ]
+        )
     if rows:
-        L += ["## Names this design owns", "",
-              "Other designs refer to an entity by its name. The id is the page's own key for it.", ""]
+        L += [
+            "## Names this design owns",
+            "",
+            "Other designs refer to an entity by its name. The id is the page's own key for it.",
+            "",
+        ]
         L += md_table(["Name", "Kind", "Id", "Domain", "What one row is", "Requirements"], rows) + [""]
 
     # The store
@@ -338,7 +353,10 @@ def brief(design: dict, html_text: str, source: str) -> str:
     outside = [(eid, e) for eid, e in entities.items() if e.get("kind") == "external"]
 
     def entity_block(eid: str, e: dict) -> list[str]:
-        out = [f"### {one_line(e.get('name', eid))} ({KIND_NAME.get(e.get('kind') or 'table', e.get('kind')).lower()}, id `{eid}`)", ""]
+        out = [
+            f"### {one_line(e.get('name', eid))} ({KIND_NAME.get(e.get('kind') or 'table', e.get('kind')).lower()}, id `{eid}`)",
+            "",
+        ]
         one, desc = one_line(e.get("oneLine")), one_line(e.get("desc"))
         if one and not desc.startswith(one.rstrip(".")):
             out += [one, ""]
@@ -377,17 +395,41 @@ def brief(design: dict, html_text: str, source: str) -> str:
             note = one_line(f.get("note"))
             if f.get("status"):
                 note = f"**{f['status'].capitalize()}.** {note}".strip()
-            frows.append([f"`{fname}`", code(f.get("type")), "yes" if f.get("nullable") else "no",
-                          code(f.get("default")), "; ".join(key), "; ".join(cons), note])
+            frows.append(
+                [
+                    f"`{fname}`",
+                    code(f.get("type")),
+                    "yes" if f.get("nullable") else "no",
+                    code(f.get("default")),
+                    "; ".join(key),
+                    "; ".join(cons),
+                    note,
+                ]
+            )
         if frows:
-            out += ["Fields:", ""] + md_table(["Field", "Type", "Nullable", "Default", "Key", "Constraints", "What it holds"], frows) + [""]
+            out += (
+                ["Fields:", ""]
+                + md_table(["Field", "Type", "Nullable", "Default", "Key", "Constraints", "What it holds"], frows)
+                + [""]
+            )
 
         irows = []
         for ix in e.get("indexes") or []:
-            irows.append([code(ix.get("name")), ", ".join(code(x) for x in ix.get("fields") or []),
-                          "yes" if ix.get("unique") else "no", code(ix.get("where")), ix.get("why") or ""])
+            irows.append(
+                [
+                    code(ix.get("name")),
+                    ", ".join(code(x) for x in ix.get("fields") or []),
+                    "yes" if ix.get("unique") else "no",
+                    code(ix.get("where")),
+                    ix.get("why") or "",
+                ]
+            )
         if irows:
-            out += ["Indexes:", ""] + md_table(["Index", "Fields, in order", "Unique", "Only rows where", "The query it serves"], irows) + [""]
+            out += (
+                ["Indexes:", ""]
+                + md_table(["Index", "Fields, in order", "Unique", "Only rows where", "The query it serves"], irows)
+                + [""]
+            )
 
         crows = []
         for c in e.get("constraints") or []:
@@ -417,8 +459,12 @@ def brief(design: dict, html_text: str, source: str) -> str:
         for eid, e in inside:
             L += entity_block(eid, e)
     if outside:
-        L += ["## Stores outside the database", "",
-              "Rows point at these; the database does not hold them and cannot check the reference.", ""]
+        L += [
+            "## Stores outside the database",
+            "",
+            "Rows point at these; the database does not hold them and cannot check the reference.",
+            "",
+        ]
         for eid, e in outside:
             L += entity_block(eid, e)
 
@@ -432,29 +478,65 @@ def brief(design: dict, html_text: str, source: str) -> str:
             left = code(ename(frm) + (f".({', '.join(ff)})" if len(ff) > 1 else f".{ff[0]}" if ff else ""))
             right = code(ename(to) + (f".({', '.join(tf)})" if len(tf) > 1 else f".{tf[0]}" if tf else ""))
             card = r.get("card") or "N:1"
-            note = " ".join(x for x in [
-                f"Labelled \"{one_line(r['label'])}\"." if r.get("label") else "",
-                one_line(r.get("note")),
-                ("Source: " + "; ".join(sources_text(r["sources"])) + ".") if r.get("sources") else "",
-            ] if x)
-            rrows.append([left, right, f"{card} ({CARD_NAME.get(card, card)})", REL_KIND.get(r.get("kind"), r.get("kind")),
-                          r.get("onDelete") or "", note, f"`rel:{r.get('id') or 'r' + str(n)}`"])
-        L += ["## Relations", "",
-              "Each row: the field that holds the reference, what it refers to, and what happens to the "
-              "holder when the row it refers to is deleted.", ""]
+            note = " ".join(
+                x
+                for x in [
+                    f'Labelled "{one_line(r["label"])}".' if r.get("label") else "",
+                    one_line(r.get("note")),
+                    ("Source: " + "; ".join(sources_text(r["sources"])) + ".") if r.get("sources") else "",
+                ]
+                if x
+            )
+            rrows.append(
+                [
+                    left,
+                    right,
+                    f"{card} ({CARD_NAME.get(card, card)})",
+                    REL_KIND.get(r.get("kind"), r.get("kind")),
+                    r.get("onDelete") or "",
+                    note,
+                    f"`rel:{r.get('id') or 'r' + str(n)}`",
+                ]
+            )
+        L += [
+            "## Relations",
+            "",
+            "Each row: the field that holds the reference, what it refers to, and what happens to the "
+            "holder when the row it refers to is deleted.",
+            "",
+        ]
         L += md_table(["From", "To", "Cardinality", "Kind", "On delete", "Note", "Id"], rrows) + [""]
 
     # Queries
     if access:
         arows = []
         for q in access:
-            how = " ".join(x for x in [one_line(q.get("how")), one_line(q.get("note")),
-                                       ("Source: " + "; ".join(sources_text(q["sources"])) + ".") if q.get("sources") else ""] if x)
-            arows.append([f"{one_line(q.get('title'))} (`{q.get('id')}`)", q.get("op") or "", q.get("by") or "",
-                          ", ".join(f"`{ename(x)}`" for x in q.get("entities") or []),
-                          q.get("uses") or "", how, q.get("freq") or ""])
-        L += ["## Queries the design serves", "",
-              "The access patterns that decide the keys and indexes. Each names the key or index that serves it.", ""]
+            how = " ".join(
+                x
+                for x in [
+                    one_line(q.get("how")),
+                    one_line(q.get("note")),
+                    ("Source: " + "; ".join(sources_text(q["sources"])) + ".") if q.get("sources") else "",
+                ]
+                if x
+            )
+            arows.append(
+                [
+                    f"{one_line(q.get('title'))} (`{q.get('id')}`)",
+                    q.get("op") or "",
+                    q.get("by") or "",
+                    ", ".join(f"`{ename(x)}`" for x in q.get("entities") or []),
+                    q.get("uses") or "",
+                    how,
+                    q.get("freq") or "",
+                ]
+            )
+        L += [
+            "## Queries the design serves",
+            "",
+            "The access patterns that decide the keys and indexes. Each names the key or index that serves it.",
+            "",
+        ]
         L += md_table(["Query", "Op", "Asked by", "Touches", "Served by", "How", "How often"], arows) + [""]
 
     # Flows
@@ -465,7 +547,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
             if f.get("example"):
                 L += [f"Starts with: {one_line(f['example'])}", ""]
             for i, s in enumerate(f.get("steps") or [], 1):
-                L.append(f"{i}. `{one_line(ename(s.get('entity')))}` ({one_line(s.get('op'))}): {one_line(s.get('says'))}")
+                L.append(
+                    f"{i}. `{one_line(ename(s.get('entity')))}` ({one_line(s.get('op'))}): {one_line(s.get('says'))}"
+                )
             L.append("")
             if f.get("note"):
                 L += [one_line(f["note"]), ""]
@@ -474,14 +558,26 @@ def brief(design: dict, html_text: str, source: str) -> str:
     lrows = []
     for eid, e in entities.items():
         for l in e.get("links") or []:
-            lrows.append([f"`{e.get('name', eid)}`", l.get("kind") or "", f"`{l.get('name', '')}`", l.get("note") or ""])
+            lrows.append(
+                [f"`{e.get('name', eid)}`", l.get("kind") or "", f"`{l.get('name', '')}`", l.get("note") or ""]
+            )
     for n, r in enumerate(relations, 1):
         for l in r.get("links") or []:
-            lrows.append([f"relation `{ename(r.get('from'))}` → `{ename(r.get('to'))}`", l.get("kind") or "",
-                          f"`{l.get('name', '')}`", l.get("note") or ""])
+            lrows.append(
+                [
+                    f"relation `{ename(r.get('from'))}` → `{ename(r.get('to'))}`",
+                    l.get("kind") or "",
+                    f"`{l.get('name', '')}`",
+                    l.get("note") or "",
+                ]
+            )
     if lrows:
-        L += ["## What this design needs from other designs", "",
-              "Names this design refers to in other designs of the kit. Each must exist there under that exact name.", ""]
+        L += [
+            "## What this design needs from other designs",
+            "",
+            "Names this design refers to in other designs of the kit. Each must exist there under that exact name.",
+            "",
+        ]
         L += md_table(["Here", "Design kind", "Name there", "Note"], lrows) + [""]
 
     L += build_sections(html_text)
@@ -519,7 +615,7 @@ def main(argv: list[str]) -> int:
         print(f"{path}: the design-data JSON does not parse: {e}", file=sys.stderr)
         return 1
     if not isinstance(design, dict) or (design.get("meta") or {}).get("kind") != "database":
-        print(f"{path}: not a design-database design (meta.kind is not \"database\")", file=sys.stderr)
+        print(f'{path}: not a design-database design (meta.kind is not "database")', file=sys.stderr)
         return 1
     result = brief(design, text, path.name)
     if out is None:

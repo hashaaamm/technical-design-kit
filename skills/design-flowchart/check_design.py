@@ -124,7 +124,20 @@ def check_node(r: Report, where: str, nd: dict, actors: dict, process_ids: set[s
     for f in ("reads", "changes", "refs"):
         if f in nd and not is_str_list(nd[f]):
             r.err(where, f"{f} must be a list of strings")
-    for f in ("status", "question", "means", "waitsFor", "timeout", "trigger", "oneLine", "desc", "note", "sub", "rule", "name"):
+    for f in (
+        "status",
+        "question",
+        "means",
+        "waitsFor",
+        "timeout",
+        "trigger",
+        "oneLine",
+        "desc",
+        "note",
+        "sub",
+        "rule",
+        "name",
+    ):
         if f in nd and not isinstance(nd[f], str):
             r.err(where, f"{f} must be a string")
     if "decidedBy" in nd and nd["decidedBy"] not in DECIDERS:
@@ -327,7 +340,9 @@ def check_process(r: Report, p: dict, actors: dict, process_ids: set[str], docs:
         for s in ("fromSide", "toSide"):
             if s in ed and ed[s] not in SIDES:
                 r.err(ew, f"{s} must be one of t, b, l, r")
-        if "via" in ed and not (isinstance(ed["via"], list) and all(isinstance(q, list) and len(q) == 2 for q in ed["via"])):
+        if "via" in ed and not (
+            isinstance(ed["via"], list) and all(isinstance(q, list) and len(q) == 2 for q in ed["via"])
+        ):
             r.err(ew, "via must be a list of [x, y] points")
         check_sources(r, ew, ed.get("sources"), docs)
         if ok:
@@ -340,7 +355,10 @@ def check_process(r: Report, p: dict, actors: dict, process_ids: set[str], docs:
     if not starts:
         r.err(where, "has no start: one node of kind start says what sets the process off")
     elif len(starts) > 1:
-        r.err(where, f"has {len(starts)} starts ({', '.join(starts)}): a process starts in one place; a second trigger is a second process")
+        r.err(
+            where,
+            f"has {len(starts)} starts ({', '.join(starts)}): a process starts in one place; a second trigger is a second process",
+        )
     if not ends:
         r.err(where, "has no end")
     fwd = {k: [e["to"] for e in out[k]] for k in nodes}
@@ -379,7 +397,10 @@ def check_process(r: Report, p: dict, actors: dict, process_ids: set[str], docs:
         inside = set(group)
         loop_edges = [e for k in group for e in out[k] if e["to"] in inside]
         if not any(e.get("stops") for e in loop_edges):
-            r.warn(where, f"the loop through {', '.join(sorted(group))} does not say what stops it: set stops on the way that goes back")
+            r.warn(
+                where,
+                f"the loop through {', '.join(sorted(group))} does not say what stops it: set stops on the way that goes back",
+            )
     if not p.get("trigger") and not any(nodes[s].get("trigger") for s in starts):
         r.warn(where, "has no trigger: what starts it?")
     if not p.get("sources") and not any(nd.get("sources") for nd in nodes.values()):
@@ -515,7 +536,9 @@ def check_file(path: Path) -> bool:
     print(f"  ok    the JSON parses ({len(body.splitlines())} lines)")
     for m in NETWORK.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
-        print(f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained")
+        print(
+            f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained"
+        )
         ok = False
     r = check_design(data)
     if path.name != "template.html":
@@ -530,7 +553,9 @@ def check_file(path: Path) -> bool:
     if not r.errors:
         for c in r.counts:
             print(f"  ok    {c}")
-        print(f"  ok    schema: {len(data['processes'])} processes, {len(data.get('actors', []))} actors, {len(data.get('flows', []))} named paths")
+        print(
+            f"  ok    schema: {len(data['processes'])} processes, {len(data.get('actors', []))} actors, {len(data.get('flows', []))} named paths"
+        )
     return ok and not r.errors
 
 

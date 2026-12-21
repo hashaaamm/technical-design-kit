@@ -167,7 +167,9 @@ def check_entity(r: Report, key: str, e: object, groups: set[str], docs: dict) -
     for i, c in enumerate(e.get("constraints", []) if isinstance(e.get("constraints", []), list) else []):
         if not isinstance(c, str) and not (isinstance(c, dict) and (c.get("rule") or c.get("name"))):
             r.err(f"{where}.constraints[{i}]", "a constraint is a string, or an object with name or rule")
-    if "lifecycle" in e and not (isinstance(e["lifecycle"], dict) and all(isinstance(v, str) for v in e["lifecycle"].values())):
+    if "lifecycle" in e and not (
+        isinstance(e["lifecycle"], dict) and all(isinstance(v, str) for v in e["lifecycle"].values())
+    ):
         r.err(where, "lifecycle must be an object of strings")
     check_sources(r, where, e.get("sources"), docs)
     check_links(r, where, e.get("links"))
@@ -210,7 +212,9 @@ def check_relation(r: Report, i: int, rel: object, entities: dict, docs: dict, i
     for s in ("fromSide", "toSide"):
         if s in rel and rel[s] not in SIDES:
             r.err(where, f"{s} must be l or r: a line leaves and enters a box by its sides")
-    if "via" in rel and not (isinstance(rel["via"], list) and all(isinstance(p, list) and len(p) == 2 for p in rel["via"])):
+    if "via" in rel and not (
+        isinstance(rel["via"], list) and all(isinstance(p, list) and len(p) == 2 for p in rel["via"])
+    ):
         r.err(where, "via must be a list of [x, y] points")
     for f in ("fields", "toFields"):
         if f in rel and not is_str_list(rel[f]):
@@ -239,13 +243,26 @@ def check_relation(r: Report, i: int, rel: object, entities: dict, docs: dict, i
         if target and sorted(target) not in [sorted(s) for s in key_sets(dst) if s == target or len(s) == len(target)]:
             unique_sets = [sorted([f["name"] for f in dst.get("fields", []) if isinstance(f, dict) and f.get("pk")])]
             unique_sets += [[f["name"]] for f in dst.get("fields", []) if isinstance(f, dict) and f.get("unique")]
-            unique_sets += [sorted(ix["fields"]) for ix in dst.get("indexes", []) if isinstance(ix, dict) and ix.get("unique") and is_str_list(ix.get("fields"))]
+            unique_sets += [
+                sorted(ix["fields"])
+                for ix in dst.get("indexes", [])
+                if isinstance(ix, dict) and ix.get("unique") and is_str_list(ix.get("fields"))
+            ]
             if sorted(target) not in unique_sets:
                 r.warn(where, f"refers to {b}.{', '.join(target)}, which is neither its key nor unique")
     # A lookup from the target back to its referrers wants a key or an index that starts with the fields.
-    if fields and src.get("kind", "table") in ("table", "collection") and not embedded and not rel.get("note") and dst.get("kind", "table") != "external":
+    if (
+        fields
+        and src.get("kind", "table") in ("table", "collection")
+        and not embedded
+        and not rel.get("note")
+        and dst.get("kind", "table") != "external"
+    ):
         if not any(s[: len(fields)] == fields or sorted(s[: len(fields)]) == sorted(fields) for s in key_sets(src)):
-            r.warn(where, f"no key or index of {a} starts with {', '.join(fields)}: say in the relation's note why none is needed, or add one")
+            r.warn(
+                where,
+                f"no key or index of {a} starts with {', '.join(fields)}: say in the relation's note why none is needed, or add one",
+            )
 
 
 def check_design(d: object) -> Report:
@@ -261,7 +278,9 @@ def check_design(d: object) -> Report:
     store = d.get("store")
     if not isinstance(store, dict) or not isinstance(store.get("engine"), str) or not store["engine"]:
         r.err("store", "needs an object with an engine: the database is the design's first decision")
-    elif "facts" in store and not (isinstance(store["facts"], dict) and all(isinstance(v, str) for v in store["facts"].values())):
+    elif "facts" in store and not (
+        isinstance(store["facts"], dict) and all(isinstance(v, str) for v in store["facts"].values())
+    ):
         r.err("store", "facts must be an object of strings")
     if not isinstance(docs, dict) or not all(isinstance(v, str) for v in docs.values()):
         r.err("docs", "must be an object of strings")
@@ -313,7 +332,9 @@ def check_design(d: object) -> Report:
     if len(entities) > 1:
         for key, e in entities.items():
             if key not in related and isinstance(e, dict) and not e.get("alone"):
-                r.warn(f"entities.{key}", "no relation names it: if it stands alone on purpose, set alone to the reason")
+                r.warn(
+                    f"entities.{key}", "no relation names it: if it stands alone on purpose, set alone to the reason"
+                )
     seen_ids: set[str] = set()
     for i, a in enumerate(d.get("access", [])):
         aw = f"access[{i}]"
@@ -347,7 +368,10 @@ def check_design(d: object) -> Report:
             continue
         for j, s in enumerate(steps):
             if not isinstance(s, dict) or s.get("entity") not in entities:
-                r.err(fw, f"step {j + 1} names entity {s.get('entity') if isinstance(s, dict) else s!r}, which is not in entities")
+                r.err(
+                    fw,
+                    f"step {j + 1} names entity {s.get('entity') if isinstance(s, dict) else s!r}, which is not in entities",
+                )
             elif "op" in s and s["op"] not in OPS:
                 r.err(fw, f"step {j + 1}: op must be one of {sorted(OPS)}")
     return r
@@ -372,7 +396,9 @@ def check_file(path: Path) -> bool:
     print(f"  ok    the JSON parses ({len(body.splitlines())} lines)")
     for m in NETWORK.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
-        print(f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained")
+        print(
+            f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained"
+        )
         ok = False
     r = check_design(data)
     if path.name != "template.html":

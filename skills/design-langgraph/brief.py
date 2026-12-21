@@ -52,6 +52,7 @@ def load_checker():
 
 # ---------- Markdown helpers ----------
 
+
 def one_line(s: object) -> str:
     """A string fit for one line or one table cell."""
     return re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "\\|")
@@ -73,21 +74,22 @@ def md_table(head: list[str], rows: list[list[str]]) -> list[str]:
 
 # ---------- The build sections: plain HTML to Markdown ----------
 
+
 class BuildSections(HTMLParser):
     """Turns each <section class="build"> of the page into Markdown lines."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.lines: list[str] = []
-        self.depth = 0          # nesting of tags inside the current build section
+        self.depth = 0  # nesting of tags inside the current build section
         self.in_build = False
-        self.buf = ""           # inline text being gathered
-        self.block = None       # "h2", "h3", "p", "li", "td", "th", "pre"
+        self.buf = ""  # inline text being gathered
+        self.block = None  # "h2", "h3", "p", "li", "td", "th", "pre"
         self.row: list[str] = []
         self.rows: list[list[str]] = []
         self.head: list[str] = []
         self.in_thead = False
-        self.skip = 0           # inside a tag whose text is not wanted (the eyebrow)
+        self.skip = 0  # inside a tag whose text is not wanted (the eyebrow)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -195,6 +197,7 @@ def build_sections(html_text: str) -> list[str]:
 
 # ---------- The brief ----------
 
+
 def item_kind(item_id: str, item: dict, nodes_by_item: dict) -> str:
     if item.get("kind"):
         return item["kind"]
@@ -249,8 +252,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
         "- Do not restate or redesign the graph in the architecture. Decide around it: where it "
         "runs, what hosts it, the services and stores it reaches, its security and its operations. "
         "A change to the graph is made in the design file.",
-        "- An open question stays open until the person who answers it does; the design draws the "
-        "assumption it lists.",
+        "- An open question stays open until the person who answers it does; the design draws the assumption it lists.",
         "",
     ]
 
@@ -261,17 +263,29 @@ def brief(design: dict, html_text: str, source: str) -> str:
     rows = []
     for iid, it in items.items():
         k = item_kind(iid, it, nodes_by_item)
-        rows.append([f"**{it.get('title', iid)}**", "Agent" if it.get("agent") else KIND_NAME.get(k, k),
-                     f"`{iid}`", it.get("oneLine") or it.get("desc") or "", ", ".join(it.get("refs") or [])])
+        rows.append(
+            [
+                f"**{it.get('title', iid)}**",
+                "Agent" if it.get("agent") else KIND_NAME.get(k, k),
+                f"`{iid}`",
+                it.get("oneLine") or it.get("desc") or "",
+                ", ".join(it.get("refs") or []),
+            ]
+        )
     tool_rows = []
     for iid, it in items.items():
         for t in it.get("tools") or []:
-            tool_rows.append([f"`{t.get('name', t.get('id', ''))}`", it.get("title", iid),
-                              t.get("does", ""), t.get("by", "")])
+            tool_rows.append(
+                [f"`{t.get('name', t.get('id', ''))}`", it.get("title", iid), t.get("does", ""), t.get("by", "")]
+            )
     if rows or tool_rows:
         L += ["## Names this design owns", ""]
         if rows:
-            L += ["### Agents and nodes", ""] + md_table(["Name", "Kind", "Id", "What it is", "Requirements"], rows) + [""]
+            L += (
+                ["### Agents and nodes", ""]
+                + md_table(["Name", "Kind", "Id", "What it is", "Requirements"], rows)
+                + [""]
+            )
         if tool_rows:
             L += ["### Tools", ""] + md_table(["Tool", "Belongs to", "Does", "Backed by"], tool_rows) + [""]
 
@@ -288,7 +302,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 tag = " (conditional)" if kind == "cond" else " (leaves the graph)" if kind == "exit" else ""
                 arrow = "<->" if e.get("both") else "->"
                 label = f": {one_line(e['label'])}" if e.get("label") else ""
-                L.append(f"- {one_line(title_of(v, e.get('from')))} {arrow} {one_line(title_of(v, e.get('to')))}{tag}{label}")
+                L.append(
+                    f"- {one_line(title_of(v, e.get('from')))} {arrow} {one_line(title_of(v, e.get('to')))}{tag}{label}"
+                )
             L.append("")
 
     # What the architecture must provide
@@ -310,10 +326,12 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 need["backing"].append(f"**{by}**, behind tools such as `{t.get('name', '')}`")
     if any(need.values()):
         L += ["## What the architecture must provide", ""]
-        for key, head in (("svc", "Services and stores the graph reaches"),
-                          ("backing", "Systems behind the tools"),
-                          ("human", "Points where a person answers (the run pauses and resumes)"),
-                          ("exit", "Ways out of the graph")):
+        for key, head in (
+            ("svc", "Services and stores the graph reaches"),
+            ("backing", "Systems behind the tools"),
+            ("human", "Points where a person answers (the run pauses and resumes)"),
+            ("exit", "Ways out of the graph"),
+        ):
             if need[key]:
                 L += [f"### {head}", ""] + bullets(need[key]) + [""]
 
@@ -338,8 +356,16 @@ def brief(design: dict, html_text: str, source: str) -> str:
             if it.get("out"):
                 L += ["Returns:"] + bullets(it["out"]) + [""]
             if it.get("tools"):
-                L += ["Tools:"] + bullets([f"`{t.get('name', '')}`: {t.get('does', '')}"
-                                           + (f" ({t['by']})" if t.get("by") else "") for t in it["tools"]]) + [""]
+                L += (
+                    ["Tools:"]
+                    + bullets(
+                        [
+                            f"`{t.get('name', '')}`: {t.get('does', '')}" + (f" ({t['by']})" if t.get("by") else "")
+                            for t in it["tools"]
+                        ]
+                    )
+                    + [""]
+                )
             if it.get("noTools"):
                 L += [f"No tools: {one_line(it['noTools'])}", ""]
             pr = it.get("prompt") or {}
@@ -359,11 +385,27 @@ def brief(design: dict, html_text: str, source: str) -> str:
             if it.get("refs"):
                 L += [f"Requirements: {', '.join(it['refs'])}", ""]
             if it.get("sources"):
-                L += ["Why it exists:"] + bullets([f"{docs.get(s.get('doc'), s.get('doc'))}, {s.get('where')}: {s.get('says')}"
-                                                   for s in it["sources"]]) + [""]
+                L += (
+                    ["Why it exists:"]
+                    + bullets(
+                        [
+                            f"{docs.get(s.get('doc'), s.get('doc'))}, {s.get('where')}: {s.get('says')}"
+                            for s in it["sources"]
+                        ]
+                    )
+                    + [""]
+                )
             if it.get("links"):
-                L += ["In other designs:"] + bullets([f"{l.get('kind')} `{l.get('name')}`" + (f": {l['note']}" if l.get("note") else "")
-                                                     for l in it["links"]]) + [""]
+                L += (
+                    ["In other designs:"]
+                    + bullets(
+                        [
+                            f"{l.get('kind')} `{l.get('name')}`" + (f": {l['note']}" if l.get("note") else "")
+                            for l in it["links"]
+                        ]
+                    )
+                    + [""]
+                )
             if it.get("note"):
                 L += [f"Note: {one_line(it['note'])}", ""]
 
@@ -417,10 +459,10 @@ def main(argv: list[str]) -> int:
         print(f"{path}: the design-data JSON does not parse: {e}", file=sys.stderr)
         return 1
     if (design.get("meta") or {}).get("kind") != "langgraph":
-        print(f"{path}: not a design-langgraph design (meta.kind is not \"langgraph\")", file=sys.stderr)
+        print(f'{path}: not a design-langgraph design (meta.kind is not "langgraph")', file=sys.stderr)
         return 1
     if "views" not in design:
-        print(f"{path}: a design in the older schema (no \"views\"); move it to template.html first", file=sys.stderr)
+        print(f'{path}: a design in the older schema (no "views"); move it to template.html first', file=sys.stderr)
         return 1
     result = brief(design, text, path.name)
     if out is None:

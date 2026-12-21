@@ -72,6 +72,7 @@ def load_checker():
 
 # ---------- Markdown helpers ----------
 
+
 def one_line(s: object) -> str:
     """A string fit for one line or one table cell."""
     return re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "\\|")
@@ -104,6 +105,7 @@ def sentence(s: object) -> str:
 
 # ---------- The build sections: plain HTML to Markdown ----------
 
+
 class BuildSections(HTMLParser):
     """Turns each <section class="build"> of the page into Markdown lines. A section with no card
     content (the "at a glance" table the page's script fills) is left out."""
@@ -111,16 +113,16 @@ class BuildSections(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.lines: list[str] = []
-        self.depth = 0          # nesting of tags inside the current build section
+        self.depth = 0  # nesting of tags inside the current build section
         self.in_build = False
-        self.buf = ""           # inline text being gathered
-        self.block = None       # "h2", "h3", "p", "li", "td", "th", "pre"
+        self.buf = ""  # inline text being gathered
+        self.block = None  # "h2", "h3", "p", "li", "td", "th", "pre"
         self.row: list[str] = []
         self.rows: list[list[str]] = []
         self.head: list[str] = []
         self.in_thead = False
-        self.skip = 0           # inside a tag whose text is not wanted (the eyebrow)
-        self.sec_start = 0      # where the current section's lines start
+        self.skip = 0  # inside a tag whose text is not wanted (the eyebrow)
+        self.sec_start = 0  # where the current section's lines start
         self.sec_content = False
 
     def handle_starttag(self, tag, attrs):
@@ -193,7 +195,7 @@ class BuildSections(HTMLParser):
         self.flush()
         self.in_build = False
         if not self.sec_content:
-            del self.lines[self.sec_start:]
+            del self.lines[self.sec_start :]
 
     def handle_data(self, data):
         if self.in_build and not self.skip and self.block:
@@ -236,6 +238,7 @@ def build_sections(html_text: str) -> list[str]:
 
 
 # ---------- The brief ----------
+
 
 def brief(design: dict, html_text: str, source: str) -> str:
     meta = design.get("meta") or {}
@@ -308,8 +311,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
         "- Do not restate or redesign what this design settles. Decide around it: what it leaves "
         "open, and the detail inside each part. A change to a part, a boundary or a connection is "
         "made in the design file.",
-        "- An open question stays open until the person who answers it does; the design draws the "
-        "assumption it lists.",
+        "- An open question stays open until the person who answers it does; the design draws the assumption it lists.",
         "",
     ]
 
@@ -330,32 +332,49 @@ def brief(design: dict, html_text: str, source: str) -> str:
     part_rows = []
     for nid, n in nodes.items():
         kind = kind_of(n) + (f" ({n['status']})" if n.get("status") else "")
-        part_rows.append([f"**{n.get('name', nid)}**", f"`{n['code']}`" if n.get("code") else "",
-                          kind, f"`{nid}`", n.get("oneLine") or "", ", ".join(n.get("refs") or [])])
+        part_rows.append(
+            [
+                f"**{n.get('name', nid)}**",
+                f"`{n['code']}`" if n.get("code") else "",
+                kind,
+                f"`{nid}`",
+                n.get("oneLine") or "",
+                ", ".join(n.get("refs") or []),
+            ]
+        )
     bound_rows = []
     for bid, b in bounds.items():
         kind = (b.get("kind") or "group") + (", trust boundary" if b.get("trust") else "")
-        bound_rows.append([f"**{b.get('label', bid)}**", kind, f"`{bid}`",
-                           bname(b["in"]) if b.get("in") else "", b.get("note") or ""])
+        bound_rows.append(
+            [f"**{b.get('label', bid)}**", kind, f"`{bid}`", bname(b["in"]) if b.get("in") else "", b.get("note") or ""]
+        )
     if part_rows or bound_rows:
-        L += ["## Names this design owns", "",
-              "A part is named by its code name when it has one (the name the code uses, and the "
-              "one other designs link to), else by its name. A boundary is named by its label.", ""]
+        L += [
+            "## Names this design owns",
+            "",
+            "A part is named by its code name when it has one (the name the code uses, and the "
+            "one other designs link to), else by its name. A boundary is named by its label.",
+            "",
+        ]
         if part_rows:
-            L += ["### Parts", ""] + md_table(
-                ["Name", "Code name", "Kind", "Id", "What it is for", "Requirements"], part_rows) + [""]
+            L += (
+                ["### Parts", ""]
+                + md_table(["Name", "Code name", "Kind", "Id", "What it is for", "Requirements"], part_rows)
+                + [""]
+            )
         if bound_rows:
-            L += ["### Boundaries", ""] + md_table(
-                ["Label", "Kind", "Id", "Inside", "Note"], bound_rows) + [""]
+            L += ["### Boundaries", ""] + md_table(["Label", "Kind", "Id", "Inside", "Note"], bound_rows) + [""]
 
     # Environments
     if envs:
         L += ["## Environments", ""]
         L += bullets([f"**{e.get('label') or e.get('id')}** (`{e.get('id')}`)" for e in envs]) + [""]
-        only = [f"**{n.get('name', nid)}**: only in {env_list(n['envs'])}"
-                for nid, n in nodes.items() if n.get("envs")]
-        only += [f"**{nm(e.get('from'))} -> {nm(e.get('to'))}** ({one_line(e.get('label'))}): only in "
-                 f"{env_list(e['envs'])}" for e in edges if e.get("envs")]
+        only = [f"**{n.get('name', nid)}**: only in {env_list(n['envs'])}" for nid, n in nodes.items() if n.get("envs")]
+        only += [
+            f"**{nm(e.get('from'))} -> {nm(e.get('to'))}** ({one_line(e.get('label'))}): only in {env_list(e['envs'])}"
+            for e in edges
+            if e.get("envs")
+        ]
         if only:
             L += ["Not in every environment:"] + bullets(only) + [""]
         diffs = []
@@ -364,8 +383,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 for k, v in (facts or {}).items():
                     diffs.append([n.get("name", nid), env_label.get(env, env), k, v])
         if diffs:
-            L += ["What differs per environment:", ""] + md_table(
-                ["Part", "Environment", "What", "Value"], diffs) + [""]
+            L += (
+                ["What differs per environment:", ""] + md_table(["Part", "Environment", "What", "Value"], diffs) + [""]
+            )
 
     # What runs where
     if bounds:
@@ -405,9 +425,13 @@ def brief(design: dict, html_text: str, source: str) -> str:
             walk(top, 0, seen_b)
         loose = kids_n.get(None) or []
         if loose:
-            L.append("- In no boundary: " + ", ".join(
-                f"**{nm(p)}**" + (f" ({one_line(nodes[p]['outside'])})" if nodes[p].get("outside") else "")
-                for p in loose))
+            L.append(
+                "- In no boundary: "
+                + ", ".join(
+                    f"**{nm(p)}**" + (f" ({one_line(nodes[p]['outside'])})" if nodes[p].get("outside") else "")
+                    for p in loose
+                )
+            )
         L.append("")
 
     # Each part
@@ -460,8 +484,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
 
     # Connections
     if edges:
-        L += ["## Connections", "",
-              "From the part that starts the connection to the part that receives it.", ""]
+        L += ["## Connections", "", "From the part that starts the connection to the part that receives it.", ""]
         for key, head in EDGE_GROUPS:
             group = [e for e in edges if (e.get("kind") or "call") == key]
             if not group:
@@ -478,12 +501,25 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 if e.get("note"):
                     notes.append(sentence(e["note"]))
                 notes += ["Why: " + sentence(cite(s)) for s in e.get("sources") or []]
-                rows.append([nm(e.get("from")), nm(e.get("to")), e.get("protocol") or "",
-                             e.get("label") or "", e.get("auth") or "", e.get("data") or "",
-                             " ".join(sentence(x[0].upper() + x[1:]) for x in notes)])
-            L += [f"### {head}", ""] + md_table(
-                ["From", "To", "Protocol", "What for", "How the caller is identified", "What crosses", "Notes"],
-                rows) + [""]
+                rows.append(
+                    [
+                        nm(e.get("from")),
+                        nm(e.get("to")),
+                        e.get("protocol") or "",
+                        e.get("label") or "",
+                        e.get("auth") or "",
+                        e.get("data") or "",
+                        " ".join(sentence(x[0].upper() + x[1:]) for x in notes),
+                    ]
+                )
+            L += (
+                [f"### {head}", ""]
+                + md_table(
+                    ["From", "To", "Protocol", "What for", "How the caller is identified", "What crosses", "Notes"],
+                    rows,
+                )
+                + [""]
+            )
 
     # Trust boundaries crossed
     trust = [bid for bid, b in bounds.items() if b.get("trust")]
@@ -496,9 +532,11 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 z = bid in bpath((nodes.get(e.get("to")) or {}).get("in"))
                 if a != z:
                     way = "in" if z else "out"
-                    crossing.append(f"{way}: **{nm(e.get('from'))} -> {nm(e.get('to'))}** "
-                                    f"({one_line(e.get('protocol')) or 'no protocol'}), identified by: "
-                                    f"{one_line(e.get('auth')) or 'not said'}")
+                    crossing.append(
+                        f"{way}: **{nm(e.get('from'))} -> {nm(e.get('to'))}** "
+                        f"({one_line(e.get('protocol')) or 'no protocol'}), identified by: "
+                        f"{one_line(e.get('auth')) or 'not said'}"
+                    )
             if crossing:
                 out += [f"### {one_line(bname(bid))}", ""] + bullets(crossing) + [""]
         if out:
@@ -510,13 +548,20 @@ def brief(design: dict, html_text: str, source: str) -> str:
         rows = []
         for sid in stores:
             n = nodes[sid]
+
             def why(e: dict) -> str:
                 return f" ({one_line(e['label'])})" if e.get("label") else ""
+
             by = [nm(e.get("from")) + why(e) for e in edges if e.get("to") == sid]
             by += [f"{nm(e.get('to'))}, started by the store{why(e)}" for e in edges if e.get("from") == sid]
-            rows.append([f"**{n.get('name', sid)}**" + (f" `{n['code']}`" if n.get("code") else ""),
-                         kind_of(n), " ".join(sentence(x) for x in as_list(n.get("holds"))),
-                         "; ".join(by)])
+            rows.append(
+                [
+                    f"**{n.get('name', sid)}**" + (f" `{n['code']}`" if n.get("code") else ""),
+                    kind_of(n),
+                    " ".join(sentence(x) for x in as_list(n.get("holds"))),
+                    "; ".join(by),
+                ]
+            )
         L += ["## Data stores", ""] + md_table(["Store", "Kind", "Holds", "Reached by"], rows) + [""]
 
     # Flows
@@ -551,10 +596,12 @@ def brief(design: dict, html_text: str, source: str) -> str:
             if text:
                 line += f": {text}"
             if v.get("flow"):
-                line += f" Shows the flow \"{one_line(flow_title.get(v['flow'], v['flow']))}\"."
+                line += f' Shows the flow "{one_line(flow_title.get(v["flow"], v["flow"]))}".'
             L.append(line)
             for blk in v.get("about") or []:
-                L.append(f"  - {one_line(blk.get('title'))}" + (f": {one_line(blk['text'])}" if blk.get("text") else ""))
+                L.append(
+                    f"  - {one_line(blk.get('title'))}" + (f": {one_line(blk['text'])}" if blk.get("text") else "")
+                )
                 L += bullets(blk.get("items"), "    ")
         L.append("")
 
@@ -583,36 +630,46 @@ def brief(design: dict, html_text: str, source: str) -> str:
     respect = []
     dbs = [i for i in stores if nodes[i].get("kind") == "database"]
     if dbs:
-        sub = [f"Design the databases under these names: {', '.join(ref(i) for i in dbs)}. What each "
-               "holds, which of it is personal, and which parts reach it are in Data stores; how "
-               "they connect is in Connections; backups and keeping are in Parts in detail."]
-        tables = [f"`{l.get('name')}`" for i in dbs for l in nodes[i].get("links") or []
-                  if l.get("kind") == "database"]
+        sub = [
+            f"Design the databases under these names: {', '.join(ref(i) for i in dbs)}. What each "
+            "holds, which of it is personal, and which parts reach it are in Data stores; how "
+            "they connect is in Connections; backups and keeping are in Parts in detail."
+        ]
+        tables = [f"`{l.get('name')}`" for i in dbs for l in nodes[i].get("links") or [] if l.get("kind") == "database"]
         if tables:
             sub.append("Tables this design already names (In other designs): " + ", ".join(tables) + ".")
         respect += ["### A database design", ""] + bullets(sub) + [""]
-    callers = names(("client", "gateway", "cdn", "compute", "function", "queue", "identity",
-                     "model", "external", "notify", "other"))
+    callers = names(
+        ("client", "gateway", "cdn", "compute", "function", "queue", "identity", "model", "external", "notify", "other")
+    )
     if callers:
         sub = [f"Its participants are these parts, by these names: {callers}."]
         offers = [ref(i) for i, n in nodes.items() if n.get("interface")]
         if offers:
-            sub.append("The routes and topics they offer are under Offers in Parts in detail: "
-                       + ", ".join(offers) + ".")
-        sub.append("A request uses only the connections in Connections, with their protocol and "
-                   "how the caller is identified; Flows has the steps this design already draws.")
+            sub.append(
+                "The routes and topics they offer are under Offers in Parts in detail: " + ", ".join(offers) + "."
+            )
+        sub.append(
+            "A request uses only the connections in Connections, with their protocol and "
+            "how the caller is identified; Flows has the steps this design already draws."
+        )
         respect += ["### A request-flow design", ""] + bullets(sub) + [""]
     pipes = names(("pipeline", "registry"))
     if pipes or any(e.get("kind") == "deploy" for e in edges):
         sub = []
         if envs:
-            sub.append("Environments: " + ", ".join(f"`{e.get('id')}`" for e in envs)
-                       + "; what differs between them is in Environments.")
+            sub.append(
+                "Environments: "
+                + ", ".join(f"`{e.get('id')}`" for e in envs)
+                + "; what differs between them is in Environments."
+            )
         if pipes:
             sub.append(f"Build and release parts: {pipes}.")
         if any(e.get("kind") == "deploy" for e in edges):
-            sub.append("What build and deploy reach, and how each is identified, is in Connections, "
-                       "under Build, deploy and operate.")
+            sub.append(
+                "What build and deploy reach, and how each is identified, is in Connections, "
+                "under Build, deploy and operate."
+            )
         respect += ["### A release-pipeline design", ""] + bullets(sub) + [""]
     if respect:
         L += ["## What a database, request-flow and release-pipeline design must respect", ""] + respect
@@ -624,15 +681,27 @@ def brief(design: dict, html_text: str, source: str) -> str:
             links.append([f"part **{n.get('name', nid)}**", l.get("kind"), f"`{l.get('name')}`", l.get("note") or ""])
     for bid, b in bounds.items():
         for l in b.get("links") or []:
-            links.append([f"boundary **{b.get('label', bid)}**", l.get("kind"), f"`{l.get('name')}`", l.get("note") or ""])
+            links.append(
+                [f"boundary **{b.get('label', bid)}**", l.get("kind"), f"`{l.get('name')}`", l.get("note") or ""]
+            )
     for e in edges:
         for l in e.get("links") or []:
-            links.append([f"connection **{nm(e.get('from'))} -> {nm(e.get('to'))}**", l.get("kind"),
-                          f"`{l.get('name')}`", l.get("note") or ""])
+            links.append(
+                [
+                    f"connection **{nm(e.get('from'))} -> {nm(e.get('to'))}**",
+                    l.get("kind"),
+                    f"`{l.get('name')}`",
+                    l.get("note") or "",
+                ]
+            )
     if links:
-        L += ["## In other designs", "",
-              "What this design names that another design of the kit owns; the other design must "
-              "have it under that name.", ""]
+        L += [
+            "## In other designs",
+            "",
+            "What this design names that another design of the kit owns; the other design must "
+            "have it under that name.",
+            "",
+        ]
         L += md_table(["Here", "Design kind", "Name there", "Note"], links) + [""]
 
     L += build_sections(html_text)
@@ -670,7 +739,7 @@ def main(argv: list[str]) -> int:
         print(f"{path}: the design-data JSON does not parse: {e}", file=sys.stderr)
         return 1
     if not isinstance(design, dict) or (design.get("meta") or {}).get("kind") != "architecture":
-        print(f"{path}: not a design-architecture design (meta.kind is not \"architecture\")", file=sys.stderr)
+        print(f'{path}: not a design-architecture design (meta.kind is not "architecture")', file=sys.stderr)
         return 1
     result = brief(design, text, path.name)
     if out is None:

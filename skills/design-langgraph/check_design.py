@@ -108,7 +108,12 @@ def check_item(r: Report, key: str, it: object, items: dict, docs: dict) -> None
         r.err(where, "facts must be an object of strings")
     if "prompt" in it:
         p = it["prompt"]
-        if not isinstance(p, dict) or not isinstance(p.get("role"), str) or not is_str_list(p.get("must")) or not is_str_list(p.get("not")):
+        if (
+            not isinstance(p, dict)
+            or not isinstance(p.get("role"), str)
+            or not is_str_list(p.get("must"))
+            or not is_str_list(p.get("not"))
+        ):
             r.err(where, "prompt needs role (string), must and not (lists of strings)")
         else:
             check_sources(r, where + ".prompt", p.get("sources"), docs)
@@ -209,7 +214,9 @@ def check_view(r: Report, v: object, view_ids: set[str], items: dict) -> dict[st
         for s in ("fromSide", "toSide"):
             if s in ed and ed[s] not in SIDES:
                 r.err(ew, f"{s} must be one of t, b, l, r")
-        if "via" in ed and not (isinstance(ed["via"], list) and all(isinstance(p, list) and len(p) == 2 for p in ed["via"])):
+        if "via" in ed and not (
+            isinstance(ed["via"], list) and all(isinstance(p, list) and len(p) == 2 for p in ed["via"])
+        ):
             r.err(ew, "via must be a list of [x, y] points")
     for i, g in enumerate(v.get("groups", [])):
         gw = f"{where}.groups[{i}]"
@@ -276,7 +283,10 @@ def check_design(d: object) -> Report:
             continue
         for j, s in enumerate(steps):
             if not isinstance(s, dict) or s.get("node") not in view_nodes.get(f["view"], {}):
-                r.err(fw, f"step {j + 1} names node {s.get('node') if isinstance(s, dict) else s!r}, which is not in view {f['view']}")
+                r.err(
+                    fw,
+                    f"step {j + 1} names node {s.get('node') if isinstance(s, dict) else s!r}, which is not in view {f['view']}",
+                )
     return r
 
 
@@ -299,7 +309,9 @@ def check_file(path: Path) -> bool:
     print(f"  ok    the JSON parses ({len(body.splitlines())} lines)")
     for m in NETWORK.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
-        print(f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained")
+        print(
+            f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained"
+        )
         ok = False
     if isinstance(data, dict) and "views" not in data:
         print("  note  legacy schema (no views key): the schema checks are skipped")
@@ -311,7 +323,9 @@ def check_file(path: Path) -> bool:
         print(f"  ERROR {e}")
     if not r.errors:
         n_nodes = sum(len(v.get("nodes", [])) for v in data["views"])
-        print(f"  ok    schema: {len(data['views'])} views, {n_nodes} nodes, {len(data.get('items', {}))} items, {len(data.get('flows', []))} flows")
+        print(
+            f"  ok    schema: {len(data['views'])} views, {n_nodes} nodes, {len(data.get('items', {}))} items, {len(data.get('flows', []))} flows"
+        )
     return ok and not r.errors
 
 

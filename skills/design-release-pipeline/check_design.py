@@ -45,8 +45,29 @@ GATE_KINDS = {"check", "review", "approval", "environment", "policy", "manual", 
 RESULTS = {"pass", "fail", "wait", "skip", "rollback"}
 KIND = "release-pipeline"  # meta.kind: what a design kit's hub reads to know which page this is
 ICONS = {
-    "people", "person", "pr", "branch", "pipeline", "check", "tick", "box", "tag", "rocket", "flask", "gate", "doc",
-    "layers", "list", "undo", "cloud", "database", "globe", "clock", "shield", "code", "key",
+    "people",
+    "person",
+    "pr",
+    "branch",
+    "pipeline",
+    "check",
+    "tick",
+    "box",
+    "tag",
+    "rocket",
+    "flask",
+    "gate",
+    "doc",
+    "layers",
+    "list",
+    "undo",
+    "cloud",
+    "database",
+    "globe",
+    "clock",
+    "shield",
+    "code",
+    "key",
 }
 LOGOS: set[str] = set()  # the ids in the design's own `icons`: a product's mark, usable wherever a built-in icon is
 ICON_UNSAFE = re.compile(r"<script|<foreignObject|\son[a-z]+\s*=|javascript:", re.IGNORECASE)
@@ -189,7 +210,10 @@ def check_lines(r: Report, where: str, lines: object, most: int) -> None:
         if not isinstance(x, dict) or not isinstance(x.get("text"), str):
             r.err(where, f"line {i + 1} must be a string, or an object with text")
         elif "icon" in x and x["icon"] not in ICONS and x["icon"] not in LOGOS:
-            r.err(where, f"line {i + 1}: icon {x['icon']!r} is neither one of the page's icons ({sorted(ICONS)}) nor in the design's icons")
+            r.err(
+                where,
+                f"line {i + 1}: icon {x['icon']!r} is neither one of the page's icons ({sorted(ICONS)}) nor in the design's icons",
+            )
     if len(lines) > most:
         r.warn(where, f"has {len(lines)} lines; more than {most} no longer reads as a picture")
 
@@ -221,7 +245,10 @@ def check_picture(r: Report, pic: object, kind: dict[str, str], jobs: dict, gate
         if "tone" in s and s["tone"] not in TONES:
             r.err(where, f"tone {s['tone']!r} is not one of {sorted(TONES)}")
         if "icon" in s and s["icon"] not in ICONS and s["icon"] not in LOGOS:
-            r.err(where, f"icon {s['icon']!r} is neither one of the page's icons ({sorted(ICONS)}) nor in the design's icons")
+            r.err(
+                where,
+                f"icon {s['icon']!r} is neither one of the page's icons ({sorted(ICONS)}) nor in the design's icons",
+            )
         if "col" in s and not isinstance(s["col"], (int, float)):
             r.err(where, "col must be a number")
         stands = s.get("stands", [])
@@ -230,10 +257,16 @@ def check_picture(r: Report, pic: object, kind: dict[str, str], jobs: dict, gate
             stands = []
         for x in stands:
             if x not in kind:
-                r.err(where, f"stands for {x!r}, which is not in the design: nothing may be in the picture that the design does not hold")
+                r.err(
+                    where,
+                    f"stands for {x!r}, which is not in the design: nothing may be in the picture that the design does not hold",
+                )
         stood.update(stands)
         if not stands:
-            r.warn(where, "stands for nothing: which events, pipelines, gates, artifacts or environments is it a picture of?")
+            r.warn(
+                where,
+                "stands for nothing: which events, pipelines, gates, artifacts or environments is it a picture of?",
+            )
         check_lines(r, where, s.get("lines"), 4)
         check_links(r, where, s.get("links"))
     for i, a in enumerate(pic.get("arrows", []) if isinstance(pic.get("arrows", []), list) else []):
@@ -248,7 +281,9 @@ def check_picture(r: Report, pic: object, kind: dict[str, str], jobs: dict, gate
         if not isinstance(card, dict):
             r.err(f"picture.{key}", "must be an object")
         else:
-            check_lines(r, f"picture.{key}", card.get("steps" if key == "summary" else "lines"), 7 if key == "summary" else 5)
+            check_lines(
+                r, f"picture.{key}", card.get("steps" if key == "summary" else "lines"), 7 if key == "summary" else 5
+            )
     per_env = pic.get("environments", {})
     if not isinstance(per_env, dict):
         r.err("picture.environments", "must be an object, environment id to lines")
@@ -323,11 +358,16 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
     if not isinstance(meta, dict) or not isinstance(meta.get("title"), str):
         r.err("meta", "needs an object with a title")
     elif meta.get("kind") != KIND:
-        r.err("meta", f"kind must be {KIND!r} (it is {meta.get('kind')!r}): a design kit reads it to know what this page is")
+        r.err(
+            "meta",
+            f"kind must be {KIND!r} (it is {meta.get('kind')!r}): a design kit reads it to know what this page is",
+        )
     platform = d.get("platform")
     if not isinstance(platform, dict) or not isinstance(platform.get("name"), str) or not platform["name"]:
         r.err("platform", "needs an object with a name: what runs the pipelines is the design's first fact")
-    elif "facts" in platform and not (isinstance(platform["facts"], dict) and all(isinstance(v, str) for v in platform["facts"].values())):
+    elif "facts" in platform and not (
+        isinstance(platform["facts"], dict) and all(isinstance(v, str) for v in platform["facts"].values())
+    ):
         r.err("platform", "facts must be an object of strings")
     if not isinstance(docs, dict) or not all(isinstance(v, str) for v in docs.values()):
         r.err("docs", "must be an object of strings")
@@ -374,7 +414,12 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
             check_sources(r, where, it.get("sources"), docs)
             check_links(r, where, it.get("links"))
     events, pipelines, jobs, gates = sets["events"], sets["pipelines"], sets["jobs"], sets["gates"]
-    artifacts, envs, identities, branches = sets["artifacts"], sets["environments"], sets["identities"], sets["branches"]
+    artifacts, envs, identities, branches = (
+        sets["artifacts"],
+        sets["environments"],
+        sets["identities"],
+        sets["branches"],
+    )
     for name in ("pipelines", "jobs"):
         if not sets[name]:
             r.err(name, "must be a non-empty object")
@@ -436,7 +481,10 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
         ok = 0
         for i, t in enumerate(triggers):
             if not isinstance(t, dict) or t.get("event") not in events:
-                r.err(where, f"trigger {i + 1} names event {t.get('event') if isinstance(t, dict) else t!r}, which is not in events")
+                r.err(
+                    where,
+                    f"trigger {i + 1} names event {t.get('event') if isinstance(t, dict) else t!r}, which is not in events",
+                )
                 continue
             ok += 1
             if "paths" in t and not is_str_list(t["paths"]):
@@ -445,7 +493,10 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
                 r.err(where, f"trigger {i + 1}: filter must be pipeline or jobs")
         started[key] = ok > 0
         if not ok:
-            r.err(where, "nothing starts it: every pipeline needs at least one trigger, and its jobs run only when it does")
+            r.err(
+                where,
+                "nothing starts it: every pipeline needs at least one trigger, and its jobs run only when it does",
+            )
         if not any(j.get("pipeline") == key for j in jobs.values()):
             r.warn(where, "has no jobs")
         if not p.get("sources"):
@@ -464,7 +515,10 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
             if n not in jobs:
                 r.err(where, f"needs {n!r}, which is not a job")
             elif jobs[n].get("pipeline") != j.get("pipeline"):
-                r.err(where, f"needs {n!r}, a job of another pipeline: across pipelines, use a trigger or hand an artifact on")
+                r.err(
+                    where,
+                    f"needs {n!r}, a job of another pipeline: across pipelines, use a trigger or hand an artifact on",
+                )
             else:
                 needs[key].append(n)
         for a in str_list(r, where, j, "uses"):
@@ -480,7 +534,9 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
         if "minutes" in j and not isinstance(j["minutes"], (int, float)):
             r.err(where, "minutes must be a number")
         steps = j.get("steps", [])
-        if not isinstance(steps, list) or not all(isinstance(s, str) or (isinstance(s, dict) and (s.get("name") or s.get("says"))) for s in steps):
+        if not isinstance(steps, list) or not all(
+            isinstance(s, str) or (isinstance(s, dict) and (s.get("name") or s.get("says"))) for s in steps
+        ):
             r.err(where, "steps must be a list of strings, or of objects with name or says")
         dep = j.get("deploys")
         if dep is not None:
@@ -497,7 +553,9 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
             if not dep.get("verify"):
                 r.warn(where, "deploys and says nothing of what is checked afterwards (deploys.verify)")
             elif not dep.get("onFail"):
-                r.warn(where, "says what is checked after the deploy, and not what happens when it fails (deploys.onFail)")
+                r.warn(
+                    where, "says what is checked after the deploy, and not what happens when it fails (deploys.onFail)"
+                )
 
     cycle = find_cycle(needs)
     if cycle:
@@ -508,9 +566,17 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
         where = f"artifacts.{key}"
         makers = [k for k, j in jobs.items() if is_str_list(j.get("produces")) and key in j["produces"]]
         users = [k for k, j in jobs.items() if is_str_list(j.get("uses")) and key in j["uses"]]
-        deployed = [k for k, j in jobs.items() if isinstance(j.get("deploys"), dict) and is_str_list(j["deploys"].get("what")) and key in j["deploys"]["what"]]
+        deployed = [
+            k
+            for k, j in jobs.items()
+            if isinstance(j.get("deploys"), dict)
+            and is_str_list(j["deploys"].get("what"))
+            and key in j["deploys"]["what"]
+        ]
         if (users or deployed) and not makers and not a.get("from"):
-            r.err(where, "is used and never produced: name the job that produces it, or say in from where it comes from")
+            r.err(
+                where, "is used and never produced: name the job that produces it, or say in from where it comes from"
+            )
         if makers and not users and not deployed and not a.get("note"):
             r.warn(where, "is produced, and nothing uses or deploys it: say in its note who reads it")
         if not makers and not users and not deployed:
@@ -552,17 +618,27 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
         if not isinstance(j.get("deploys"), dict):
             continue
         behind = ancestors(key)
-        trigger_events = [t.get("event") for t in pipelines.get(j.get("pipeline"), {}).get("triggers", []) if isinstance(t, dict)]
+        trigger_events = [
+            t.get("event") for t in pipelines.get(j.get("pipeline"), {}).get("triggers", []) if isinstance(t, dict)
+        ]
         env = j.get("env")
         open_events = [e for e in trigger_events if e not in guarded]
         if not (behind & guarded) and env not in guarded and open_events:
-            r.warn(f"jobs.{key}", f"deploys to {env} with no gate before it when started by {', '.join(map(str, open_events))}: is that meant?")
+            r.warn(
+                f"jobs.{key}",
+                f"deploys to {env} with no gate before it when started by {', '.join(map(str, open_events))}: is that meant?",
+            )
 
     # Environments.
     for key, e in envs.items():
         where = f"environments.{key}"
-        if not any(j.get("env") == key and isinstance(j.get("deploys"), dict) for j in jobs.values()) and not e.get("deployedBy"):
-            r.err(where, "nothing deploys to it: name the job that does (its env and deploys), or say in deployedBy who deploys it by hand")
+        if not any(j.get("env") == key and isinstance(j.get("deploys"), dict) for j in jobs.values()) and not e.get(
+            "deployedBy"
+        ):
+            r.err(
+                where,
+                "nothing deploys to it: name the job that does (its env and deploys), or say in deployedBy who deploys it by hand",
+            )
         rb = e.get("rollback")
         if rb is not None and not (isinstance(rb, dict) and all(isinstance(v, str) for v in rb.values())):
             r.err(where, "rollback must be an object of strings")
@@ -611,12 +687,18 @@ def check_design(d: object) -> Report:  # noqa: C901 - one pass over one documen
             continue
         for n, s in enumerate(steps):
             if not isinstance(s, dict) or s.get("at") not in kind:
-                r.err(fw, f"step {n + 1} is at {s.get('at') if isinstance(s, dict) else s!r}, which is not in the design")
+                r.err(
+                    fw, f"step {n + 1} is at {s.get('at') if isinstance(s, dict) else s!r}, which is not in the design"
+                )
             elif "result" in s and s["result"] not in RESULTS:
                 r.err(fw, f"step {n + 1}: result must be one of {sorted(RESULTS)}")
     check_icons(r, d.get("icons"))
     check_picture(r, d.get("picture"), {**kind, **{m: "manual" for m in manual_ids}}, jobs, gates, envs)
-    results = {s.get("result") for f in flows if isinstance(f, dict) for s in f.get("steps", []) if isinstance(s, dict)} if flows else set()
+    results = (
+        {s.get("result") for f in flows if isinstance(f, dict) for s in f.get("steps", []) if isinstance(s, dict)}
+        if flows
+        else set()
+    )
     if envs and "fail" not in results:
         r.warn("flows", "no flow shows a step that fails: what does a failed check or a failed deploy look like?")
     if envs and "rollback" not in results:
@@ -643,12 +725,16 @@ def check_file(path: Path) -> bool:
     print(f"  ok    the JSON parses ({len(body.splitlines())} lines)")
     for m in NETWORK.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
-        print(f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained")
+        print(
+            f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained"
+        )
         ok = False
     for pattern, what in SECRETS:
         for m in pattern.finditer(text):
             line = text.count("\n", 0, m.start()) + 1
-            print(f"  ERROR line {line}: looks like {what}; a design names an identity or a secret, and never holds its value")
+            print(
+                f"  ERROR line {line}: looks like {what}; a design names an identity or a secret, and never holds its value"
+            )
             ok = False
     r = check_design(data)
     if path.name != "template.html":

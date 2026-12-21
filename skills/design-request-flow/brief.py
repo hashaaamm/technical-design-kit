@@ -60,6 +60,7 @@ def load_checker():
 
 # ---------- Markdown helpers ----------
 
+
 def one_line(s: object) -> str:
     """A string fit for one line or one table cell."""
     return re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "\\|")
@@ -96,6 +97,7 @@ def sentence(s: str) -> str:
 
 # ---------- The build sections: plain HTML to Markdown ----------
 
+
 class BuildSections(HTMLParser):
     """Turns each <section class="build"> of the page into Markdown lines. A section the page's
     script fills (an empty element with an id, such as the "at a glance" tables) is left out: the
@@ -104,17 +106,17 @@ class BuildSections(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.lines: list[str] = []
-        self.depth = 0          # nesting of tags inside the current build section
+        self.depth = 0  # nesting of tags inside the current build section
         self.in_build = False
         self.section_start = 0  # where the current section's lines begin
-        self.drawn = False      # the current section is filled by the page's script
-        self.buf = ""           # inline text being gathered
-        self.block = None       # "h2", "h3", "p", "li", "td", "th", "pre"
+        self.drawn = False  # the current section is filled by the page's script
+        self.buf = ""  # inline text being gathered
+        self.block = None  # "h2", "h3", "p", "li", "td", "th", "pre"
         self.row: list[str] = []
         self.rows: list[list[str]] = []
         self.head: list[str] = []
         self.in_thead = False
-        self.skip = 0           # inside a tag whose text is not wanted (the eyebrow)
+        self.skip = 0  # inside a tag whose text is not wanted (the eyebrow)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -185,7 +187,7 @@ class BuildSections(HTMLParser):
     def end_section(self) -> None:
         self.flush()
         if self.drawn:
-            del self.lines[self.section_start:]
+            del self.lines[self.section_start :]
         self.in_build = False
 
     def handle_data(self, data):
@@ -230,6 +232,7 @@ def build_sections(html_text: str) -> list[str]:
 
 # ---------- Reading a scenario ----------
 
+
 def is_msg(s: dict) -> bool:
     return isinstance(s, dict) and "from" in s and "to" in s
 
@@ -238,7 +241,7 @@ def parse_steps(steps: list) -> list:
     """The flat step list as a tree. A message is {"t": "msg", "s", "n"}, a note {"t": "note", "s"},
     a frame {"t": "frame", "s", "branches": [{"label", "items"}], "end"}."""
     root: list = []
-    stack: list = []          # open frames
+    stack: list = []  # open frames
     cur = root
     n = 0
     for s in steps or []:
@@ -281,8 +284,13 @@ def answered_call(msgs: list[tuple[int, dict]], idx: int) -> int | None:
     answered = {answered_call(msgs, j) for j in range(idx) if (msgs[j][1].get("kind") == "return")}
     for j in range(idx - 1, -1, -1):
         m, s = msgs[j]
-        if (s.get("kind") or "sync") == "sync" and s.get("from") == r.get("to") and s.get("to") == r.get("from") \
-                and m not in answered and not s.get("returns"):
+        if (
+            (s.get("kind") or "sync") == "sync"
+            and s.get("from") == r.get("to")
+            and s.get("to") == r.get("from")
+            and m not in answered
+            and not s.get("returns")
+        ):
             return m
     return None
 
@@ -293,14 +301,18 @@ def same_start(sc: dict, base: dict) -> int:
     p = 0
     while p < len(a) and p < len(b):
         x, y = a[p][1], b[p][1]
-        if any(x.get(k) != y.get(k) for k in ("from", "to", "label")) \
-                or (x.get("kind") or "sync") != (y.get("kind") or "sync") or bool(x.get("lost")) != bool(y.get("lost")):
+        if (
+            any(x.get(k) != y.get(k) for k in ("from", "to", "label"))
+            or (x.get("kind") or "sync") != (y.get("kind") or "sync")
+            or bool(x.get("lost")) != bool(y.get("lost"))
+        ):
             break
         p += 1
     return p
 
 
 # ---------- The brief ----------
+
 
 def brief(design: dict, html_text: str, source: str) -> str:
     meta = design.get("meta") or {}
@@ -346,8 +358,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
         "- Do not restate or redesign these flows in the architecture. Decide around them: where each "
         "participant runs, what hosts it, how the calls are carried and secured, and how it is "
         "operated. A change to a flow is made in the design file.",
-        "- An open question stays open until the person who answers it does; the design draws the "
-        "assumption it lists.",
+        "- An open question stays open until the person who answers it does; the design draws the assumption it lists.",
         "",
     ]
 
@@ -358,28 +369,59 @@ def brief(design: dict, html_text: str, source: str) -> str:
     prow = []
     for pid, p in parts.items():
         g = gmap.get(p.get("group")) or {}
-        prow.append([f"**{p.get('name', pid)}**", PART_KIND.get(p.get("kind") or "service", p.get("kind")),
-                     g.get("label") or "", f"`{pid}`", p.get("oneLine") or p.get("desc") or "",
-                     ", ".join(p.get("refs") or [])])
-    grow = [[f"**{g.get('label', g.get('id'))}**", f"`{g.get('id')}`", g.get("desc") or "",
-             ", ".join(pname(pid) for pid, p in parts.items() if p.get("group") == g.get("id"))]
-            for g in groups]
-    srow = [[f"**{sc.get('title', sc.get('id'))}**", SCEN_KIND.get(sc.get("kind") or "main", sc.get("kind")),
-             f"`{sc.get('id')}`", sc.get("trigger") or sc.get("example") or "",
-             len(messages(sc.get("steps"))), ", ".join(sc.get("refs") or [])] for sc in scenarios]
+        prow.append(
+            [
+                f"**{p.get('name', pid)}**",
+                PART_KIND.get(p.get("kind") or "service", p.get("kind")),
+                g.get("label") or "",
+                f"`{pid}`",
+                p.get("oneLine") or p.get("desc") or "",
+                ", ".join(p.get("refs") or []),
+            ]
+        )
+    grow = [
+        [
+            f"**{g.get('label', g.get('id'))}**",
+            f"`{g.get('id')}`",
+            g.get("desc") or "",
+            ", ".join(pname(pid) for pid, p in parts.items() if p.get("group") == g.get("id")),
+        ]
+        for g in groups
+    ]
+    srow = [
+        [
+            f"**{sc.get('title', sc.get('id'))}**",
+            SCEN_KIND.get(sc.get("kind") or "main", sc.get("kind")),
+            f"`{sc.get('id')}`",
+            sc.get("trigger") or sc.get("example") or "",
+            len(messages(sc.get("steps"))),
+            ", ".join(sc.get("refs") or []),
+        ]
+        for sc in scenarios
+    ]
     if prow or grow or srow:
-        L += ["## Names this design owns", "",
-              "A request-flow design draws things other designs define, so each name here must match "
-              "the name the code and the other designs use. A message is named by its label, and "
-              "found by its scenario and number (or its id, in parentheses below).", ""]
+        L += [
+            "## Names this design owns",
+            "",
+            "A request-flow design draws things other designs define, so each name here must match "
+            "the name the code and the other designs use. A message is named by its label, and "
+            "found by its scenario and number (or its id, in parentheses below).",
+            "",
+        ]
         if prow:
-            L += ["### Participants", ""] + md_table(
-                ["Name", "Kind", "Group", "Id", "What it is", "Requirements"], prow) + [""]
+            L += (
+                ["### Participants", ""]
+                + md_table(["Name", "Kind", "Group", "Id", "What it is", "Requirements"], prow)
+                + [""]
+            )
         if grow:
             L += ["### Groups", ""] + md_table(["Name", "Id", "What it is", "Participants"], grow) + [""]
         if srow:
-            L += ["### Scenarios", ""] + md_table(
-                ["Name", "Kind", "Id", "Starts when", "Messages", "Requirements"], srow) + [""]
+            L += (
+                ["### Scenarios", ""]
+                + md_table(["Name", "Kind", "Id", "Starts when", "Messages", "Requirements"], srow)
+                + [""]
+            )
 
     # What holds for every scenario
     if about:
@@ -396,9 +438,11 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 L += bullets(b["items"]) + [""]
 
     # Participants in detail: only what the table above does not say
-    detail = [(pid, p) for pid, p in parts.items()
-              if any(p.get(k) for k in ("desc", "facts", "sources", "note"))
-              or (p.get("desc") and p.get("oneLine"))]
+    detail = [
+        (pid, p)
+        for pid, p in parts.items()
+        if any(p.get(k) for k in ("desc", "facts", "sources", "note")) or (p.get("desc") and p.get("oneLine"))
+    ]
     if detail:
         L += ["## Participants in detail", ""]
         for pid, p in detail:
@@ -414,23 +458,32 @@ def brief(design: dict, html_text: str, source: str) -> str:
 
     # Each scenario
     if scenarios:
-        L += ["## Scenarios", "",
-              "Each message is one line: its number, sender -> receiver, the call as the code names "
-              "it, and in brackets how it is sent (sync: the sender waits; async: sent, not waited "
-              "for; return: the answer to a sync call; stream: many over one connection). Frames "
-              "nest the messages they hold.", ""]
+        L += [
+            "## Scenarios",
+            "",
+            "Each message is one line: its number, sender -> receiver, the call as the code names "
+            "it, and in brackets how it is sent (sync: the sender waits; async: sent, not waited "
+            "for; return: the answer to a sync call; stream: many over one connection). Frames "
+            "nest the messages they hold.",
+            "",
+        ]
     for sc in scenarios:
         steps = sc.get("steps") or []
         msgs = messages(steps)
-        L += [f"### {one_line(sc.get('title') or sc.get('id'))} ({SCEN_KIND.get(sc.get('kind') or 'main', sc.get('kind')).lower()})", ""]
+        L += [
+            f"### {one_line(sc.get('title') or sc.get('id'))} ({SCEN_KIND.get(sc.get('kind') or 'main', sc.get('kind')).lower()})",
+            "",
+        ]
         head = []
         shared = 0
         base = smap.get(sc.get("basedOn"))
         if base and base is not sc:
             shared = same_start(sc, base)
             if shared:
-                head.append(f"**Variation of:** {one_line(base.get('title'))}. Messages 1 to {shared} are the "
-                            "same as there and are not repeated here.")
+                head.append(
+                    f"**Variation of:** {one_line(base.get('title'))}. Messages 1 to {shared} are the "
+                    "same as there and are not repeated here."
+                )
             else:
                 head.append(f"**Variation of:** {one_line(base.get('title'))}.")
         for key, lab in (("example", "Example"), ("trigger", "Starts when"), ("outcome", "Ends with")):
@@ -454,7 +507,7 @@ def brief(design: dict, html_text: str, source: str) -> str:
 
         def msg_line(n: int, s: dict) -> str:
             kind = s.get("kind") or "sync"
-            frm = (parts.get(s.get("from")) or {})
+            frm = parts.get(s.get("from")) or {}
             label = one_line(s.get("label"))
             label = label if frm.get("kind") == "person" else f"`{label}`"
             tags = [kind]
@@ -474,8 +527,15 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 bits.append(("Returns" if kind == "return" else "Sends") + f": {joined(s['sends'])}")
             if s.get("returns"):
                 bits.append(f"Returns: {joined(s['returns'])}")
-            for key, lab in (("timeout", "Timeout"), ("retry", "Retry"), ("idempotency", "Safe to repeat"),
-                             ("open", "Not answered"), ("sees", "User sees"), ("desc", ""), ("note", "Note")):
+            for key, lab in (
+                ("timeout", "Timeout"),
+                ("retry", "Retry"),
+                ("idempotency", "Safe to repeat"),
+                ("open", "Not answered"),
+                ("sees", "User sees"),
+                ("desc", ""),
+                ("note", "Note"),
+            ):
                 if s.get(key):
                     bits.append((f"{lab}: " if lab else "") + one_line(s[key]))
             if s.get("refs"):
@@ -498,9 +558,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
                     return it["n"]
                 if it["t"] == "frame":
                     n = next_msg_n([x for b in it["branches"] for x in b["items"]], 0)
-                    if n < 10 ** 9:
+                    if n < 10**9:
                         return n
-            return 10 ** 9
+            return 10**9
 
         def render(items, indent: str) -> list[str]:
             out: list[str] = []
@@ -558,7 +618,9 @@ def brief(design: dict, html_text: str, source: str) -> str:
                 c["where"].append(f"{t} {n}")
             if s.get("error") or s.get("lost"):
                 what = "lost" if s.get("lost") else "error"
-                failures.append(f"{t} {n}: {pname(s.get('from'))} -> {pname(s.get('to'))} `{one_line(s.get('label'))}` ({what})")
+                failures.append(
+                    f"{t} {n}: {pname(s.get('from'))} -> {pname(s.get('to'))} `{one_line(s.get('label'))}` ({what})"
+                )
         n = 0
         stack = []
         for s in sc.get("steps") or []:
@@ -578,29 +640,62 @@ def brief(design: dict, html_text: str, source: str) -> str:
                     ms = fr["msgs"]
                     rng = (f"{ms[0]}" if len(ms) == 1 else f"{ms[0]} to {ms[-1]}") if ms else ""
                     res = s.get("result") or "commit"
-                    txs.append([t, rng, pname(fr["s"].get("on")) if fr["s"].get("on") else "",
-                                fr["s"].get("label") or "",
-                                res + (f": {s['label']}" if s.get("label") else "")])
-    fail_scen = [one_line(sc.get("title")) for sc in scenarios
-                 if sc.get("kind") == "failure" or any(s.get("error") or s.get("lost") for _, s in messages(sc.get("steps")))]
+                    txs.append(
+                        [
+                            t,
+                            rng,
+                            pname(fr["s"].get("on")) if fr["s"].get("on") else "",
+                            fr["s"].get("label") or "",
+                            res + (f": {s['label']}" if s.get("label") else ""),
+                        ]
+                    )
+    fail_scen = [
+        one_line(sc.get("title"))
+        for sc in scenarios
+        if sc.get("kind") == "failure" or any(s.get("error") or s.get("lost") for _, s in messages(sc.get("steps")))
+    ]
 
     if calls or txs or not_waited or failures:
-        L += ["## Across scenarios", "",
-              "Where is written as the scenario's name and the message's number.", ""]
+        L += ["## Across scenarios", "", "Where is written as the scenario's name and the message's number.", ""]
         if calls:
-            rows = [[f"`{one_line(c['s'].get('label'))}`", f"{pname(k[0])} -> {pname(k[1])}",
-                     c["s"].get("timeout") or "", c["s"].get("retry") or "", c["s"].get("idempotency") or "",
-                     ", ".join(c["where"])] for k, c in calls.items()]
-            L += ["### Calls between participants", "",
-                  "Every distinct call with a timeout, a retry, or something that makes a second copy "
-                  "safe. A call not listed here has none of the three.", ""] + md_table(
-                ["Call", "From -> To", "Timeout", "Retry", "Safe to repeat", "Where"], rows) + [""]
+            rows = [
+                [
+                    f"`{one_line(c['s'].get('label'))}`",
+                    f"{pname(k[0])} -> {pname(k[1])}",
+                    c["s"].get("timeout") or "",
+                    c["s"].get("retry") or "",
+                    c["s"].get("idempotency") or "",
+                    ", ".join(c["where"]),
+                ]
+                for k, c in calls.items()
+            ]
+            L += (
+                [
+                    "### Calls between participants",
+                    "",
+                    "Every distinct call with a timeout, a retry, or something that makes a second copy "
+                    "safe. A call not listed here has none of the three.",
+                    "",
+                ]
+                + md_table(["Call", "From -> To", "Timeout", "Retry", "Safe to repeat", "Where"], rows)
+                + [""]
+            )
         if txs:
-            L += ["### Transactions", ""] + md_table(
-                ["Scenario", "Messages", "Held by", "Holds together", "Ends"], txs) + [""]
+            L += (
+                ["### Transactions", ""]
+                + md_table(["Scenario", "Messages", "Held by", "Holds together", "Ends"], txs)
+                + [""]
+            )
         if not_waited:
-            rows = [[f"`{one_line(c['s'].get('label'))}`", f"{pname(k[0])} -> {pname(k[1])}",
-                     c["s"].get("kind"), ", ".join(c["where"])] for k, c in not_waited.items()]
+            rows = [
+                [
+                    f"`{one_line(c['s'].get('label'))}`",
+                    f"{pname(k[0])} -> {pname(k[1])}",
+                    c["s"].get("kind"),
+                    ", ".join(c["where"]),
+                ]
+                for k, c in not_waited.items()
+            ]
             L += ["### Messages not waited for", ""] + md_table(["Message", "From -> To", "Kind", "Where"], rows) + [""]
         if fail_scen or failures:
             L += ["### Failure paths", ""]
@@ -631,11 +726,17 @@ def brief(design: dict, html_text: str, source: str) -> str:
         for n, s in messages(sc.get("steps")):
             add_links(f"`{one_line(s.get('label'))}`", s.get("links"))
     if links:
-        L += ["## In other designs", "",
-              "The names this design expects other designs to define, exactly as they write them, and "
-              "what here points at each.", ""]
-        rows = [[k[0] or "", f"`{k[1]}`", ", ".join(e["by"]), " ".join(e["notes"])]
-                for k, e in sorted(links.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1])))]
+        L += [
+            "## In other designs",
+            "",
+            "The names this design expects other designs to define, exactly as they write them, and "
+            "what here points at each.",
+            "",
+        ]
+        rows = [
+            [k[0] or "", f"`{k[1]}`", ", ".join(e["by"]), " ".join(e["notes"])]
+            for k, e in sorted(links.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1])))
+        ]
         L += md_table(["Design kind", "Name there", "Used here by", "Note"], rows) + [""]
 
     L += build_sections(html_text)
@@ -673,7 +774,7 @@ def main(argv: list[str]) -> int:
         print(f"{path}: the design-data JSON does not parse: {e}", file=sys.stderr)
         return 1
     if not isinstance(design, dict) or (design.get("meta") or {}).get("kind") != "request-flow":
-        print(f"{path}: not a design-request-flow design (meta.kind is not \"request-flow\")", file=sys.stderr)
+        print(f'{path}: not a design-request-flow design (meta.kind is not "request-flow")', file=sys.stderr)
         return 1
     result = brief(design, text, path.name)
     if out is None:

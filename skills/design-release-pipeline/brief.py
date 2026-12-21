@@ -65,6 +65,7 @@ def load_checker():
 
 # ---------- Markdown helpers ----------
 
+
 def one_line(s: object) -> str:
     """A string fit for one line or one table cell."""
     return re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "\\|")
@@ -92,6 +93,7 @@ def as_list(v) -> list:
 
 # ---------- The build sections: plain HTML to Markdown ----------
 
+
 class BuildSections(HTMLParser):
     """Turns each <section class="build"> of the page into Markdown lines. The section the page
     fills by itself ("at a glance": its tables are drawn by the script) is skipped: the brief
@@ -100,15 +102,15 @@ class BuildSections(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.lines: list[str] = []
-        self.depth = 0          # nesting of tags inside the current build section
+        self.depth = 0  # nesting of tags inside the current build section
         self.in_build = False
-        self.buf = ""           # inline text being gathered
-        self.block = None       # "h2", "h3", "p", "li", "td", "th", "pre"
+        self.buf = ""  # inline text being gathered
+        self.block = None  # "h2", "h3", "p", "li", "td", "th", "pre"
         self.row: list[str] = []
         self.rows: list[list[str]] = []
         self.head: list[str] = []
         self.in_thead = False
-        self.skip = 0           # inside a tag whose text is not wanted (the eyebrow)
+        self.skip = 0  # inside a tag whose text is not wanted (the eyebrow)
         self.skip_section = False
 
     def handle_starttag(self, tag, attrs):
@@ -223,6 +225,7 @@ def build_sections(html_text: str) -> list[str]:
 
 # ---------- The brief ----------
 
+
 def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one pass over one document
     meta = design.get("meta") or {}
     docs = design.get("docs") or {}
@@ -240,8 +243,16 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
     manual = design.get("manual") or []
     flows = design.get("flows") or []
 
-    sets = (("trigger", events), ("pipeline", pipelines), ("job", jobs), ("gate", gates),
-            ("artifact", artifacts), ("environment", envs), ("identity", idents), ("branch", branches))
+    sets = (
+        ("trigger", events),
+        ("pipeline", pipelines),
+        ("job", jobs),
+        ("gate", gates),
+        ("artifact", artifacts),
+        ("environment", envs),
+        ("identity", idents),
+        ("branch", branches),
+    )
     manual_by_id = {m.get("id"): m for m in manual if m.get("id")}
     stage_label = {s.get("id"): s.get("label") or s.get("id") for s in stages}
     lane_label = {l.get("id"): l.get("label") or l.get("id") for l in lanes}
@@ -293,8 +304,16 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
         if it.get("refs"):
             out += [f"Requirements: {', '.join(it['refs'])}", ""]
         if it.get("sources"):
-            out += ["Why it exists:"] + bullets([f"{docs.get(s.get('doc'), s.get('doc'))}, {s.get('where')}: {s.get('says')}"
-                                               for s in it["sources"]]) + [""]
+            out += (
+                ["Why it exists:"]
+                + bullets(
+                    [
+                        f"{docs.get(s.get('doc'), s.get('doc'))}, {s.get('where')}: {s.get('says')}"
+                        for s in it["sources"]
+                    ]
+                )
+                + [""]
+            )
         if it.get("note"):
             out += [f"Note: {one_line(it['note'])}", ""]
         return out
@@ -327,10 +346,9 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
         "identities, networking, monitoring and operations. A change to the pipeline is made in the "
         "design file.",
         "- What an environment runs, what a job deploys and what an identity is in the cloud belong "
-        "to the architecture or a database design; \"Needed from other designs\" lists the names this "
+        'to the architecture or a database design; "Needed from other designs" lists the names this '
         "design expects them to use.",
-        "- An open question stays open until the person who answers it does; the design draws the "
-        "assumption it lists.",
+        "- An open question stays open until the person who answers it does; the design draws the assumption it lists.",
         "- No secret value is in the design or in this brief: an identity is named, never its key.",
         "",
     ]
@@ -348,30 +366,106 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
         return f"**{n}**" + (f" (`{code}`)" if code and code != n else "") + mark(it)
 
     owned: list[tuple[str, list[str], list[list[str]]]] = []
-    owned.append(("Pipelines", ["Name", "File", "Id", "What it is", "Requirements"],
-                  [[f"**{p.get('name') or i}**{mark(p)}", f"`{p['file']}`" if p.get("file") else (f"`{p['code']}`" if p.get("code") else ""),
-                    f"`{i}`", p.get("oneLine") or p.get("desc") or "", refs(p)]
-                   for i, p in pipelines.items()]))
-    owned.append(("Jobs", ["Name", "Id in the pipeline file", "Pipeline", "What it is", "Requirements"],
-                  [[f"**{j.get('name') or i}**{mark(j)}",
+    owned.append(
+        (
+            "Pipelines",
+            ["Name", "File", "Id", "What it is", "Requirements"],
+            [
+                [
+                    f"**{p.get('name') or i}**{mark(p)}",
+                    f"`{p['file']}`" if p.get("file") else (f"`{p['code']}`" if p.get("code") else ""),
+                    f"`{i}`",
+                    p.get("oneLine") or p.get("desc") or "",
+                    refs(p),
+                ]
+                for i, p in pipelines.items()
+            ],
+        )
+    )
+    owned.append(
+        (
+            "Jobs",
+            ["Name", "Id in the pipeline file", "Pipeline", "What it is", "Requirements"],
+            [
+                [
+                    f"**{j.get('name') or i}**{mark(j)}",
                     f"`{j.get('code') or i}`" + (f" (design id `{i}`)" if (j.get("code") or i) != i else ""),
-                    name_of(j.get("pipeline")), j.get("oneLine") or j.get("desc") or "", refs(j)]
-                   for i, j in jobs.items()]))
-    owned.append(("Gates", ["Name", "Kind", "Id", "What it is", "Requirements"],
-                  [[shown(g, i), GATE_KIND.get(g.get("kind"), g.get("kind") or ""), f"`{i}`", g.get("oneLine") or g.get("desc") or "", refs(g)]
-                   for i, g in gates.items()]))
-    owned.append(("Artifacts", ["Name", "Kind", "Id", "What it is", "Requirements"],
-                  [[shown(a, i), a.get("kind") or "", f"`{i}`", a.get("oneLine") or a.get("desc") or "", refs(a)]
-                   for i, a in artifacts.items()]))
-    owned.append(("Environments", ["Name", "Kind", "Id", "What it is", "Requirements"],
-                  [[shown(e, i), "Environment", f"`{i}`", e.get("oneLine") or e.get("desc") or "", refs(e)]
-                   for i, e in envs.items()]))
-    owned.append(("Triggers", ["Name", "Kind", "Id", "What it is", "Requirements"],
-                  [[shown(e, i), EVENT_KIND.get(e.get("kind"), e.get("kind") or ""), f"`{i}`", e.get("oneLine") or e.get("desc") or "", refs(e)]
-                   for i, e in events.items()]))
-    owned.append(("Steps by hand", ["Name", "Who", "Id", "When", "Requirements"],
-                  [[f"**{m.get('title') or m.get('id')}**" + mark(m), m.get("who") or "", f"`{m.get('id')}`", m.get("when") or "", refs(m)]
-                   for m in manual]))
+                    name_of(j.get("pipeline")),
+                    j.get("oneLine") or j.get("desc") or "",
+                    refs(j),
+                ]
+                for i, j in jobs.items()
+            ],
+        )
+    )
+    owned.append(
+        (
+            "Gates",
+            ["Name", "Kind", "Id", "What it is", "Requirements"],
+            [
+                [
+                    shown(g, i),
+                    GATE_KIND.get(g.get("kind"), g.get("kind") or ""),
+                    f"`{i}`",
+                    g.get("oneLine") or g.get("desc") or "",
+                    refs(g),
+                ]
+                for i, g in gates.items()
+            ],
+        )
+    )
+    owned.append(
+        (
+            "Artifacts",
+            ["Name", "Kind", "Id", "What it is", "Requirements"],
+            [
+                [shown(a, i), a.get("kind") or "", f"`{i}`", a.get("oneLine") or a.get("desc") or "", refs(a)]
+                for i, a in artifacts.items()
+            ],
+        )
+    )
+    owned.append(
+        (
+            "Environments",
+            ["Name", "Kind", "Id", "What it is", "Requirements"],
+            [
+                [shown(e, i), "Environment", f"`{i}`", e.get("oneLine") or e.get("desc") or "", refs(e)]
+                for i, e in envs.items()
+            ],
+        )
+    )
+    owned.append(
+        (
+            "Triggers",
+            ["Name", "Kind", "Id", "What it is", "Requirements"],
+            [
+                [
+                    shown(e, i),
+                    EVENT_KIND.get(e.get("kind"), e.get("kind") or ""),
+                    f"`{i}`",
+                    e.get("oneLine") or e.get("desc") or "",
+                    refs(e),
+                ]
+                for i, e in events.items()
+            ],
+        )
+    )
+    owned.append(
+        (
+            "Steps by hand",
+            ["Name", "Who", "Id", "When", "Requirements"],
+            [
+                [
+                    f"**{m.get('title') or m.get('id')}**" + mark(m),
+                    m.get("who") or "",
+                    f"`{m.get('id')}`",
+                    m.get("when") or "",
+                    refs(m),
+                ]
+                for m in manual
+            ],
+        )
+    )
     if any(rows for _, _, rows in owned):
         L += ["## Names this design owns", ""]
         for head, cols, rows in owned:
@@ -416,8 +510,16 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
             if off:
                 L += [f"Off the route (not on the way to production): {', '.join(off)}", ""]
         if stages:
-            L += ["Stages inside a pipeline, in order:"] + bullets(
-                [f"**{s.get('label') or s.get('id')}**" + (f": {s['desc']}" if s.get("desc") else "") for s in stages]) + [""]
+            L += (
+                ["Stages inside a pipeline, in order:"]
+                + bullets(
+                    [
+                        f"**{s.get('label') or s.get('id')}**" + (f": {s['desc']}" if s.get("desc") else "")
+                        for s in stages
+                    ]
+                )
+                + [""]
+            )
 
     # Branches
     if branches:
@@ -479,7 +581,7 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
         left = list(mine)
         while left:
             ready = [i for i in left if all(n in done or n not in mine for n in as_list(jobs[i].get("needs")))]
-            if not ready:          # a cycle: the checker reports it; keep the rest in file order
+            if not ready:  # a cycle: the checker reports it; keep the rest in file order
                 ready = left
             ready.sort(key=lambda i: (rank.get(jobs[i].get("stage"), len(rank)), pos[i]))
             done.append(ready[0])
@@ -497,6 +599,7 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
             before = [m(n, seen | {i}) for n in as_list(j.get("needs")) if n in jobs and n not in seen]
             memo[i] = own + max(before or [0])
             return memo[i]
+
         return max([m(i, frozenset()) for i, j in jobs.items() if j.get("pipeline") == pid] or [0])
 
     # Pipelines and their jobs
@@ -521,8 +624,11 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
                 said = []
                 if t.get("paths"):
                     line += ": paths " + ", ".join(f"`{x}`" for x in t["paths"])
-                    said.append("it starts anyway and its jobs are skipped when nothing matches"
-                                if t.get("filter") == "jobs" else "no match, no run")
+                    said.append(
+                        "it starts anyway and its jobs are skipped when nothing matches"
+                        if t.get("filter") == "jobs"
+                        else "no match, no run"
+                    )
                 if t.get("route") is False:
                     said.append("left off the route: nothing waits for this run")
                 if said:
@@ -541,14 +647,20 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
                 facts = []
                 if j.get("stage"):
                     facts.append(f"**Stage:** {stage_label.get(j['stage'], j['stage'])}")
-                facts.append(f"**Needs:** {names(j['needs'])}" if j.get("needs") else "**Needs:** nothing; starts with the run")
+                facts.append(
+                    f"**Needs:** {names(j['needs'])}" if j.get("needs") else "**Needs:** nothing; starts with the run"
+                )
                 if j.get("when"):
                     facts.append(f"**Runs when:** {j['when']}")
                 if j.get("matrix"):
                     facts.append(f"**Once per:** {j['matrix']}")
                 if j.get("runsOn"):
                     facts.append(f"**Runs on:** {j['runsOn']}")
-                facts.append(f"**Runs as:** identity {name_of(j['identity'])}" if j.get("identity") else "**Runs as:** no credentials")
+                facts.append(
+                    f"**Runs as:** identity {name_of(j['identity'])}"
+                    if j.get("identity")
+                    else "**Runs as:** no credentials"
+                )
                 if j.get("manual"):
                     facts.append("**Started by:** a person only")
                 if gates_on.get(ji):
@@ -567,7 +679,9 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
                 steps = []
                 for s in j.get("steps") or []:
                     if isinstance(s, dict):
-                        steps.append(f"**{one_line(s.get('name'))}**" + (f": {one_line(s['says'])}" if s.get("says") else ""))
+                        steps.append(
+                            f"**{one_line(s.get('name'))}**" + (f": {one_line(s['says'])}" if s.get("says") else "")
+                        )
                     else:
                         steps.append(one_line(s))
                 if steps:
@@ -578,7 +692,9 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
                     if d.get("what"):
                         L.append(f"- **What:** {one_line(', '.join(what_list(d['what'])))}")
                     if d.get("order"):
-                        L += ["- **In this order:**"] + [f"  {n}. {one_line(s)}" for n, s in enumerate(as_list(d["order"]), 1)]
+                        L += ["- **In this order:**"] + [
+                            f"  {n}. {one_line(s)}" for n, s in enumerate(as_list(d["order"]), 1)
+                        ]
                     if d.get("verify"):
                         L += ["- **Checked afterwards:**"] + bullets(as_list(d["verify"]), "  ")
                     if d.get("onFail"):
@@ -616,12 +732,25 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
         rows = []
         for ai, a in artifacts.items():
             imm = "" if a.get("immutable") is None else ("yes" if a["immutable"] else "no, a tag can move")
-            rows.append([f"**{a.get('name') or ai}**{mark(a)}", a.get("kind") or "",
-                         ", ".join(made.get(ai, [])) or (f"from {a['from']}" if a.get("from") else ""),
-                         ", ".join(used.get(ai, [])) or "no job", a.get("tag") or "", a.get("store") or "",
-                         a.get("retention") or "", imm])
-        L += ["## Artifacts", ""] + md_table(
-            ["Artifact", "Kind", "Made by", "Used by", "Told apart by", "Kept in", "Kept for", "Tag fixed"], rows) + [""]
+            rows.append(
+                [
+                    f"**{a.get('name') or ai}**{mark(a)}",
+                    a.get("kind") or "",
+                    ", ".join(made.get(ai, [])) or (f"from {a['from']}" if a.get("from") else ""),
+                    ", ".join(used.get(ai, [])) or "no job",
+                    a.get("tag") or "",
+                    a.get("store") or "",
+                    a.get("retention") or "",
+                    imm,
+                ]
+            )
+        L += (
+            ["## Artifacts", ""]
+            + md_table(
+                ["Artifact", "Kind", "Made by", "Used by", "Told apart by", "Kept in", "Kept for", "Tag fixed"], rows
+            )
+            + [""]
+        )
         for ai, a in artifacts.items():
             extra = tail(a)
             if a.get("desc"):
@@ -658,10 +787,23 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
                 L += ["Holds:"] + bullets(e["holds"]) + [""]
             rb = e.get("rollback") or {}
             if rb:
-                L += ["Rollback:"] + bullets([f"**{label}:** {rb[k]}" for k, label in
-                                              (("code", "Code"), ("data", "Data"), ("time", "Takes"),
-                                               ("by", "Done by"), ("limits", "Stops working when"))
-                                              if rb.get(k)]) + [""]
+                L += (
+                    ["Rollback:"]
+                    + bullets(
+                        [
+                            f"**{label}:** {rb[k]}"
+                            for k, label in (
+                                ("code", "Code"),
+                                ("data", "Data"),
+                                ("time", "Takes"),
+                                ("by", "Done by"),
+                                ("limits", "Stops working when"),
+                            )
+                            if rb.get(k)
+                        ]
+                    )
+                    + [""]
+                )
             L += tail(e)
 
     # Identities
@@ -730,17 +872,28 @@ def brief(design: dict, html_text: str, source: str) -> str:  # noqa: C901 - one
             links.setdefault(key, []).append(where)
             if ln.get("note"):
                 notes.setdefault(key, []).append(ln["note"])
+
     for k, s in sets:
         for i, it in s.items():
             gather(named(i), it)
     for m in manual:
         gather(named(m.get("id")), m)
     if links:
-        rows = [[kind, f"`{nm}`", ", ".join(dict.fromkeys(where)), " ".join(dict.fromkeys(notes.get((kind, nm), [])))]
-                for (kind, nm), where in sorted(links.items())]
-        L += ["## Needed from other designs", "",
-              "Names another design (by its `meta.kind`) must use, letter for letter, for what this design "
-              "touches but does not own.", ""] + md_table(["Design kind", "Name there", "Used here by", "Note"], rows) + [""]
+        rows = [
+            [kind, f"`{nm}`", ", ".join(dict.fromkeys(where)), " ".join(dict.fromkeys(notes.get((kind, nm), [])))]
+            for (kind, nm), where in sorted(links.items())
+        ]
+        L += (
+            [
+                "## Needed from other designs",
+                "",
+                "Names another design (by its `meta.kind`) must use, letter for letter, for what this design "
+                "touches but does not own.",
+                "",
+            ]
+            + md_table(["Design kind", "Name there", "Used here by", "Note"], rows)
+            + [""]
+        )
 
     L += build_sections(html_text)
     while L and L[-1] == "":
@@ -777,12 +930,15 @@ def main(argv: list[str]) -> int:
         print(f"{path}: the design-data JSON does not parse: {e}", file=sys.stderr)
         return 1
     if not isinstance(design, dict) or (design.get("meta") or {}).get("kind") != KIND:
-        print(f"{path}: not a design-release-pipeline design (meta.kind is not \"{KIND}\")", file=sys.stderr)
+        print(f'{path}: not a design-release-pipeline design (meta.kind is not "{KIND}")', file=sys.stderr)
         return 1
     try:
         result = brief(design, text, path.name)
     except (AttributeError, TypeError, KeyError) as e:
-        print(f"{path}: the design data has a shape brief.py cannot read ({e}); run check_design.py on it", file=sys.stderr)
+        print(
+            f"{path}: the design data has a shape brief.py cannot read ({e}); run check_design.py on it",
+            file=sys.stderr,
+        )
         return 1
     if out is None:
         sys.stdout.write(result)

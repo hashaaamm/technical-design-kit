@@ -226,7 +226,9 @@ def ex_langgraph(d: dict):
         if key not in seen and it.get("agent"):
             items.append((f"agent:{key}", it.get("title") or key, it))
             own(key, it, f"agent:{key}")
-    tools = [t for it in its.values() for t in it.get("tools") or [] if isinstance(t, dict)]  # a node's tools as well as an agent's
+    tools = [
+        t for it in its.values() for t in it.get("tools") or [] if isinstance(t, dict)
+    ]  # a node's tools as well as an agent's
     numbers = [
         count(len(d.get("views") or []), "view", "views"),
         count(n_nodes, "node", "nodes"),
@@ -260,7 +262,9 @@ def ex_architecture(d: dict):
     for key, n in nodes:
         name = named(n, "code", "name") or key
         owned.append((n.get("kind") or "part", name, key))
-        if named(n, "name") and n["name"] != name:  # a part answers to the name on its box as well as to its name in the code
+        if (
+            named(n, "name") and n["name"] != name
+        ):  # a part answers to the name on its box as well as to its name in the code
             owned.append((n.get("kind") or "part", n["name"], key))
         items.append((key, named(n, "name", "code") or key, n))
     for key, b in dicts(d, "boundaries"):
@@ -323,7 +327,9 @@ def ex_flowchart(d: dict):
             if not isinstance(n, dict):
                 continue
             kind = n.get("kind") or "step"
-            kinds["step" if kind in ("step", "wait", "sub") else kind] = kinds.get("step" if kind in ("step", "wait", "sub") else kind, 0) + 1
+            kinds["step" if kind in ("step", "wait", "sub") else kind] = (
+                kinds.get("step" if kind in ("step", "wait", "sub") else kind, 0) + 1
+            )
             select = f"{pid}::{n.get('id')}"
             label = named(n, "title", "name") or str(n.get("id"))
             if named(n, "name"):
@@ -340,8 +346,16 @@ def ex_flowchart(d: dict):
 
 def ex_release_pipeline(d: dict):
     owned, items = [], []
-    sets = (("pipelines", "pipeline"), ("jobs", "job"), ("gates", "gate"), ("artifacts", "artifact"), ("environments", "environment"),
-            ("events", "trigger"), ("identities", "identity"), ("branches", "branch"))
+    sets = (
+        ("pipelines", "pipeline"),
+        ("jobs", "job"),
+        ("gates", "gate"),
+        ("artifacts", "artifact"),
+        ("environments", "environment"),
+        ("events", "trigger"),
+        ("identities", "identity"),
+        ("branches", "branch"),
+    )
     for key, type_ in sets:
         for eid, e in dicts(d, key):
             name = named(e, "code", "name", "title") or eid
@@ -369,11 +383,25 @@ def ex_ui(d: dict):
         owned.append(("screen", name, select))
         items.append((select, named(s, "title", "name") or name, {k: v for k, v in s.items() if k != "states"}))
     for key, p in dicts(d, "principles"):
-        items.append((f"principle:{p.get('id') or key}", f"{p.get('id') or key} · {named(p, 'title', 'statement') or ''}", p))
+        items.append(
+            (f"principle:{p.get('id') or key}", f"{p.get('id') or key} · {named(p, 'title', 'statement') or ''}", p)
+        )
     for key, x in dicts(d, "directions"):
-        items.append((f"direction:{x.get('id') or key}", named(x, "name") or key, {k: v for k, v in x.items() if k not in ("light", "dark")}))
+        items.append(
+            (
+                f"direction:{x.get('id') or key}",
+                named(x, "name") or key,
+                {k: v for k, v in x.items() if k not in ("light", "dark")},
+            )
+        )
     for key, c in dicts(d, "components"):
-        items.append((f"component:{c.get('id') or key}", named(c, "name") or key, {k: v for k, v in c.items() if k != "examples"}))
+        items.append(
+            (
+                f"component:{c.get('id') or key}",
+                named(c, "name") or key,
+                {k: v for k, v in c.items() if k != "examples"},
+            )
+        )
     screens = dicts(d, "screens")
     numbers = [
         count(len(screens), "screen", "screens"),
@@ -418,13 +446,22 @@ def read_design(path: Path) -> dict:
     if problem:
         design["notes"].append(("warn", f"its data could not be read ({problem}); it is framed as it is"))
     elif kind == "other":
-        design["notes"].append(("note", "it does not say what kind of design it is (`meta.kind`), so it is framed as it is, with no cross-reference"))
+        design["notes"].append(
+            (
+                "note",
+                "it does not say what kind of design it is (`meta.kind`), so it is framed as it is, with no cross-reference",
+            )
+        )
     elif kind not in EXTRACTORS:
-        design["notes"].append(("note", f"the kit has no reader for a `{kind}` design yet, so it is framed with no cross-reference"))
+        design["notes"].append(
+            ("note", f"the kit has no reader for a `{kind}` design yet, so it is framed with no cross-reference")
+        )
     else:
         design["owned"], design["items"], design["numbers"] = EXTRACTORS[kind](data)
     if "design-kit-page" not in text:
-        design["notes"].append(("note", "its page does not speak the kit contract: the hub cannot select a thing in it or set its theme"))
+        design["notes"].append(
+            ("note", "its page does not speak the kit contract: the hub cannot select a thing in it or set its theme")
+        )
     return design
 
 
@@ -492,11 +529,15 @@ def shared_names(designs: list[dict], names: list[dict]) -> list[dict]:
         used = {n["design"] for n in members} | {a["design"] for n in members for a in n["also"]}
         if len(used) < 2:
             continue
-        rows.append({
-            "names": strings, "owner": owner, "owners": members,
-            "also": sorted(used - {owner["design"]}, key=order.get),
-            "twice": sorted({(kind_of[n["design"]], n["name"]) for n in members} & set(twice)),
-        })
+        rows.append(
+            {
+                "names": strings,
+                "owner": owner,
+                "owners": members,
+                "also": sorted(used - {owner["design"]}, key=order.get),
+                "twice": sorted({(kind_of[n["design"]], n["name"]) for n in members} & set(twice)),
+            }
+        )
     rows.sort(key=lambda r: names.index(r["owner"]))
     return rows
 
@@ -512,20 +553,51 @@ def cross_reference(designs: list[dict]) -> tuple[list[dict], list[dict]]:
             names.append({"name": name, "type": type_, "design": d["id"], "select": select, "also": []})
     by_kind_name = owners_by_kind_name(designs, names)
     for (kind, name), ids in owned_twice(designs, names).items():
-        findings.append({"level": "warn", "design": ids[1], "text": f"`{name}` is owned by two {kind} designs of this kit: which one is the source?"})
+        findings.append(
+            {
+                "level": "warn",
+                "design": ids[1],
+                "text": f"`{name}` is owned by two {kind} designs of this kit: which one is the source?",
+            }
+        )
     # Links a design declares, then mentions: an owned name written in backticks, or as a whole value, elsewhere.
     for d in designs:
         for select, label, obj in d["items"]:
             for link in obj.get("links") or []:
-                if not isinstance(link, dict) or not isinstance(link.get("kind"), str) or not isinstance(link.get("name"), str):
-                    findings.append({"level": "error", "design": d["id"], "select": select, "text": f"`{label}` has a link that is not `{{kind, name}}`"})
+                if (
+                    not isinstance(link, dict)
+                    or not isinstance(link.get("kind"), str)
+                    or not isinstance(link.get("name"), str)
+                ):
+                    findings.append(
+                        {
+                            "level": "error",
+                            "design": d["id"],
+                            "select": select,
+                            "text": f"`{label}` has a link that is not `{{kind, name}}`",
+                        }
+                    )
                     continue
                 if link["kind"] not in kinds:
-                    findings.append({"level": "warn", "design": d["id"], "select": select, "text": f"`{label}` links to `{link['name']}` in a {link['kind']} design, and this kit holds none"})
+                    findings.append(
+                        {
+                            "level": "warn",
+                            "design": d["id"],
+                            "select": select,
+                            "text": f"`{label}` links to `{link['name']}` in a {link['kind']} design, and this kit holds none",
+                        }
+                    )
                     continue
                 owners = by_kind_name.get((link["kind"], link["name"]), [])
                 if not owners:
-                    findings.append({"level": "error", "design": d["id"], "select": select, "text": f"`{label}` links to `{link['name']}`, which no {link['kind']} design of this kit has"})
+                    findings.append(
+                        {
+                            "level": "error",
+                            "design": d["id"],
+                            "select": select,
+                            "text": f"`{label}` links to `{link['name']}`, which no {link['kind']} design of this kit has",
+                        }
+                    )
                 for o in owners:
                     o["also"].append({"design": d["id"], "select": select, "label": label, "how": "link"})
             blob = json.dumps(obj, ensure_ascii=False)
@@ -568,29 +640,56 @@ def report(designs: list[dict], names: list[dict], findings: list[dict]) -> None
         nums = ", ".join(f"{n} {label}" for n, label in d["numbers"]) or "not read"
         print(f"  {d['kindLabel']:<17} {d['path']}  ({nums}; {len(d['cards']['open'])} open questions)")
     shared = sum(1 for n in names if n["also"])
-    print(f"  {len(names)} names owned, {shared} used in more than one design, {sum(len(n['also']) for n in names)} cross-references")
+    print(
+        f"  {len(names)} names owned, {shared} used in more than one design, {sum(len(n['also']) for n in names)} cross-references"
+    )
     for f in findings:
         print(f"  {f['level']:<5} {f['design']}: {f['text']}")
     if not findings:
         print("  ok    every link between designs lands, and no name is owned twice")
 
 
-def write_hub(hub: Path, designs: list[dict], names: list[dict], findings: list[dict], title: str, lede: str, bundle: bool) -> None:
+def write_hub(
+    hub: Path, designs: list[dict], names: list[dict], findings: list[dict], title: str, lede: str, bundle: bool
+) -> None:
     template = (Path(__file__).parent / "hub.html").read_text(encoding="utf-8")
     hub_dir = hub.parent.resolve()
     listed = []
     for d in designs:
-        short = KIND_LABELS.get(d["kind"]) if d["kind"] != "other" and sum(1 for x in designs if x["kind"] == d["kind"]) == 1 else d["title"]
-        listed.append({
-            "id": d["id"], "kind": d["kind"], "kindLabel": d["kindLabel"], "title": d["title"], "short": short, "lede": d["lede"], "status": d["status"],
-            "file": Path(os.path.relpath(d["path"].resolve(), hub_dir)).as_posix(), "numbers": d["numbers"], "cards": d["cards"], "inline": bundle,
-        })
+        short = (
+            KIND_LABELS.get(d["kind"])
+            if d["kind"] != "other" and sum(1 for x in designs if x["kind"] == d["kind"]) == 1
+            else d["title"]
+        )
+        listed.append(
+            {
+                "id": d["id"],
+                "kind": d["kind"],
+                "kindLabel": d["kindLabel"],
+                "title": d["title"],
+                "short": short,
+                "lede": d["lede"],
+                "status": d["status"],
+                "file": Path(os.path.relpath(d["path"].resolve(), hub_dir)).as_posix(),
+                "numbers": d["numbers"],
+                "cards": d["cards"],
+                "inline": bundle,
+            }
+        )
     data = {
         "meta": {
-            "kind": "kit", "title": title, "lede": lede, "eyebrow": "Technical design kit · a copy to send" if bundle else "Technical design kit", "built": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "foot": "A copy that carries its designs inside it: the design files are the sources." if bundle else "Derived from the design files beside it, which are the sources. Rebuild it after any of them changes; never edit it.",
+            "kind": "kit",
+            "title": title,
+            "lede": lede,
+            "eyebrow": "Technical design kit · a copy to send" if bundle else "Technical design kit",
+            "built": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "foot": "A copy that carries its designs inside it: the design files are the sources."
+            if bundle
+            else "Derived from the design files beside it, which are the sources. Rebuild it after any of them changes; never edit it.",
         },
-        "designs": listed, "names": names, "findings": findings,
+        "designs": listed,
+        "names": names,
+        "findings": findings,
     }
     body = json.dumps(data, indent=1, ensure_ascii=False).replace("</", "<\\/")
     a = template.index("\n" + OPEN + "\n") + len(OPEN) + 2  # the block itself, not the comment that names it
@@ -602,7 +701,9 @@ def write_hub(hub: Path, designs: list[dict], names: list[dict], findings: list[
             encoded = base64.b64encode(d["text"].encode("utf-8")).decode("ascii")
             docs += f'<script type="text/plain" id="doc-{d["id"]}">{encoded}</script>\n'
     html = html.replace("<!--DOCS-->\n", docs)
-    html = html.replace("<title>Technical Design Kit</title>", "<title>" + title.replace("&", "&amp;").replace("<", "&lt;") + "</title>")
+    html = html.replace(
+        "<title>Technical Design Kit</title>", "<title>" + title.replace("&", "&amp;").replace("<", "&lt;") + "</title>"
+    )
     hub.write_text(html, encoding="utf-8")
 
 
