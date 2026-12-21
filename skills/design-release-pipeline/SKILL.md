@@ -1,6 +1,6 @@
 ---
 name: design-release-pipeline
-description: Use when a person asks to design, revise or draw how a change travels from a commit to production and back out again (the pipelines and what starts them, jobs and stages, gates, artifacts, environments and promotion, identities, checks after a deploy, rollback, what is done by hand), or to see existing pipelines as a diagram. Finds the requirements, the repository's own rules and the existing pipeline and deployment code itself, or reads the ones the person names; settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Works for any CI system and any platform. Writes no pipeline file and runs nothing.
+description: "Use when a person asks to design, revise or draw how a change travels from a commit to production and back out again (the pipelines and what starts them, jobs and stages, gates, artifacts, environments and promotion, identities, checks after a deploy, rollback, what is done by hand), or to see existing pipelines as a diagram. Finds the requirements, the repository's own rules and the existing pipeline and deployment code itself, or reads the ones the person names; settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Works for any CI system and any platform. Writes no pipeline file and runs nothing."
 argument-hint: "[what to design or draw] [requirements: <paths>] [rules: <paths>] [pipelines: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
@@ -42,7 +42,7 @@ wins over the file.
 
 In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
 the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
-`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+`.effort`, read with BMAD's config resolver (`uv run _bmad/scripts/resolve_config.py`: BMAD's scripts need uv, or Python 3.11 or later) or, if it cannot
 run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
 wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
 suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,

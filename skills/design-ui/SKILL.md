@@ -1,6 +1,6 @@
 ---
 name: design-ui
-description: Use when a person asks to see how a product's screens will look before they are built, to turn UX decisions they already have (a UX or design guideline, a design-system or brand document, a spec, design tokens or a theme file, a component library's own guideline, or a feel described in chat) into real-looking screens, to compare two or three visual directions, or to hand a team the exact look to build. Reads those sources, never invents UX principles, and writes one self-contained HTML file: the palette with its contrast checked, the type, the components, every screen in its states inside device frames, the directions side by side, the product's own components, and the build hand-off (CSS variables, the library's theme file, tokens, fonts, component rules and mapping, a build brief per screen) generated from the same data. Works with any component library or none. Writes no application code.
+description: "Use when a person asks to see how a product's screens will look before they are built, to turn UX decisions they already have (a UX or design guideline, a design-system or brand document, a spec, design tokens or a theme file, a component library's own guideline, or a feel described in chat) into real-looking screens, to compare two or three visual directions, or to hand a team the exact look to build. Reads those sources, never invents UX principles, and writes one self-contained HTML file: the palette with its contrast checked, the type, the components, every screen in its states inside device frames, the directions side by side, the product's own components, and the build hand-off (CSS variables, the library's theme file, tokens, fonts, component rules and mapping, a build brief per screen) generated from the same data. Works with any component library or none. Writes no application code."
 argument-hint: "[what to show, e.g. the operator screens] [ux: <paths>] [library: <name>] [screens: <list>] [revise: <design file>] [out: <path>]"
 ---
 
@@ -47,7 +47,7 @@ wins over the file.
 
 In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
 the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
-`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+`.effort`, read with BMAD's config resolver (`uv run _bmad/scripts/resolve_config.py`: BMAD's scripts need uv, or Python 3.11 or later) or, if it cannot
 run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
 wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
 suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,

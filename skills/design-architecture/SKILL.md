@@ -1,6 +1,6 @@
 ---
 name: design-architecture
-description: Use when a person asks to draw, design, revise or read back a system's architecture (its parts, what runs where, the connections between them, trust boundaries, request flows, deployment and release), or to turn an architecture they already have into a picture. Takes the architecture as given, or finds the requirements, the repository's own rules and the existing infrastructure and services itself; settles what is missing with the person, records what is not decided as open questions, and writes one self-contained HTML file with a clickable diagram: nested boundaries, one box per part with its real logo, numbered flows. Works for any cloud, any stack. Writes no infrastructure and no code.
+description: "Use when a person asks to draw, design, revise or read back a system's architecture (its parts, what runs where, the connections between them, trust boundaries, request flows, deployment and release), or to turn an architecture they already have into a picture. Takes the architecture as given, or finds the requirements, the repository's own rules and the existing infrastructure and services itself; settles what is missing with the person, records what is not decided as open questions, and writes one self-contained HTML file with a clickable diagram: nested boundaries, one box per part with its real logo, numbered flows. Works for any cloud, any stack. Writes no infrastructure and no code."
 argument-hint: "[what to draw or design] [from: <the architecture, as notes, a document or a file>] [requirements: <paths>] [rules: <paths>] [infra: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
@@ -49,7 +49,7 @@ wins over the file.
 
 In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
 the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
-`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+`.effort`, read with BMAD's config resolver (`uv run _bmad/scripts/resolve_config.py`: BMAD's scripts need uv, or Python 3.11 or later) or, if it cannot
 run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
 wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
 suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,

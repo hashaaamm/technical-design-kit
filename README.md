@@ -48,7 +48,8 @@ kit settles the technical design with you; BMAD's architect writes the architect
 kit's brief and sends the gaps back; and the kit keeps the designs current while the work is built.
 With BMAD, install the kit with `npx skills add`, not from the marketplace, then run
 `bmad setup design` and ask your agent to "connect the design kit to BMAD", so BMAD's agents
-follow that order.
+follow that order. Without BMAD, the `bmod-design` skill that comes with the kit is
+only BMAD's module record: leave it unused.
 
 **How to set it up, which comes first, and how the two stay in step:
 [docs/bmad.md](docs/bmad.md).**

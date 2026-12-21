@@ -180,30 +180,41 @@ def ex_database(d: dict):
 
 def ex_langgraph(d: dict):
     owned, items, seen = [], [], set()
-    its = d.get("items") or {}
+    its = {k: v for k, v in (d.get("items") or {}).items() if isinstance(v, dict)}
     n_nodes = 0
+
+    def own(key: str, it: dict, select: str) -> None:
+        seen.add(key)
+        owned.append(("agent" if it.get("agent") else "node", it.get("title") or key, select))
+        for t in it.get("tools") or []:
+            if isinstance(t, dict) and (t.get("name") or t.get("id")):
+                owned.append(("tool", t.get("name") or t["id"], select))
+
     for v in d.get("views") or []:
+        if not isinstance(v, dict):
+            continue
         for nd in v.get("nodes") or []:
+            if not isinstance(nd, dict):
+                continue
             n_nodes += 1
-            key = nd.get("item", nd.get("id"))
+            key = nd.get("item") or nd.get("id")  # a node finds its item by `item`, else by its own id
             it = its.get(key)
-            if not isinstance(it, dict):
+            if it is None:
                 continue
             select = f"{v.get('id')}|{nd.get('id')}"
             items.append((select, it.get("title") or key, it))
-            if key in seen:
-                continue
-            seen.add(key)
-            owned.append(("agent" if it.get("agent") else "node", it.get("title") or key, select))
-            for t in it.get("tools") or []:
-                if isinstance(t, dict) and t.get("name"):
-                    owned.append(("tool", t["name"], select))
-    agents = [i for i in its.values() if isinstance(i, dict) and i.get("agent")]
+            if key not in seen:
+                own(key, it, select)
+    for key, it in its.items():  # an agent on no view still has its inside view; it owns its names there
+        if key not in seen and it.get("agent"):
+            items.append((f"agent:{key}", it.get("title") or key, it))
+            own(key, it, f"agent:{key}")
+    tools = [t for it in its.values() for t in it.get("tools") or [] if isinstance(t, dict)]  # a node's tools as well as an agent's
     numbers = [
         count(len(d.get("views") or []), "view", "views"),
         count(n_nodes, "node", "nodes"),
-        count(len(agents), "agent", "agents"),
-        count(sum(len(a.get("tools") or []) for a in agents), "tool", "tools"),
+        count(sum(1 for i in its.values() if i.get("agent")), "agent", "agents"),
+        count(len(tools), "tool", "tools"),
         count(len(d.get("flows") or []), "flow", "flows"),
     ]
     return owned, items, numbers
@@ -400,6 +411,79 @@ def read_design(path: Path) -> dict:
     return design
 
 
+def owners_by_kind_name(designs: list[dict], names: list[dict]) -> dict[tuple[str, str], list[dict]]:
+    """The owned names by (kind of the owning design, name): a link `{kind, name}` lands on these."""
+    kind_of = {d["id"]: d["kind"] for d in designs}
+    out: dict[tuple[str, str], list[dict]] = {}
+    for n in names:
+        out.setdefault((kind_of[n["design"]], n["name"]), []).append(n)
+    return out
+
+
+def owned_twice(designs: list[dict], names: list[dict]) -> dict[tuple[str, str], list[str]]:
+    """A name two designs of one kind both own, with those designs' ids in the kit's order.
+
+    The one rule for "owned twice": the builder's finding and the brief's table both use it. The
+    same name in designs of two kinds (an architecture's part and the agent graph's box for it) is
+    one thing seen from two designs, not a name owned twice.
+    """
+    order = {d["id"]: i for i, d in enumerate(designs)}
+    out = {}
+    for key, owners in owners_by_kind_name(designs, names).items():
+        ids = sorted({o["design"] for o in owners}, key=order.get)
+        if len(ids) > 1:
+            out[key] = ids
+    return out
+
+
+def shared_names(designs: list[dict], names: list[dict]) -> list[dict]:
+    """The names more than one design uses, one row per thing, for a reader.
+
+    A thing a design owns under two names (an architecture part's name in the code and the name
+    on its box: the same select id and type) is one row, and so is a name several designs own (the
+    same string). Each row: `names` (the first one the owner's), `owner` (the first name owned, in
+    the kit's order), `owners` (every owning name), `also` (the other designs that use or own it,
+    in the kit's order) and `twice` (the (kind, name) pairs `owned_twice` reports).
+    """
+    order = {d["id"]: i for i, d in enumerate(designs)}
+    parent = list(range(len(names)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    first: dict[tuple, int] = {}
+    for i, n in enumerate(names):
+        for key in (("name", n["name"]), ("select", n["design"], n["select"], n["type"])):
+            if key in first:
+                parent[find(i)] = find(first[key])
+            else:
+                first[key] = i
+    groups: dict[int, list[dict]] = {}
+    for i, n in enumerate(names):
+        groups.setdefault(find(i), []).append(n)
+    twice = owned_twice(designs, names)
+    kind_of = {d["id"]: d["kind"] for d in designs}
+    rows = []
+    for members in groups.values():
+        members.sort(key=lambda n: order[n["design"]])
+        owner = members[0]
+        strings = list(dict.fromkeys(n["name"] for n in members if n["design"] == owner["design"]))
+        strings += [s for s in dict.fromkeys(n["name"] for n in members) if s not in strings]
+        used = {n["design"] for n in members} | {a["design"] for n in members for a in n["also"]}
+        if len(used) < 2:
+            continue
+        rows.append({
+            "names": strings, "owner": owner, "owners": members,
+            "also": sorted(used - {owner["design"]}, key=order.get),
+            "twice": sorted({(kind_of[n["design"]], n["name"]) for n in members} & set(twice)),
+        })
+    rows.sort(key=lambda r: names.index(r["owner"]))
+    return rows
+
+
 def cross_reference(designs: list[dict]) -> tuple[list[dict], list[dict]]:
     names: list[dict] = []
     findings: list[dict] = []
@@ -409,15 +493,9 @@ def cross_reference(designs: list[dict]) -> tuple[list[dict], list[dict]]:
             findings.append({"level": level, "design": d["id"], "text": text})
         for type_, name, select in d["owned"]:
             names.append({"name": name, "type": type_, "design": d["id"], "select": select, "also": []})
-    # A name two designs of one kind both own.
-    by_kind_name: dict[tuple[str, str], list[dict]] = {}
-    for n in names:
-        kind = next(d["kind"] for d in designs if d["id"] == n["design"])
-        by_kind_name.setdefault((kind, n["name"]), []).append(n)
-    for (kind, name), owners in by_kind_name.items():
-        ids = sorted({o["design"] for o in owners})
-        if len(ids) > 1:
-            findings.append({"level": "warn", "design": ids[1], "text": f"`{name}` is owned by two {kind} designs of this kit: which one is the source?"})
+    by_kind_name = owners_by_kind_name(designs, names)
+    for (kind, name), ids in owned_twice(designs, names).items():
+        findings.append({"level": "warn", "design": ids[1], "text": f"`{name}` is owned by two {kind} designs of this kit: which one is the source?"})
     # Links a design declares, then mentions: an owned name written in backticks, or as a whole value, elsewhere.
     for d in designs:
         for select, label, obj in d["items"]:
@@ -512,6 +590,15 @@ def write_hub(hub: Path, designs: list[dict], names: list[dict], findings: list[
 
 
 ORDER = ["architecture", "database", "langgraph", "request-flow", "flowchart", "release-pipeline"]
+
+
+def is_hub(path: Path) -> bool:
+    """A hub, told by its content (its design-data says `meta.kind` is `kit`), never by its file name."""
+    try:
+        data, problem = extract_json(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return False
+    return not problem and isinstance(data.get("meta"), dict) and data["meta"].get("kind") == "kit"
 
 
 def folder(directory: Path, hub: Path) -> list[Path]:

@@ -14,8 +14,9 @@ Every line the kit adds starts with `[design-kit]`, and its rule has the id `des
 Check finds them and Disconnect removes them and nothing else.
 
 Fill in before writing: `<designs>` is the designs folder (`modules.design.designs_folder`, with
-`{project-root}` kept as BMAD writes it), `<brief>` the kit brief's file name (`<name>-design-brief.md`,
-made in step 7; if there is none yet, the name it will have).
+`{project-root}` kept as BMAD writes it), `<brief>` the kit's compact brief,
+`<core.project_name>-design-brief.md` (step 7). Leave the architect's `persistent_facts` line out
+until the brief exists: BMAD's check reports a `file:` fact that points at nothing as an error.
 
 ## 1. The PM: `_bmad/custom/bmad-agent-pm.toml`
 
@@ -67,13 +68,26 @@ match = "bmad-code-review"
 on_complete = "[design-kit] If the reviewed change touches something the designs in <designs> settle, say so, and offer to run the technical-design-kit skill in its Sync mode with it."
 ```
 
-## What is documented, and what is not
+## What a real BMAD install confirmed
 
-BMAD's documentation (docs.bmad-method.org, "Customize BMad" and "Configuration") names the files
-(`_bmad/custom/<skill>.toml` for the team, `<skill>.user.toml` for one person, `rules.toml` across
-skills), the keys (`activation_steps_prepend`, `activation_steps_append`, `persistent_facts`,
-`on_complete`) and how they merge: a scalar replaces, a list appends, a keyed table replaces by its
-`id`. It shows `rules.toml` in full. It does not show an agent's own override file in full, so the
-`[agent]` table in 1 to 3 is the likely shape, not a confirmed one: where `/bmad-customize` is
-installed, let it write them, giving it the lines above. And these are instructions to an agent,
-not a lock: they guide the order, and a person can still tell an agent to skip a step.
+Tested against BMAD Method 7.2.1 (see `docs/testing/0.1.0-install-and-bmad-test.md` in the kit's
+repository):
+
+- Agents read `_bmad/custom/<skill>.toml` (team) and `<skill>.user.toml` (personal) under
+  `[agent]`; `activation_steps_prepend`, `activation_steps_append` and `persistent_facts` are
+  lists and append to the agent's own; a scalar replaces.
+- `bmad-build`, `bmad-build-auto`, `bmad-code-review` and `bmad-facilitate` read `[workflow]`,
+  whose `on_complete` is a single value. The `design-kit-sync` rule above reached `bmad-build`
+  and `bmad-build-auto`, and the review rule reached `bmad-code-review`.
+- Precedence, lowest first: the skill's own `customize.toml`, `rules.toml`, `<skill>.toml`,
+  `rules.user.toml`, `<skill>.user.toml`. So a team's own `on_complete` on a build skill wins over
+  the kit's rule (Connect step 4).
+- `uv run _bmad/scripts/resolve_customization.py --skill <skill folder> --project-root . --check`
+  shows what an agent gets, and reports problems such as a `file:` fact that points at nothing.
+- With these lines, the PM pointed to the technical designs at the end of the PRD; the architect,
+  with no brief, stopped and asked; with the brief, it recorded the designs as decisions by their
+  names and sent gaps in the brief's form.
+
+Not yet seen in a real run: the UX designer's line, and the build rule firing at the end of an
+actual build (only its resolved value was checked). These are instructions to an agent, not a
+lock: a person can still tell an agent to skip a step.

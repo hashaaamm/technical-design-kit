@@ -1,6 +1,6 @@
 ---
 name: technical-design-kit
-description: Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, request flows, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, to check that designs agree with each other, to hand the designs to whoever writes the architecture next as one brief, to bring the designs up to date after an epic, a story or a build changed what they settle, or to connect the kit to BMAD's agents (or check or undo that) so BMAD follows the design-first order. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code.
+description: "Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, request flows, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, to check that designs agree with each other, to hand the designs to whoever writes the architecture next as one brief, to bring the designs up to date after an epic, a story or a build changed what they settle, or to connect the kit to BMAD's agents (or check or undo that) so BMAD follows the design-first order. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code."
 argument-hint: "[what to design or document] [requirements: <paths>] [rules: <paths>] [designs: <existing design files>] [out: <hub file>] [bundle]"
 ---
 
@@ -95,7 +95,7 @@ conversation wins over the file.
 
 In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
 the setup answers come between the file and the defaults: `modules.design.run`, `.model` and
-`.effort` for every member, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`)
+`.effort` for every member, read with BMAD's config resolver (`uv run _bmad/scripts/resolve_config.py`: BMAD's scripts need uv, or Python 3.11 or later)
 or, if it cannot run, from `_bmad/config.toml` and the files in `_bmad/custom/`. The file still
 wins over them, since it can set one skill apart. `modules.design.designs_folder` is where to
 suggest the design files and the hub go, and BMAD's own documents (its PRD, architecture,
@@ -176,7 +176,9 @@ A finding is never settled by editing the hub, and never by guessing which desig
 1. **Render the hub** from a local web server or by opening the file: no script error; the home
    page lists every design with its numbers; each design opens in its frame; a thing selected in
    one design shows where else it is; a link opens the other design at the right thing; the
-   search finds a name; Light and Dark change every design. If you cannot render it, say so.
+   search finds a name; Light and Dark change every design. If you cannot render it (no browser, or
+   a headless browser that needs an approval), say that rendering was skipped, and check without
+   it: `verify_kit.py` on the designs, and `build_kit.py check` on the same files.
 2. **Count:** the designs, names and cross-references on the home page match what the builder
    printed.
 3. Tell the person where the hub is, how to open it, the kit in numbers, the findings, and every
@@ -191,11 +193,16 @@ the design files together, as they are, and publish again from the repository af
 When the architecture (its decision record, its spine) is written after the designs, by BMAD's
 `bmad-agent-architect`, a tech lead or another planning tool, or the person asks for it, make the
 kit's brief beside the hub:
-`python3 -I <this skill's folder>/brief_kit.py <hub file> -o <name>-design-brief.md`.
+`python3 -I <this skill's folder>/brief_kit.py <hub file> --compact -o <name>-design-brief.md`.
+`<name>` is BMAD's `core.project_name` in a BMAD project (read it as in "How it runs"), else the
+hub's file name without `.html`; use the same name every time, since Connect (step 9) points the
+architect at it.
 
-It is one Markdown file for an agent to read: how to use it, the form for sending a gap back, the
-designs, what the kit's cross-check found, the names more than one design uses and which design
-owns each, every open question, then each design's own brief (made by its skill's `brief.py`). It
+The compact brief is what an agent reads first: how to use it, the form for sending a gap back,
+the designs, what the kit's cross-check found, the names more than one design uses and which design
+owns each, and every open question, with a link to each design's own brief, which `--compact`
+writes beside its design as `<design>-brief.md`. Without `--compact` it is one file with every
+design's brief inside, several times longer: for a reader without file access. It
 tells its reader to cite the designs' names, to decide what the designs leave to the
 architecture (non-functional requirements, security, observability, technology choices, cost,
 risks, the split into epics), and not to restate or redesign what they settle. It is a copy, never
@@ -206,11 +213,16 @@ In a BMAD project, the architect reads it in every session once the kit is conne
 if it is not, offer to connect it. Those files are the person's, so only on their yes.
 
 **The way back.** The architect sends gaps in the brief's form: a design, the name it is about,
-the gap, why, and what it blocks. Each goes to that design's skill in its revise mode, as an open
-question first; once the person answers it, the design changes, and the hub and this brief are
-made again. Then check the architecture against the designs: build the hub again and read its
-findings, and search the architecture for each name the brief lists, so a name it changed or
-dropped is found.
+the gap, why, and what it blocks. For each:
+
+1. Give it to that design's skill in its revise mode: an open question first; once the person
+   answers it, the design changes.
+2. List the other designs that use the names the change touched (the brief's shared-names table
+   says which), and tell the person each may now be out of date; revise those the person names.
+3. Rebuild the hub (`build_kit.py refresh`), read its findings, and make the brief again.
+4. Search the architecture document for every name the brief lists, and report each one it
+   misspells, renames or no longer mentions: that is where the architecture and the designs have
+   drifted apart.
 
 ## 8. Keep the designs in step with the work
 
@@ -270,32 +282,50 @@ and what BMAD's documentation does and does not confirm about them.
 **Connect** (the person asks to connect the kit to BMAD, or to make BMAD follow the order):
 
 1. Find `_bmad/`. With none, say BMAD is not set up here and stop. Read the designs folder
-   (`modules.design.designs_folder`, as in "How it runs"); if `bmad setup design` was never run,
-   say so, and offer to go on with the default folder or to run setup first.
-2. Find the kit's brief in that folder (step 7); with none yet, use the name it will have, and
-   say the architect will be told to wait for it.
+   (`modules.design.designs_folder`) and the project's name (`core.project_name`), as in "How it
+   runs"; if `bmad setup design` was never run, say so, and offer to go on with the default
+   folder or to run setup first. BMAD's scripts need `uv` (or Python 3.11 or later): with neither,
+   read `_bmad/config.toml` and the files in `_bmad/custom/` directly, and say the result could not
+   be checked with BMAD's own tools.
+2. The kit's brief is `<designs>/<core.project_name>-design-brief.md` (step 7). If it does not
+   exist yet, leave out the architect's `persistent_facts` line, since BMAD's check reports a
+   missing file as an error; the architect's first step still asks for the brief. Say so, and that
+   Connect is run again after step 7 to add it.
 3. Ask once: for the whole team (`_bmad/custom/<skill>.toml`, committed with the repository) or
-   for this person only (`<skill>.user.toml`, kept out of version control).
+   for this person only (`<skill>.user.toml`, kept out of version control). A personal file wins
+   over the team's.
 4. Read each of the four files as it is now. Fill in the overrides from `bmad-connect.md`, and
    merge them in: keep every line already there, add the kit's lines to a list rather than
    replace it, and replace only the kit's own earlier lines (they start with `[design-kit]`; its
    rules have ids starting `design-kit-`). Never drop or rewrite a line the kit did not write.
-5. Show the person each file's change, and write only on their yes. Where `/bmad-customize` is
-   installed, offer to let it write them from these lines, since it knows each agent's own shape.
-6. Check, below, and tell the person what is connected and what it does: which agent now does
-   what, and that these are instructions an agent follows, not a lock.
+   `on_complete` holds one value, not a list, and a workflow's own file wins over `rules.toml`: if
+   `_bmad/custom/bmad-build.toml`, `bmad-build-auto.toml` or `bmad-code-review.toml` (or their
+   `.user.toml`) already sets `on_complete`, the kit's rule would never run. Then offer to add the
+   kit's sentence to that file's `on_complete`, after the team's own text, instead.
+5. Show the person each file's change, and write only on their yes. `/bmad-customize`, where
+   installed, can write them instead, from these lines.
+6. Verify with BMAD's own resolver, for the PM, the UX designer, the architect, `bmad-build` and
+   `bmad-code-review`:
+   `uv run _bmad/scripts/resolve_customization.py --skill <that skill's folder> --project-root . --check`
+   (a skill's folder is where it is installed, `.claude/skills/<skill>` or `.agents/skills/<skill>`).
+   Its result must hold the kit's lines and report no error; report anything else as it says it.
+   Then tell the person which agent now does what, and that these are instructions an agent
+   follows, not a lock.
 
 **Check** (the person asks whether the kit is connected, or why an agent skipped the designs):
-read the four files and report, for each, whether the kit's lines are there and current (the
-designs folder and the brief's name they name still exist), and anything that would stop them: a
-`.user.toml` that overrides the team's file, a brief that is missing. Write nothing.
+run the resolver as in Connect step 6 (with `--check`) and report, for each of the five skills,
+whether the kit's lines reach the agent as resolved, and anything that stops them: a `.user.toml`
+or a workflow's own `on_complete` that wins over them, a brief or designs folder that no longer
+exists, a `persistent_facts` line for a brief not made yet. Without `uv`, read the files and say
+the result was not resolved. Write nothing.
 
 **Disconnect** (the person asks to undo it): remove the lines that start with `[design-kit]` and
-the rules whose ids start `design-kit-`, and a `persistent_facts` entry naming the kit's brief;
-leave everything else. Delete a file only if the kit's lines were all it held. Show the change and
-write only on a yes.
+the rules whose ids start `design-kit-`, the `persistent_facts` entry naming the kit's brief, and
+the kit's sentence wherever Connect added it to a team's `on_complete`; leave everything else.
+Delete a file only if the kit's lines were all it held. Show the change, write only on a yes, and
+check with the resolver that nothing of the kit's is left.
 
-Run Connect again after the brief is renamed or the designs folder moves. It is safe to run twice:
+Run Connect again after step 7 first makes the brief, and after the brief is renamed or the designs folder moves. It is safe to run twice:
 the kit's lines are replaced, not added again.
 
 ## Adding a member

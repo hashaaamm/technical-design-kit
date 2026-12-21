@@ -8,4 +8,3 @@ summary = "Draws the parts of a system, where they run, what they talk to and th
 when = "The architecture needs settling or showing."
 not_when = "Only the agent graph is in question."
 writes = "One architecture design page."
-after = "PRD"

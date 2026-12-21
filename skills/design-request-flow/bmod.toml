@@ -8,4 +8,4 @@ summary = "Draws who calls whom for one request, in time order, with its failure
 when = "One request or run needs to be traced across services."
 not_when = "The whole system is wanted."
 writes = "One request-flow design page."
-after = "architecture"
+after = ["design-architecture", "design-database"]

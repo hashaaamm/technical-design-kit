@@ -1,6 +1,6 @@
 ---
 name: design-langgraph
-description: Use when a person asks to design, or revise the design of, a LangGraph graph of agents (its nodes and agents, state, edges and routing, tools, interrupts, persistence and flows) before it is built. Settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Writes no LangGraph code.
+description: "Use when a person asks to design, or revise the design of, a LangGraph graph of agents (its nodes and agents, state, edges and routing, tools, interrupts, persistence and flows) before it is built. Settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Writes no LangGraph code."
 argument-hint: "[what to design, e.g. the support assistant's graph; or the path of a design file to revise]"
 ---
 
@@ -34,7 +34,7 @@ wins over the file.
 
 In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
 the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
-`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+`.effort`, read with BMAD's config resolver (`uv run _bmad/scripts/resolve_config.py`: BMAD's scripts need uv, or Python 3.11 or later) or, if it cannot
 run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
 wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
 suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,

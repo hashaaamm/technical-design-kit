@@ -1,6 +1,6 @@
 ---
 name: design-flowchart
-description: Use when a person asks to design, revise or draw a flowchart of a process (what starts it, its steps and who does each, its decisions and every answer, its waits, loops, errors and ends), or to see how existing code or an existing procedure runs as a chart. Finds the requirements, the repository's own rules and the existing code itself, or reads the ones the person names; settles the process with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a chart the reader can walk. Works for any process and any stack. Writes no code.
+description: "Use when a person asks to design, revise or draw a flowchart of a process (what starts it, its steps and who does each, its decisions and every answer, its waits, loops, errors and ends), or to see how existing code or an existing procedure runs as a chart. Finds the requirements, the repository's own rules and the existing code itself, or reads the ones the person names; settles the process with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a chart the reader can walk. Works for any process and any stack. Writes no code."
 argument-hint: "[what to design or draw] [requirements: <paths>] [rules: <paths>] [code: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
@@ -41,7 +41,7 @@ wins over the file.
 
 In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
 the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
-`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+`.effort`, read with BMAD's config resolver (`uv run _bmad/scripts/resolve_config.py`: BMAD's scripts need uv, or Python 3.11 or later) or, if it cannot
 run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
 wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
 suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,

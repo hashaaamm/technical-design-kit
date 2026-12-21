@@ -10,17 +10,21 @@ Nothing here changes BMAD's own files. The kit reads BMAD's documents and settin
 BMAD's agents only through override files in `_bmad/custom/`, which are yours and are written only
 when you say yes.
 
-> Written from BMAD's documentation (docs.bmad-method.org) and not yet tried against a real BMAD
-> install. The parts that rest on details the docs leave open are marked **unverified**.
+> Tested against BMAD Method 7.2.1: install, setup, Connect, Check, Disconnect, the PM's and the
+> architect's new behaviour, and the gap loop all worked
+> ([test notes](testing/0.1.0-install-and-bmad-test.md)). What that test did not cover is listed
+> at the end.
 
 ## Install
 
-**With BMAD, install everything into the project with `npx skills add`, not from the Claude
-marketplace.** BMAD's setup finds a module among the skills installed into the project
-(`.claude/skills/` for Claude Code, `.agents/skills/` for most other agents); a marketplace plugin
-lives in the agent's own plugin folder, where BMAD most likely does not look (**unverified**).
-Installing both ways lists every skill twice. Without BMAD, the marketplace is the easiest way:
-see the main README.
+**With BMAD, install the kit into the project with `npx skills add`.** That is the way that was
+tested: `npx skills add` writes each skill to `.agents/skills/<name>` and links it from
+`.claude/skills/<name>`, and BMAD's setup finds the kit's module record there. BMAD scans every
+skills folder the agent has active, and BMAD itself also ships as a Claude plugin, so a marketplace
+install of the kit may be found too; that has not been tested. Do not install both ways: every
+skill would be listed twice. Without BMAD, the marketplace is the easiest way: see the main README.
+
+BMAD's setup and its scripts need [`uv`](https://docs.astral.sh/uv/) (or Python 3.11 or later).
 
 1. Install BMAD in the project, following its own install guide (docs.bmad-method.org).
 2. Add the kit to the same project:
@@ -107,6 +111,13 @@ Setup asks four questions and keeps the answers in `_bmad/config.toml`:
 A `technical-design-kit.yaml` at the repository root still wins over these answers, since it can
 set one skill apart from the others (see the main README).
 
+BMAD writes each initiative's documents to `{output_folder}/{active_initiative}/` (for example
+`_bmad-output/initiative-<slug>/prd-<slug>/prd-<slug>.md`). The default designs folder sits beside
+them, shared by every initiative, which is right for one system. With several initiatives that each
+need their own designs and brief, answer `designs_folder` with
+`{project-root}/_bmad-output/<initiative folder>/designs`, and run setup and Connect again when the
+active initiative changes.
+
 ## Which comes first
 
 **The designs come before BMAD's architecture spine.** BMAD writes the product side; the kit
@@ -142,17 +153,22 @@ in their reflect mode, and the hub shows where the documents and the designs dis
 Make the kit's brief, beside the hub:
 
 ```
-python3 -I <skills folder>/technical-design-kit/brief_kit.py <hub file> -o <name>-design-brief.md
+python3 -I <skills folder>/technical-design-kit/brief_kit.py <hub file> --compact -o <project name>-design-brief.md
 ```
 
-It is one Markdown file for an agent to read: how to use it, a form for sending a gap back, the
-designs, what the cross-check found, the names several designs share and which design owns each,
-every open question, then each design's own brief. Each design skill also has its own `brief.py`
-for a single design.
+`<project name>` is BMAD's `core.project_name`; the kit uses it when you ask it for the brief.
 
-Once the kit is connected, the architect (`bmad-agent-architect`) reads the brief in every
-session: Connect adds it to the architect's `persistent_facts`. Make the brief again after any
-design changes; the architect then reads the new one.
+The compact brief is a few pages: how to use it, a form for sending a gap back, the designs, what
+the cross-check found, the names several designs share and which design owns each, and every open
+question, with a link to each design's own brief, written beside its design. The architect reads
+the compact brief in every session and opens a design's brief when it needs the detail. Without
+`--compact`, everything is in one file, several times longer.
+
+Once the brief exists, run Connect again: it adds the brief to the architect's `persistent_facts`,
+so the architect (`bmad-agent-architect`) reads it in every session. (Before the brief exists,
+Connect leaves that line out, since BMAD reports a missing file as an error; the architect is still
+told to ask for the designs.) Make the brief again after any design changes; the architect then
+reads the new one.
 
 The brief tells the architect to cite the designs' names, to decide what they leave open
 (non-functional requirements, security, observability, technology choices, cost, risks, the split
@@ -193,15 +209,21 @@ Everything above works without BMAD, by hand or through your agent:
 - For the Sync mode after every change, put the same sentence as the rule above in the repository's
   own agent instructions (`AGENTS.md` or `CLAUDE.md`).
 
-## Still to check in a real BMAD install
+## Not yet tested
 
-- That BMAD's agents read the kit's lines from `_bmad/custom/` as written: the `[agent]` table in
-  the three agent files is the likely shape, since BMAD's docs name the keys but do not show an
-  agent's file in full, and that `on_complete` applies to `bmad-build*` and `bmad-code-review`.
-- That `bmad setup design` accepts the skill name `technical-design-kit` (BMAD names a module's
-  skills after its code; this one predates the module).
-- The file names BMAD's architect and product owner write, so the skills find them without being
-  told.
-- The format of an agent menu shortcut, to add a "draw it" entry to the architect's and UX
-  designer's menus.
-- Whether BMAD looks for modules in a marketplace plugin folder (**unverified** above).
+- The UX designer's line, in a real UX session.
+- The build rule firing at the end of an actual build (only the value BMAD resolves was checked).
+- A marketplace install of the kit next to BMAD.
+- An agent menu shortcut ("draw it" on the architect's and UX designer's menus): BMAD has `menu`
+  in an agent's overrides, but the kit does not add one yet.
+
+## Before a release
+
+```
+python3 -I scripts/check_release.py --bmad-validator <a BMAD install>/.claude/skills/bmad/scripts/validate_manifests.py
+```
+
+It checks that every skill's front matter is read the same by strict YAML parsers (`npx skills add`
+skips a skill whose front matter it cannot parse), that every design skill's checker passes on its
+own template, and, with BMAD's validator, that the module record and the `bmod.toml` files are in
+BMAD's format.

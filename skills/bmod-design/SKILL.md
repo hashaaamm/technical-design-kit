@@ -1,6 +1,6 @@
 ---
 name: bmod-design
-description: The BMad module record for the technical design kit. Use only when a person asks to install or set up the design kit in a BMAD project; to make a design, use technical-design-kit or one of the design-* skills instead.
+description: "The BMad module record for the technical design kit. Use only when a person asks to install or set up the design kit in a BMAD project; to make a design, use technical-design-kit or one of the design-* skills instead."
 ---
 
 # The design kit's BMad module record

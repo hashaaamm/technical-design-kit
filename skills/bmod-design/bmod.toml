@@ -13,7 +13,7 @@ skills = [
   "design-release-pipeline",
 ]
 pre_install_message = ""
-post_install_message = "The design kit is installed. Next, ask: connect the design kit to BMAD. It adds a few lines to the PM, UX designer and architect (in _bmad/custom/, shown to you first) so BMAD follows the design-first order: PRD and UX, then the technical designs with /technical-design-kit, then the architecture spine from the kit's brief. Guide: docs/bmad.md in the kit's repository. The checkers and scripts need only Python 3."
+post_install_message = "The design kit is installed. Next, ask: connect the design kit to BMAD. It adds a few lines to the PM, UX designer and architect (in _bmad/custom/, shown to you first) so BMAD follows the design-first order: PRD and UX, then the technical designs with /technical-design-kit, then the architecture spine from the kit's brief. Guide: https://github.com/hashaaamm/technical-design-kit/blob/main/docs/bmad.md The checkers and scripts need only Python 3."
 
 [[bmod.config_questions]]
 key = "designs_folder"

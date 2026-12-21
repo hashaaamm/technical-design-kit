@@ -2,8 +2,8 @@
 agent who writes the architecture after the designs (BMAD's architect, a tech lead, another
 planning tool).
 
-Usage:  python3 -I <this skill's folder>/brief_kit.py HUB.html [-o OUT.md]
-        python3 -I <this skill's folder>/brief_kit.py DESIGN.html|FOLDER [...] [-o OUT.md]
+Usage:  python3 -I <this skill's folder>/brief_kit.py HUB.html [-o OUT.md [--compact]]
+        python3 -I <this skill's folder>/brief_kit.py DESIGN.html|FOLDER [...] [-o OUT.md [--compact]]
 
 Given a hub, it reads the design files the hub lists; given design files or folders, it reads
 those, in the kit's order. Without -o the brief goes to stdout. With -o it writes only a new file
@@ -11,17 +11,28 @@ or one this script wrote before (its first line says so); any other file is left
 
 The designs stay the sources. The brief is generated from them, says so on its first line, and is
 never edited by hand: change a design and run this again. It holds, in order: how to use it and how
-to send a gap back, the designs, what the kit's cross-check found across them, every open question
-in one list, then each design's own brief (made by that design skill's brief.py, beside this
-skill), its headings one level down. A design whose skill has no brief.py is named, with the file
-to read instead.
+to send a gap back, the designs, what the kit's cross-check found across them (with the names more
+than one design uses, one row per thing), every open question in one list (a question that reads
+almost the same as one in another design is marked), then each design's own brief (made by that
+design skill's brief.py, beside this skill), its headings one level down. A design whose skill has
+no brief.py is named, with the file to read instead.
 
-Standard library only. Exit status: 0 on success, 1 on any error, 2 on wrong usage.
+With --compact (only with -o) OUT holds the same sections up to the open questions and the
+differences, then "Each design's brief": the path, from OUT, of each design's own brief. Those are
+written beside their designs as <design stem>-brief.md by the design skill's brief.py, each only
+when it is new or that brief.py wrote it before (its first line says so); any other file is left
+alone and named. The compact brief is the one to load into every session; a design's brief is
+opened when the work needs that design's detail.
+
+Standard library only. Exit status: 0 on success, 1 on any error (a file left alone included),
+2 on wrong usage.
 """
 
 from __future__ import annotations
 
+import difflib
 import importlib.util
+import os
 import re
 import sys
 from pathlib import Path
@@ -64,7 +75,46 @@ def demote(text: str, mark_prefix: str) -> list[str]:
     return out
 
 
-def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], title: str, source: str) -> str:
+def design_brief(d: dict) -> tuple[str | None, str | None]:
+    """A design's own brief, made by its skill's brief.py, or None and why there is none."""
+    mod = member_brief(d["kind"]) if d["kind"] != "other" else None
+    data, problem = bk.extract_json(d["text"])
+    if problem:
+        return None, f"its data could not be read ({problem})"
+    if mod is None:
+        return None, f"the `design-{d['kind']}` skill has no brief"
+    try:
+        return mod.brief(data, d["text"], d["path"].name), None
+    except Exception as exc:  # a member's brief failing must not stop the others
+        return None, f"its brief could not be made ({type(exc).__name__}: {cell(exc)})"
+
+
+def question(row: list[str]) -> str:
+    """The question of an open-question row: its longest cell of the first two (the first is often its id)."""
+    return max(row[:2], key=len) if row else ""
+
+
+def near_duplicates(opens: list[tuple[dict, list[str]]]) -> dict[int, str]:
+    """For each open question that reads almost the same as one in another design, " · same as <kind> <id>?"."""
+    norm = [re.sub(r"[^a-z0-9 ]", "", question(row).lower()) for _, row in opens]
+    out: dict[int, list[str]] = {}
+    for i in range(len(opens)):
+        for j in range(i + 1, len(opens)):
+            if opens[i][0] is opens[j][0] or len(norm[i]) < 12 or len(norm[j]) < 12:
+                continue
+            m = difflib.SequenceMatcher(None, norm[i], norm[j])
+            if m.real_quick_ratio() > 0.8 and m.quick_ratio() > 0.8 and m.ratio() > 0.8:
+                for a, b in ((i, j), (j, i)):
+                    d, row = opens[b]
+                    ref = row[0] if len(row) > 1 and row[0] != question(row) else f'"{question(row)[:40]}"'
+                    out.setdefault(a, []).append(f"{d['kindLabel']} {ref}")
+    return {i: " · **same as " + ", ".join(refs) + "?**" for i, refs in out.items()}
+
+
+def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], title: str, source: str,
+              compact: dict[str, str] | None = None) -> str:
+    """The kit's brief. With `compact` (each design's id: where its own brief is, as Markdown), the
+    short form: each design's brief is named, not carried."""
     by_id = {d["id"]: d for d in designs}
     L = [
         f"{MARK} from {source}. Do not edit: change a design and run brief_kit.py again. -->",
@@ -88,6 +138,15 @@ def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], titl
         "the design.",
         "- An open question below stays open until the person who answers it does. A design draws "
         "the assumption it lists.",
+    ]
+    if compact is not None:
+        L += [
+            "- This is the short form of the brief. The detail of each design (its parts, tables, "
+            "agents, flows, and every open question in full) is in that design's own brief, listed "
+            "at the end under \"Each design's brief\". Open a design's brief when the work needs "
+            "that design's detail, before deciding anything about what it covers.",
+        ]
+    L += [
         "",
         "## Sending a gap back",
         "",
@@ -119,62 +178,104 @@ def kit_brief(designs: list[dict], names: list[dict], findings: list[dict], titl
     else:
         L += ["The kit's cross-check found nothing: every link between the designs lands, and no "
               "name is owned twice.", ""]
-    shared = [n for n in names if {a["design"] for a in n["also"]} - {n["design"]}]
+    shared = bk.shared_names(designs, names)
     if shared:
-        L += ["Names more than one design uses. The first design is the one that owns the name; "
-              "the others must use it exactly as written.", "",
+        L += ["Names more than one design uses, one row per thing. The design under \"Owned by\" is the "
+              "source of the name; the others must use it exactly as written. A design of another kind "
+              "may name the same thing too (an architecture's part and the agent graph's box for it): "
+              "that is one thing seen from two designs, not a name owned twice.", "",
               "| Name | Owned by | Also used in |", "| --- | --- | --- |"]
-        for n in shared:
-            owner = by_id[n["design"]]
-            others = sorted({by_id[a["design"]]["kindLabel"] for a in n["also"] if a["design"] != n["design"]})
-            L.append(f"| `{cell(n['name'])}` | {cell(owner['kindLabel'])} ({cell(n['type'])}) | {cell(', '.join(others))} |")
+        for r in shared:
+            owner = by_id[r["owner"]["design"]]
+            names_cell = " · ".join(f"`{cell(x)}`" for x in r["names"])
+            owned_by = f"{cell(owner['kindLabel'])} ({cell(r['owner']['type'])})"
+            if r["twice"]:
+                owned_by += " · owned twice: " + "; ".join(f"`{cell(name)}` by two {cell(kind)} designs" for kind, name in r["twice"])
+            others = list(dict.fromkeys(by_id[i]["kindLabel"] if sum(1 for x in designs if x["kind"] == by_id[i]["kind"]) == 1
+                                        else by_id[i]["title"] for i in r["also"]))
+            L.append(f"| {names_cell} | {owned_by} | {cell(', '.join(others))} |")
         L.append("")
 
     opens = [(d, row) for d in designs for row in d["cards"]["open"]]
     diffs = [(d, row) for d in designs for row in d["cards"]["differences"]]
     if opens:
+        same = near_duplicates(opens)
         L += ["## Every open question", "",
-              "From each design's own list; its brief below has the full row.", ""]
-        L += [f"- {cell(d['kindLabel'])} · {' · '.join(cell(c) for c in row if cell(c))}" for d, row in opens] + [""]
+              "From each design's own list; " + ("its brief, listed at the end, has the full row." if compact else "its brief below has the full row.")
+              + (" A question marked \"same as\" reads almost the same as one in another design: answer them together." if same else ""), ""]
+        L += [f"- {cell(d['kindLabel'])} · {' · '.join(cell(c) for c in row if cell(c))}" + same.get(i, "") for i, (d, row) in enumerate(opens)] + [""]
     if diffs:
         L += ["## Differences the designs found against their sources", ""]
         L += [f"- {cell(d['kindLabel'])} · {' · '.join(cell(c) for c in row if cell(c))}" for d, row in diffs] + [""]
 
-    L += ["Each design's own brief follows, one `##` section per design, in the order of the table above.", ""]
-    for d in designs:
-        mod = member_brief(d["kind"]) if d["kind"] != "other" else None
-        data, problem = bk.extract_json(d["text"])
-        if mod is None or problem:
-            why = f"its data could not be read ({problem})" if problem else f"the `design-{d['kind']}` skill has no brief"
-            L += [f"## {cell(d['kindLabel'])}: {cell(d['title'])}", "",
-                  f"No brief for this design: {why}. Read `{d['path'].name}` itself.", ""]
-            continue
-        try:
-            text = mod.brief(data, d["text"], d["path"].name)
-        except Exception as exc:  # a member's brief failing must not stop the others
-            L += [f"## {cell(d['kindLabel'])}: {cell(d['title'])}", "",
-                  f"Its brief could not be made ({type(exc).__name__}: {cell(exc)}). Read `{d['path'].name}` itself.", ""]
-            continue
-        L += demote(text, "Generated by") + [""]
+    if compact is not None:
+        L += ["## Each design's brief", "",
+              "Each design's own brief, beside its design file, in the order of the table above. Open "
+              "the one a piece of work needs; each is generated from its design like this one.", ""]
+        for d in designs:
+            L.append(f"- {cell(d['kindLabel'])}: {cell(d['title'])} · {compact[d['id']]}")
+        L.append("")
+    else:
+        L += ["Each design's own brief follows, one `##` section per design, in the order of the table above.", ""]
+        for d in designs:
+            text, why = design_brief(d)
+            if text is None:
+                L += [f"## {cell(d['kindLabel'])}: {cell(d['title'])}", "", f"No brief for this design: {why}. Read `{d['path'].name}` itself.", ""]
+                continue
+            L += demote(text, "Generated by") + [""]
 
     while L and L[-1] == "":
         L.pop()
     return "\n".join(L) + "\n"
 
 
+def usage() -> int:
+    print(__doc__.split("\n\n")[1], file=sys.stderr)
+    return 2
+
+
+def write_design_briefs(designs: list[dict], out: Path) -> tuple[dict[str, str], int]:
+    """Each design's own brief beside it, as <stem>-brief.md; what the compact brief says of each,
+    and how many files were left alone."""
+    where, left = {}, 0
+    for d in designs:
+        target = d["path"].with_name(d["path"].stem + "-brief.md")
+        rel = Path(os.path.relpath(target.resolve(), out.resolve().parent)).as_posix()
+        text, why = design_brief(d)
+        if text is None:
+            where[d["id"]] = f"no brief: {why}. Read `{cell(Path(os.path.relpath(d['path'].resolve(), out.resolve().parent)).as_posix())}` itself."
+            continue
+        mark = member_brief(d["kind"]).MARK
+        if target.resolve() == out.resolve():
+            print(f"{target}: is the kit brief itself; this design's brief is not written", file=sys.stderr)
+            where[d["id"]] = f"no brief file: its name is the kit brief's. Read `{cell(d['path'].name)}` itself."
+            left += 1
+            continue
+        if target.exists() and not target.read_text(encoding="utf-8").split("\n", 1)[0].startswith(mark):
+            print(f"{target}: exists and was not written by design-{d['kind']} brief.py; left alone", file=sys.stderr)
+            where[d["id"]] = f"no brief file: `{cell(rel)}` exists and was not generated, so it was left alone. Read `{cell(d['path'].name)}` itself."
+            left += 1
+            continue
+        target.write_text(text, encoding="utf-8")
+        print(f"wrote {target}")
+        where[d["id"]] = f"`{cell(rel)}`"
+    return where, left
+
+
 def main(argv: list[str]) -> int:
     args = list(argv)
     out = None
+    compact = "--compact" in args
+    if compact:
+        args.remove("--compact")
     if "-o" in args:
         i = args.index("-o")
         if i + 1 >= len(args):
-            print(__doc__.split("\n\n")[1], file=sys.stderr)
-            return 2
+            return usage()
         out = Path(args[i + 1])
         del args[i : i + 2]
-    if not args:
-        print(__doc__.split("\n\n")[1], file=sys.stderr)
-        return 2
+    if not args or (compact and out is None):
+        return usage()
     title, source = "Technical design kit", None
     first = Path(args[0])
     hub = bk.existing(first) if len(args) == 1 and first.is_file() and (bk.extract_json(first.read_text(encoding="utf-8"))[0] or {}).get("meta", {}).get("kind") == "kit" else None
@@ -198,18 +299,18 @@ def main(argv: list[str]) -> int:
     loaded = bk.load(paths)
     if loaded is None:
         return 1
-    result = kit_brief(*loaded, title=title, source=source)
     if out is None:
-        sys.stdout.write(result)
+        sys.stdout.write(kit_brief(*loaded, title=title, source=source))
         return 0
     if out.exists():
         first_line = out.read_text(encoding="utf-8").split("\n", 1)[0]
         if not first_line.startswith(MARK):
             print(f"{out}: exists and was not written by brief_kit.py; left alone", file=sys.stderr)
             return 1
-    out.write_text(result, encoding="utf-8")
+    where, left = write_design_briefs(loaded[0], out) if compact else (None, 0)
+    out.write_text(kit_brief(*loaded, title=title, source=source, compact=where), encoding="utf-8")
     print(f"wrote {out}")
-    return 0
+    return 1 if left else 0
 
 
 if __name__ == "__main__":

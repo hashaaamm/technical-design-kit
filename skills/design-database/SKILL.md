@@ -1,6 +1,6 @@
 ---
 name: design-database
-description: Use when a person asks to design, revise or draw a database (its tables or collections, fields, keys, relations, indexes, constraints, lifecycle and the queries it serves), or to see an existing schema as a diagram. Finds the requirements, the repository's own rules and the existing schema itself, or reads the ones the person names; settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Works for any engine and any stack. Writes no models and no migrations.
+description: "Use when a person asks to design, revise or draw a database (its tables or collections, fields, keys, relations, indexes, constraints, lifecycle and the queries it serves), or to see an existing schema as a diagram. Finds the requirements, the repository's own rules and the existing schema itself, or reads the ones the person names; settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Works for any engine and any stack. Writes no models and no migrations."
 argument-hint: "[what to design or draw] [requirements: <paths>] [rules: <paths>] [schema: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
@@ -39,7 +39,7 @@ wins over the file.
 
 In a project set up with BMAD (a `_bmad/` folder at its root, where `bmad setup design` was run),
 the setup answers come between the file and those defaults: `modules.design.run`, `.model` and
-`.effort`, read with BMAD's config resolver (`_bmad/scripts/resolve_config.py`) or, if it cannot
+`.effort`, read with BMAD's config resolver (`uv run _bmad/scripts/resolve_config.py`: BMAD's scripts need uv, or Python 3.11 or later) or, if it cannot
 run, from `_bmad/config.toml` and the files in `_bmad/custom/`. `technical-design-kit.yaml` still
 wins over them, since it can set one skill apart. `modules.design.designs_folder` is the folder to
 suggest when asking where to write the file, and BMAD's own documents (its PRD, architecture,

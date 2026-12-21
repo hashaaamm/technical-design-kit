@@ -1,3 +1,4 @@
+[module]
 role = "Draws a project's technical design as self-contained HTML pages (architecture, database, agent graph, request flows, flowcharts, screens, release pipeline) and builds one hub that cross-checks them."
 not_for = "Writing application code, PRDs, epics or stories."
 rules = [
@@ -7,45 +8,45 @@ rules = [
 ]
 
 [[routes]]
-kind = "plan"
+kind = "intent"
 when = "The system is an AI agent or a graph of agents, and its requirements are known."
 recommend = "design-langgraph"
-alt = "technical-design-kit"
+alt = ["technical-design-kit"]
 why = "The agent graph (nodes, state, routing, tools, human checkpoints) is settled best as a design, before the architecture is written around it."
 
 [[routes]]
-kind = "plan"
+kind = "state"
 when = "The PRD exists and the architecture is not written yet; or the designs and the architecture both exist and the team wants to check they agree."
 recommend = "technical-design-kit"
 why = "Proposes the designs the project needs, makes each one, and builds a hub that lists open questions and contradictions."
 
 [[routes]]
-kind = "plan"
+kind = "state"
 when = "DESIGN.md and EXPERIENCE.md exist, or the team wants to compare visual directions before settling them."
 recommend = "design-ui"
 why = "Draws real-looking screens from the UX documents, and two or three directions side by side."
 
 [[routes]]
-kind = "plan"
+kind = "intent"
 when = "The architecture document exists and one part needs a closer look."
 recommend = "design-architecture"
-alt = "design-database"
+alt = ["design-database"]
 why = "Each design skill draws one kind of design: architecture, database, request flow, flowchart or release pipeline."
 
 [[routes]]
-kind = "anytime"
+kind = "state"
 when = "The code exists and its design was never drawn."
 recommend = "technical-design-kit"
 why = "Its document mode reads the repository and draws what is built."
 
 [[routes]]
-kind = "implement"
+kind = "state"
 when = "An epic, a story, a build or a code review changed something a design settles: a service, a table, an agent, a request, a process, the pipeline or a screen."
 recommend = "technical-design-kit"
 why = "Its Sync mode finds the designs the change touches, updates them from what was built, asks about any contradiction, and remakes the hub and the brief."
 
 [[routes]]
-kind = "anytime"
+kind = "state"
 when = "The design kit is set up (bmad setup design) but BMAD's agents do not mention it, or the architect wrote the spine without the designs."
 recommend = "technical-design-kit"
 why = "Its Connect mode adds the lines that make the PM, the UX designer and the architect follow the design-first order, its Check mode says what is connected, and Disconnect undoes it."

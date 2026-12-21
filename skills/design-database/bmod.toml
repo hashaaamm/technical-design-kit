@@ -8,4 +8,4 @@ summary = "Draws what is stored: tables, relations, keys, indexes, queries and l
 when = "The data model needs settling or showing."
 not_when = "No data is stored."
 writes = "One database design page."
-after = "architecture"
+after = ["design-architecture"]

@@ -3,6 +3,9 @@
 
 Usage: python3 -I verify_kit.py <design file> [...]   (or a folder of designs)
 
+A hub among them (a file whose design-data says `meta.kind` is `kit`) is left out, whatever its
+file name.
+
 Builds on build_kit.py's reading and cross-referencing, and adds what a hub build does not
 stop for. It prints findings and exits 1 when any is an error:
 
@@ -49,7 +52,7 @@ def main(argv: list[str]) -> int:
     for a in argv:
         p = Path(a)
         paths += sorted(p.glob("*.html")) if p.is_dir() else [p]
-    paths = [p for p in paths if "hub" not in p.stem]
+    paths = [p for p in paths if not bk.is_hub(p)]  # a hub is told by its content, not its name
     if not paths:
         print(__doc__.strip().split("\n\n")[0])
         return 2
@@ -58,9 +61,8 @@ def main(argv: list[str]) -> int:
         return 1
     designs, names, findings = loaded
     owners: dict[str, set[str]] = {}
-    for n in names:
-        kind = next(d["kind"] for d in designs if d["id"] == n["design"])
-        owners.setdefault(kind, set()).add(n["name"])
+    for kind, name in bk.owners_by_kind_name(designs, names):
+        owners.setdefault(kind, set()).add(name)
     rows: list[tuple[str, str, str]] = []
     for f in findings:
         text = f["text"]
