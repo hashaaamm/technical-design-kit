@@ -1,0 +1,76 @@
+# Checks for every push and pull request. Read-only: it changes nothing and publishes nothing.
+# Actions are pinned by commit SHA; tools by exact version, never younger than 7 days when chosen.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: pre-commit (format, lint, file checks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.15"
+      - name: pre-commit on every file
+        run: uvx --from pre-commit==4.7.0 pre-commit run --all-files --show-diff-on-failure
+
+  kit:
+    name: kit checks on Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.9 is what macOS ships; the newest is what most people have.
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.15"
+      - name: front matter, every checker on its template, the kit smoke test
+        # uv provides any Python, including 3.9, which hosted runners no longer carry.
+        run: uv run --no-project --python ${{ matrix.python }} python -I scripts/check_release.py --smoke
+
+  bmad:
+    name: BMAD's own manifest validator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.15"
+      - name: install BMAD in a scratch folder
+        run: |
+          mkdir "$RUNNER_TEMP/bmad" && cd "$RUNNER_TEMP/bmad"
+          npx --yes bmad-method@7.2.1 install -m method -t claude-code -y
+      - name: validate the kit's module record and bmod.toml files
+        run: >-
+          python3 -I scripts/check_release.py
+          --bmad-validator "$RUNNER_TEMP/bmad/.claude/skills/bmad/scripts/validate_manifests.py"

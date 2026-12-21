@@ -26,6 +26,13 @@ it; nothing is fetched when it is opened.
 
 ## Install
 
+**The quick way:** open your project in your coding agent and say *"Follow
+https://github.com/hashaaamm/technical-design-kit/blob/main/INSTALL.md to set up the technical
+design kit in this project."* The agent asks whether you use BMAD, checks what is needed, shows its
+plan, and installs and sets up everything in the right order once you say yes. The steps it
+follows are in [INSTALL.md](INSTALL.md); what follows here is the same by hand.
+
+
 Claude Code:
 
 ```
@@ -81,6 +88,22 @@ Icons (aws.amazon.com/architecture/icons) and marks from Simple Icons (simpleico
 named with its source inside the template. They are their owners' trademarks and are not covered
 by this repository's licence. The skills fetch a project's own marks fresh; the templates are not
 an icon library.
+
+## Working on the kit
+
+The checks every change must pass, locally and in CI (`.github/workflows/ci.yml`):
+
+```
+uv tool install pre-commit==4.7.0
+pre-commit install
+pre-commit run --all-files
+```
+
+They format and lint the Python scripts (ruff, settings in `pyproject.toml`), check the JSON, TOML
+and YAML files and every skill's front matter, run each design skill's checker on its template,
+and run the whole kit on the templates (`python3 -I scripts/check_release.py --smoke`). CI also
+installs BMAD in a scratch folder and runs its manifest validator on the module record. Tool
+versions are pinned exactly and raised only on purpose.
 
 ## Licence
 
