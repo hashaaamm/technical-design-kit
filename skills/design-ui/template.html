@@ -297,8 +297,9 @@ body.in-kit #theme { display: none; }
 *,*::before,*::after{box-sizing:border-box}
 .ui{position:relative;background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-body);-webkit-font-smoothing:antialiased;text-align:left}
 :where(.ui h1,.ui h2,.ui h3,.ui h4,.ui p){margin:0}
-.ui button,.ui input,.ui textarea{font:inherit;color:inherit}
-.ui a{color:inherit}
+/* Resets carry no specificity, so a component's own colour (.btn-primary, .btn-link) always wins. */
+:where(.ui button,.ui input,.ui textarea,.ui select){font:inherit;color:inherit}
+:where(.ui a){color:inherit}
 .ui [data-go]{cursor:pointer}
 .ui [data-go]:hover{outline:2px solid color-mix(in srgb,var(--ring) 55%,transparent);outline-offset:2px}
 .i{width:16px;height:16px;flex:none}

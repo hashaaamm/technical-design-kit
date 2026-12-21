@@ -720,6 +720,30 @@ def remote_strings(r: Report, obj: object, path: str = "") -> None:
             r.warn(path, "names an address outside the page: nothing may be loaded from it")
 
 
+
+# A rule that styles a bare element under .ui (`.ui button`, `.ui a`) has the weight of a class and
+# an element, so it beats a component's one-class colour (`.btn-primary`): the button then takes
+# the colour of whatever it sits in. Resets go inside :where(), which adds no weight.
+ELEMENT_RESET = re.compile(r"(?<![\w-])\.ui\s+(?:a|button|input|textarea|select|label|span|div|p|svg)\b")
+RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+
+
+def resets_that_win(text: str) -> list[tuple[int, str]]:
+    """(line, selector) of each rule that colours an element under .ui with weight, outside :where()."""
+    # Comments blanked out, kept the same length so line numbers still match the file.
+    css = re.sub(r"/\*.*?\*/", lambda c: re.sub(r"[^\n]", " ", c.group(0)), text, flags=re.S)
+    found = []
+    for m in RULE.finditer(css):
+        selectors, body = m.group(1), m.group(2)
+        if not re.search(r"(?:^|;)\s*(?:color|background(?:-color)?)\s*:", body):
+            continue
+        for sel in re.sub(r":where\([^)]*\)", "", selectors.replace("\\n", " ")).split(","):
+            sel = sel.strip()
+            if ELEMENT_RESET.search(sel):
+                found.append((text.count("\n", 0, m.start()) + 1, sel[-80:]))
+    return found
+
+
 def check_file(path: Path) -> bool:
     text = path.read_text(encoding="utf-8")
     print(f"{path}")
@@ -740,6 +764,10 @@ def check_file(path: Path) -> bool:
     for m in NETWORK.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
         print(f"  ERROR line {line}: loads something from the network ({m.group(0)!r}); the page must be self-contained")
+        ok = False
+    for line, sel in resets_that_win(text):
+        print(f"  ERROR line {line}: `{sel}` sets a colour with more weight than a component's class (.btn-primary "
+              "loses to it, and the button takes its container's colour): put the selector inside :where()")
         ok = False
     qp = Questions()
     qp.feed(text)
