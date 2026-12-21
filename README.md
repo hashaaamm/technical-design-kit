@@ -55,6 +55,12 @@ BMAD's own documents (PRD, architecture, `DESIGN.md`, `EXPERIENCE.md`, epics and
 their inputs. For an AI agent system, design the agent graph with `design-langgraph` first and hand
 it to BMAD's architect; for anything else, draw from BMAD's documents once they are written.
 
+To hand the designs to BMAD's architect, the kit writes one brief for an agent to read
+(`brief_kit.py`; each design skill has its own `brief.py`): the names each design owns, what it
+settles, the open questions, and how to send a gap back to a design. After an epic, a story or a
+build changes what a design settles, the kit's Sync mode updates the designs from the change and
+makes the hub and the brief again, so the visual layer stays current.
+
 ## Settings
 
 One file sets how every design is made: `technical-design-kit.yaml`, at the root of the

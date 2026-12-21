@@ -1,6 +1,6 @@
 ---
 name: technical-design-kit
-description: Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, request flows, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, or to check that designs agree with each other. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code.
+description: Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, request flows, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, to check that designs agree with each other, to hand the designs to whoever writes the architecture next as one brief, or to bring the designs up to date after an epic, a story or a build changed what they settle. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code.
 argument-hint: "[what to design or document] [requirements: <paths>] [rules: <paths>] [designs: <existing design files>] [out: <hub file>] [bundle]"
 ---
 
@@ -18,7 +18,9 @@ contradictions between them on its home page.
 This skill does two jobs: it **conducts** (decides with the person which designs to make, and
 runs the skill for each), and it **composes** (builds the hub with
 [`build_kit.py`](build_kit.py) from [`hub.html`](hub.html)). [`contract.md`](contract.md) is what
-a design page must do to take part; [`verify_kit.py`](verify_kit.py) checks a kit before it is handed over.
+a design page must do to take part; [`verify_kit.py`](verify_kit.py) checks a kit before it is handed over;
+[`brief_kit.py`](brief_kit.py) writes the kit's combined hand-off brief for whoever writes the
+architecture next (step 7).
 
 Each design is made by a fresh sub-agent or session of its own, or inline in this session, as set with the model and effort in
 the settings file `technical-design-kit.yaml` ([`config.example.yaml`](config.example.yaml) is
@@ -49,13 +51,14 @@ installed is not offered; say which are missing. A design file of an unknown kin
 page does not speak the contract, can still be put in a kit: the hub frames it as it is and says
 so.
 
-## Three ways to run it
+## Four ways to run it
 
 | Mode | When | What happens |
 | --- | --- | --- |
 | **Design** | A system, or a new part of one, is being designed | Steps 1 to 6 |
 | **Document** | A repository exists and its design was never drawn | Steps 1 to 6, each member run in its reflect mode |
 | **Compose** | The design files exist; only the hub is wanted, or one changed | Steps 4 to 6 |
+| **Sync** | Work after the designs (an epic, a story, a build, a code review, a pull request) changed something a design settles | Step 8, then steps 4 to 7 |
 
 ## 1. Find the inputs, once
 
@@ -181,6 +184,78 @@ A finding is never settled by editing the hub, and never by guessing which desig
 
 **Publishing it**, wherever the person's agent can (an artifact, a hosted page), happens only when the person says yes: publish the hub and
 the design files together, as they are, and publish again from the repository after any change.
+
+## 7. Hand the designs to the architecture
+
+When the architecture (its decision record, its spine) is written after the designs, by BMAD's
+`bmad-agent-architect`, a tech lead or another planning tool, or the person asks for it, make the
+kit's brief beside the hub:
+`python3 -I <this skill's folder>/brief_kit.py <hub file> -o <name>-design-brief.md`.
+
+It is one Markdown file for an agent to read: how to use it, the form for sending a gap back, the
+designs, what the kit's cross-check found, the names more than one design uses and which design
+owns each, every open question, then each design's own brief (made by its skill's `brief.py`). It
+tells its reader to cite the designs' names, to decide what the designs leave to the
+architecture (non-functional requirements, security, observability, technology choices, cost,
+risks, the split into epics), and not to restate or redesign what they settle. It is a copy, never
+the source: it says so on its first line, is never edited, and is made again after any design
+changes, with `build_kit.py refresh`. It overwrites only a brief it wrote.
+
+In a BMAD project, offer to add it to the architect's `persistent_facts`
+(`_bmad/custom/bmad-agent-architect.toml`, as `"file:<path to the brief>"`), so the architect reads
+it in every session; that file is the person's, so only on their yes.
+
+**The way back.** The architect sends gaps in the brief's form: a design, the name it is about,
+the gap, why, and what it blocks. Each goes to that design's skill in its revise mode, as an open
+question first; once the person answers it, the design changes, and the hub and this brief are
+made again. Then check the architecture against the designs: build the hub again and read its
+findings, and search the architecture for each name the brief lists, so a name it changed or
+dropped is found.
+
+## 8. Keep the designs in step with the work
+
+The designs stay the visual layer of the system while it is built: when an epic, a story, a build,
+a code review or a pull request changes something a design settles, the design changes too, and so
+do the hub and the briefs. This is the Sync mode.
+
+1. **Read the change**: the diff, the pull request, or the story and what it says it changed. Ask
+   the person for it if none is named.
+2. **Find the designs it touches.** Make the kit's brief if there is none (step 7) and search the
+   change for every name it lists; a name found means its owning design is touched. Then by what
+   changed, whatever the names: a migration or a model file touches the database; a pipeline or
+   infrastructure file the release pipeline and the architecture; graph code the agent graph; a
+   new service, client, queue or route the architecture and the request flows through it; a
+   theme, a component or a screen the UI; a new step or decision in a process its flowchart.
+   Tell the person which designs, and why each.
+3. **Run each touched design's skill on its file**, in a fresh worker as in step 3, in its revise
+   mode, with the change as its input and the code as the fact for what was built. Where the code
+   does what the design decided, nothing changes. Where it adds what the design never had, the
+   design gains it, with the change cited in `sources`. Where it contradicts a decision, the
+   design is not quietly changed: the worker asks the person whether the design or the code is
+   right, and until they answer it is an open question and a row in "Differences found".
+4. **Remake** the hub (`build_kit.py refresh`), read its findings (step 5), and make the kit's
+   brief again (step 7) so the next agent reads the designs as they now are.
+5. **Tell the person** which designs changed and how, and what is now open.
+
+Nothing here edits application code, stories or the architecture: a change a design makes to
+another document goes in its "Document updates needed".
+
+**Running it after every change.** In a BMAD project, offer to add a cross-skill rule to
+`_bmad/custom/rules.toml`, so BMAD's build and review steps end by asking for it:
+
+```toml
+[[rules]]
+id = "design-kit-sync"
+match = "bmad-build*"
+
+[rules.workflow]
+on_complete = "If this work changed something the designs in {designs_folder} settle (a service, a table, an agent, a request, a process, the pipeline, a screen), run the technical-design-kit skill in its Sync mode with this change."
+```
+
+Put the designs folder in place of `{designs_folder}`, and add the same rule with `match =
+"bmad-code-review"` if the person wants it there too. Outside BMAD, the same sentence can go in the
+repository's own agent instructions (its `AGENTS.md` or `CLAUDE.md`). Either file is the person's:
+only on their yes.
 
 ## Adding a member
 

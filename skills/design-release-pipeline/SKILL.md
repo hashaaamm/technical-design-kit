@@ -16,9 +16,10 @@ arrows, which saves as an image), the whole route lane by lane, a view per pipel
 in front of what they guard, artifacts handed from job to job, a detail panel per box, one change
 followed step by step with the path lit (a failed check and a rollback included), which pipelines a
 changed file starts, and a table of what guards what; in light and dark themes, with nothing loaded
-from the network. That file is the design's single source of truth: no Markdown copy, no generator,
-nothing else to keep in step. [`schema.md`](schema.md) is the JSON's schema, and
-[`check_design.py`](check_design.py) checks a file against it.
+from the network. That file is the design's single source of truth: no hand-kept Markdown copy, no
+generator, nothing else to keep in step. [`schema.md`](schema.md) is the JSON's schema,
+[`check_design.py`](check_design.py) checks a file against it, and [`brief.py`](brief.py)
+generates from it the hand-off brief for whoever writes the architecture next (step 7).
 
 It assumes nothing about the project: not the CI system, not the cloud or the host, not the
 branching model, not a planning method, not where documents live. It carries no conventions of its
@@ -303,6 +304,20 @@ in numbers, what is open, and what the checks found. Anything the repository's o
 ask after a design step (a log entry, a commit, a pull request) follows those instructions, not
 this skill.
 
+**The hand-off brief.** When the architecture is written after this design (the pipeline is
+designed first, then handed to an architect: BMAD's `bmad-agent-architect`, a tech lead, another
+planning tool), or the person asks for it, make the brief:
+`python3 -I <this skill's folder>/brief.py <file> -o <name>-release-pipeline-brief.md`, beside the
+design file. Inside a design kit, the kit's combined brief is usually what is handed over instead.
+The brief is Markdown generated from the design: the names the design owns, what runs the
+pipelines, the route, the triggers, each pipeline with its jobs in order (what each needs, runs as,
+takes in and hands on, deploys, checks afterwards and does on a failure), the gates and who may
+pass them, the artifacts, the environments with promotion and rollback, the identities (names
+only), the steps by hand, the flows, the names it needs from other designs, and the build
+sections. It tells its reader to cite those names and to decide around the pipeline, not to
+restate it. It is a copy, never the source: it says so on its first line, is never edited, and is
+made again after every change to the design (it overwrites only a brief it wrote).
+
 **Publishing it**, wherever the person's agent can (an artifact, a hosted page), happens only when the person says yes to it. The published copy
 is a viewer: publish the repository file as it is, and after any later change publish again from
 the repository file. Never edit the published copy, and never treat it as the source.
@@ -352,8 +367,9 @@ the repository file. Never edit the published copy, and never treat it as the so
   names what they should be.
 - Write a secret value, a token, a key or a connection string anywhere, or ask for one: an
   identity is named, and what it may touch described.
-- Keep the design anywhere but the one HTML file: no Markdown copy, no second JSON file, no
-  generator. The checker is the only script, and it only reads.
+- Keep the design anywhere but the one HTML file: no hand-written Markdown copy, no second JSON
+  file, no generator of the design. The checker and `brief.py` are the only scripts; both only read
+  the design, and the brief is a generated copy, made again after every change.
 - Edit the page's script or styles inside a design file, or load anything from the network
   (fonts, scripts, images).
 - Put a convention in a design file as if it were part of the design, or carry one from another

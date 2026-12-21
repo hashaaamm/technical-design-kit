@@ -24,7 +24,10 @@ loaded from the network: every screen at a fit or at real size, alone in an Open
 along its main path, and a hand-off with a build brief per screen, the theme file and tokens to
 download, and the mapping to the library's components. That file is the design's single source of
 truth. [`schema.md`](schema.md) is the JSON's schema; [`pack.py`](pack.py) writes the file from a
-working folder and splits it back; [`check_design.py`](check_design.py) checks it.
+working folder and splits it back; [`check_design.py`](check_design.py) checks it; and
+[`brief.py`](brief.py) generates from it the hand-off brief for whoever writes the architecture or
+plans the build next (step 7). That brief is for a planning agent; the page's own Hand-off is for
+the developers who build the screens.
 
 It assumes nothing about the project: not the planning method, not the coding agent, not the
 component library. The skill ends at that file, checked and reviewed. It writes no application
@@ -254,8 +257,24 @@ Tell the person where the file is, how to open it (any browser, no network neede
 direction you recommend and why, what is still open, and what the checks and your review found.
 The person chooses a direction: on the page, "Choose this direction" copies a one-line instruction
 for them to paste to you. Record it as `meta.chosen` (step 8) and the page marks it and writes the
-hand-off for it. Anything the repository's own instructions ask after a design step (a log entry,
-a commit, a pull request) follows those instructions, not this skill.
+hand-off for it.
+
+**The hand-off brief.** When the architecture or the build plan is written after this design (by
+an architect: BMAD's `bmad-agent-architect`, a tech lead, another planning tool), or the person
+asks for it, make the brief:
+`python3 -I <this skill's folder>/brief.py <file> -o <name>-screens-brief.md`, beside the design
+file. Inside a design kit, the kit's combined brief is usually what is handed over instead. The
+brief is Markdown generated from the design: the screens it owns, the directions and which is
+chosen or recommended, the principles and their sources, the library and the product's own
+components with their rules, each screen's states and what leads to each, the tokens in short,
+what the screens need from other designs, and the build sections. It holds no markup, CSS or font
+data: that is the page's Hand-off, for the developers. It tells its reader to cite those names and
+to decide around the screens, not to restate them. It is a copy, never the source: it says so on
+its first line, is never edited, and is made again after every change to the design (it
+overwrites only a brief it wrote).
+
+Anything the repository's own instructions ask after a design step (a log entry, a commit, a pull
+request) follows those instructions, not this skill.
 
 **Publishing it** (wherever the person's agent can publish a page) happens only when the person
 says yes to it. The published page is a viewer: publish the repository file as it is, and after
@@ -281,8 +300,9 @@ treat it as the source.
 - Write application code, theme files or other documents: the hand-off says what they should
   hold, and the team writes them.
 - Keep the design anywhere but the one HTML file: the working folder is regenerated from it, and
-  no Markdown copy or second JSON file is a source. The page's downloads (theme file, tokens.json,
-  Markdown, build briefs) are copies for the team.
+  no hand-written Markdown copy or second JSON file is a source. The page's downloads (theme file,
+  tokens.json, Markdown, build briefs) and the brief `brief.py` writes are generated copies, made
+  again after every change.
 - Write the design file with your own generator, or hand-escape markup inside the JSON: `pack.py`
   does both directions.
 - Edit the page's script or styles inside a design file, or make the page load anything from the

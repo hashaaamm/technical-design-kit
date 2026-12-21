@@ -37,3 +37,9 @@ kind = "anytime"
 when = "The code exists and its design was never drawn."
 recommend = "technical-design-kit"
 why = "Its document mode reads the repository and draws what is built."
+
+[[routes]]
+kind = "implement"
+when = "An epic, a story, a build or a code review changed something a design settles: a service, a table, an agent, a request, a process, the pipeline or a screen."
+recommend = "technical-design-kit"
+why = "Its Sync mode finds the designs the change touches, updates them from what was built, asks about any contradiction, and remakes the hub and the brief."

@@ -13,9 +13,11 @@ This skill designs a database with a person and writes the result as **one HTML 
 the lists and decisions. The page draws an interactive diagram from the JSON (every entity with
 its fields, every relation with its cardinality, a view per domain, a detail panel per box and per
 line, flows lit on the diagram, and the schema in numbers) in light and dark themes, with nothing
-loaded from the network. That file is the design's single source of truth: no Markdown copy, no
-generator, nothing else to keep in step. [`schema.md`](schema.md) is the JSON's schema, and
-[`check_design.py`](check_design.py) checks a file against it.
+loaded from the network. That file is the design's single source of truth: no hand-kept Markdown
+copy, no generator, nothing else to keep in step. [`schema.md`](schema.md) is the JSON's schema,
+[`check_design.py`](check_design.py) checks a file against it, and [`brief.py`](brief.py)
+generates from it the hand-off brief for whoever writes the architecture or the code next
+(step 7).
 
 It assumes nothing about the project: not the engine, not the language, not a planning method, not
 where documents live. It carries no conventions of its own. What the design must follow comes from
@@ -229,6 +231,21 @@ numbers, what is open, and what the checks found. Anything the repository's own 
 after a design step (a log entry, a commit, a pull request) follows those instructions, not this
 skill.
 
+**The hand-off brief.** When the architecture is written after this design (a database is
+designed first, then handed to an architect: BMAD's `bmad-agent-architect`, a tech lead, another
+planning tool), or the person asks for it, make the brief:
+`python3 -I <this skill's folder>/brief.py <file> -o <name>-database-brief.md`, beside the design
+file. Inside a design kit, the kit's combined brief is usually what is handed over instead. The
+brief is Markdown generated from the design: the names the design owns, the store and its
+domains, every entity with every field, index, check and lifecycle, the stores outside the
+database, the relations, the queries, the flows, the names it uses in other designs, and the build
+sections. It tells its reader to cite those names and to decide around the schema, not to restate
+it. It is a copy, never the source: it says so on its first line, is never edited, and is made
+again after every change to the design (it overwrites only a brief it wrote). In a BMAD project,
+offer to add it to the architect's `persistent_facts` (in
+`_bmad/custom/bmad-agent-architect.toml`), so the architect reads it in every session; that file
+is the person's, so only on their yes.
+
 **Publishing it**, wherever the person's agent can (an artifact, a hosted page), happens only when the person says yes to it. The published copy
 is a viewer: publish the repository file as it is, and after any later change publish again from
 the repository file. Never edit the published copy, and never treat it as the source.
@@ -272,8 +289,9 @@ the repository file. Never edit the published copy, and never treat it as the so
 - Guess an answer the person, the requirements or the code have not given: it is an open
   question.
 - Write models, migrations, SQL or other documents: the design names what they should say.
-- Keep the design anywhere but the one HTML file: no Markdown copy, no second JSON file, no
-  generator. The checker is the only script, and it only reads.
+- Keep the design anywhere but the one HTML file: no hand-written Markdown copy, no second JSON
+  file, no generator of the design. The checker and `brief.py` are the only scripts; both only
+  read the design, and the brief is a generated copy, made again after every change.
 - Edit the page's script or styles inside a design file, or load anything from the network
   (fonts, scripts, images).
 - Put a convention in a design file as if it were part of the design, or carry one from another
