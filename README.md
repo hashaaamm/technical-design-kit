@@ -12,14 +12,15 @@ Code, Cursor and others. Nothing in it depends on one stack or one vendor.
 | `technical-design-kit` | Proposes which designs a project needs, runs each one in a fresh worker, then builds the hub: one page that frames every design, links what they share by name, and lists open questions and contradictions |
 | `design-architecture` | The parts, where they run, what they talk to, the trust boundaries |
 | `design-database` | Tables, relations, keys, indexes, queries |
-| `design-langgraph` | An agent graph: nodes, state, routing, tools, and a generated hand-off brief for whoever writes the architecture next |
+| `design-langgraph` | An agent graph: nodes, state, routing, tools |
 | `design-request-flow` | How one request travels: who calls whom, in time order, with failure paths (a sequence diagram) |
 | `design-flowchart` | A process: steps, decisions, ends |
 | `design-release-pipeline` | How a change travels from a commit to production |
 | `design-ui` | How the screens will look: example UIs drawn from your UX guideline in your own fonts, colours and component library, two or three directions to compare, and the build instructions generated from what is shown |
 
 Each skill is a folder with its instructions (`SKILL.md`), the data shape (`schema.md`), a page
-template with an example (`template.html`) and a checker (`check_design.py`). The checkers, the
+template with an example (`template.html`), a checker (`check_design.py`) and a brief
+(`brief.py`) that writes the design as Markdown for an agent to read. The checkers, the
 hub builder and the other scripts need only Python 3, no packages. A design is one HTML file with its data inside
 it; nothing is fetched when it is opened.
 
@@ -39,27 +40,15 @@ Cursor: the manifest is `.cursor-plugin/plugin.json`; the skills are in `skills/
 Any other agent: copy the folders in `skills/` to wherever your agent reads skills from, and keep
 them side by side, since the hub builder and the verifier find the design skills beside them.
 
-BMAD: the kit is also a BMad module, with the code `design`. Add it, then ask `bmad` to set it up:
+## With or without BMAD
 
-```
-npx skills add hashaaamm/technical-design-kit/skills --skill '*'
-```
+The kit works on its own, in any project. It also works with
+[BMAD](https://docs.bmad-method.org) as its visual layer: BMAD's agents write the PRD, UX,
+architecture, epics and stories; the kit draws the designs, hands them to BMAD's architect as one
+brief, takes the gaps back, and keeps the designs current while the work is built.
 
-```
-bmad setup design
-```
-
-Setup asks where design pages go and how each design is made, and keeps the answers in
-`_bmad/config.toml`; a `technical-design-kit.yaml` still wins over them. The skills then read
-BMAD's own documents (PRD, architecture, `DESIGN.md`, `EXPERIENCE.md`, epics and stories) as
-their inputs. For an AI agent system, design the agent graph with `design-langgraph` first and hand
-it to BMAD's architect; for anything else, draw from BMAD's documents once they are written.
-
-To hand the designs to BMAD's architect, the kit writes one brief for an agent to read
-(`brief_kit.py`; each design skill has its own `brief.py`): the names each design owns, what it
-settles, the open questions, and how to send a gap back to a design. After an epic, a story or a
-build changes what a design settles, the kit's Sync mode updates the designs from the change and
-makes the hub and the brief again, so the visual layer stays current.
+**How to set it up, which comes first, and how the two stay in step:
+[docs/bmad.md](docs/bmad.md).**
 
 ## Settings
 
