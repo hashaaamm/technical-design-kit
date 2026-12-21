@@ -17,7 +17,7 @@ only. For each file it:
   with no failure path, a call that waits and whose answer is not drawn, a call sent again on
   failure with nothing that makes a second copy safe, a call that waits longer than the call it
   is made inside, a frame with nothing in it;
-- checks what a design kit needs: meta.kind is "request-flow" (the older "sequence" is still read), and every links entry names a kind
+- checks what a design kit needs: meta.kind is "request-flow", and every links entry names a kind
   of design and a name;
 - checks the page loads nothing from the network, and warns when the template's placeholder
   words are still in the file.
@@ -42,8 +42,7 @@ SCEN_KINDS = {"main", "alternative", "failure"}
 FRAME_KINDS = {"alt", "opt", "loop", "par", "break", "critical", "tx"}
 DETAILS = {"full", "labels", "calls"}
 KIND = "request-flow"  # meta.kind: what a design kit's hub reads to know which page this is
-OLD_KIND = "sequence"  # what this kind was called before; still read, with a warning
-LINK_KINDS = {"database", "langgraph", "architecture", "flowchart", "release-pipeline", "request-flow", "sequence"}
+LINK_KINDS = {"database", "langgraph", "architecture", "flowchart", "release-pipeline", "request-flow"}
 BRANCH_WORD = {"alt": "else", "par": "and"}
 NETWORK = re.compile(
     r"""(?:src|href)\s*=\s*["']?(?:https?:)?//|@import|url\(\s*["']?(?:https?:)?//|\bfetch\(|\bnew\s+XMLHttpRequest""",
@@ -327,8 +326,6 @@ def check_design(d: object) -> tuple[Report, dict]:
     meta, docs, parts = d.get("meta"), d.get("docs", {}), d.get("participants")
     if not isinstance(meta, dict) or not isinstance(meta.get("title"), str):
         r.err("meta", "needs an object with a title")
-    elif meta.get("kind") == OLD_KIND:
-        r.warn("meta", f"kind {OLD_KIND!r} is this kind's older name: change it to {KIND!r}")
     elif meta.get("kind") != KIND:
         r.err("meta", f"kind must be {KIND!r} (it is {meta.get('kind')!r}): a design kit reads it to know what this page is")
     if not isinstance(docs, dict) or not all(isinstance(v, str) for v in docs.values()):

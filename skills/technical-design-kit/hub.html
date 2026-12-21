@@ -336,7 +336,6 @@ td .where button { font: inherit; font-size: 12px; color: var(--accent); backgro
     return null;
   }
   function owners(name, kind) {
-    if (kind === "sequence") kind = "request-flow"; /* the kind's older name, still read in links */
     return NAMES.filter(function (n) { return n.name === name && (!kind || (BY[n.design] && BY[n.design].kind === kind)); });
   }
   window.addEventListener("message", function (ev) {

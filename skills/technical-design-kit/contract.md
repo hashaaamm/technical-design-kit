@@ -8,7 +8,7 @@ its `template.html` (the block headed "In a design kit" at the end of its script
 ## 1. Say what it is
 
 `meta.kind` in the design-data JSON is required and fixed per skill: `architecture`, `database`,
-`langgraph`, `request-flow` (formerly `sequence`, still read), `flowchart`, `release-pipeline`. The skill's checker reports an error
+`langgraph`, `request-flow`, `flowchart`, `release-pipeline`. The skill's checker reports an error
 when it is missing or different, and the template's placeholder carries it.
 
 ## 2. Own names, and write them as the code does

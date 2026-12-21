@@ -32,7 +32,7 @@ branches, an optional part, a loop, parts that run at the same time, or one tran
 
 | Key | Shape | Drawn as |
 | --- | --- | --- |
-| `kind` | `"request-flow"` | Required, always this value (a file with the older `"sequence"` still opens, with a warning): what a design kit's hub reads to know which page this is |
+| `kind` | `"request-flow"` | Required, always this value: what a design kit's hub reads to know which page this is |
 | `eyebrow` | string | The small line above the title |
 | `title` | string | The page title (and the browser tab's) |
 | `lede` | string | The paragraph under the title |
@@ -169,7 +169,7 @@ A design file can stand alone, or be framed by the hub page of the `technical-de
 which shows several designs under one navigation bar, links what they share by name and
 cross-checks them. Opened alone, the page behaves exactly as described above.
 
-**Kind.** `meta.kind` is `"request-flow"`. The kit and the checker still read the older `"sequence"`.
+**Kind.** `meta.kind` is `"request-flow"`.
 
 **Names this design owns.** Nothing a request-flow design names is its own alone: it draws things
 other designs define, so its names must match theirs.

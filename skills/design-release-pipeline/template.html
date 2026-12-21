@@ -3362,7 +3362,7 @@ body.in-kit #theme { display: none; }
     return '<div class="kindrow"><span class="chip k-' + kind + '">' + esc(KIND_NAMES[kind]) + "</span>" + (extra || "") + (it.status ? '<span class="chip ' + esc(it.status) + '">' + esc(it.status) + "</span>" : "") + refs(it.refs) + "</div><h3>" + esc(it.name || it.title || "") + "</h3>" +
       (it.oneLine ? '<p class="desc"><b>' + fmt(it.oneLine) + "</b></p>" : "") + (it.desc ? '<p class="desc">' + fmt(it.desc) + "</p>" : "");
   }
-  var KIT_KINDS = { database: "Database", langgraph: "Agent graph", architecture: "Architecture", "request-flow": "Request flow", sequence: "Request flow", flowchart: "Flowchart", "release-pipeline": "Release pipeline" };
+  var KIT_KINDS = { database: "Database", langgraph: "Agent graph", architecture: "Architecture", "request-flow": "Request flow", flowchart: "Flowchart", "release-pipeline": "Release pipeline" };
   /* what this thing is in another design: a button when a hub frames the page, a plain chip when it is opened alone */
   function kitLinks(it) {
     var rows = arr(it.links).map(function (l) {
