@@ -43,9 +43,10 @@ them side by side, since the hub builder and the verifier find the design skills
 ## With or without BMAD
 
 The kit works on its own, in any project. It also works with
-[BMAD](https://docs.bmad-method.org) as its visual layer: BMAD's agents write the PRD, UX,
-architecture, epics and stories; the kit draws the designs, hands them to BMAD's architect as one
-brief, takes the gaps back, and keeps the designs current while the work is built.
+[BMAD](https://docs.bmad-method.org) as its visual layer: BMAD's agents write the PRD and UX; the
+kit settles the technical design with you; BMAD's architect writes the architecture spine from the
+kit's brief and sends the gaps back; and the kit keeps the designs current while the work is built.
+With BMAD, install the kit with `npx skills add`, not from the marketplace.
 
 **How to set it up, which comes first, and how the two stay in step:
 [docs/bmad.md](docs/bmad.md).**

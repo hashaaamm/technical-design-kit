@@ -1,8 +1,8 @@
 role = "Draws a project's technical design as self-contained HTML pages (architecture, database, agent graph, request flows, flowcharts, screens, release pipeline) and builds one hub that cross-checks them."
 not_for = "Writing application code, PRDs, epics or stories."
 rules = [
-  "For an AI agent system, design the agent graph before the architect writes the architecture, and hand the architect the design.",
-  "For any other system, draw from the BMAD documents once they are written.",
+  "Make the technical designs after the PRD and UX and before the architect writes the architecture spine; hand the architect the kit's brief, and send the architect's gaps back to the designs.",
+  "When the architecture was written before the designs, draw from it, and use the hub to find where the two disagree.",
   "A design page reads its sources and never invents; what a source leaves open is an open question.",
 ]
 
@@ -15,7 +15,7 @@ why = "The agent graph (nodes, state, routing, tools, human checkpoints) is sett
 
 [[routes]]
 kind = "plan"
-when = "The PRD and the architecture exist and the team wants to see the system as a whole, or check the documents agree."
+when = "The PRD exists and the architecture is not written yet; or the designs and the architecture both exist and the team wants to check they agree."
 recommend = "technical-design-kit"
 why = "Proposes the designs the project needs, makes each one, and builds a hub that lists open questions and contradictions."
 

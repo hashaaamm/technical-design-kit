@@ -2,8 +2,9 @@
 
 The kit works on its own, in any project, with any coding agent that reads skills. BMAD (the BMad
 Method) is optional. With BMAD, the kit becomes its visual layer: BMAD's agents write the
-documents (PRD, UX, architecture, epics and stories), the kit draws the designs as pages people can
-open and argue with, and the two stay in step from planning through the build.
+PRD and the UX; the kit settles the technical design with you, as pages people can open and argue
+with; BMAD's architect writes the architecture spine around those designs; and the two stay in step
+through epics, stories and the build.
 
 Nothing here changes BMAD's own files. The kit reads BMAD's documents and settings, and hooks into
 BMAD's agents only through override files in `_bmad/custom/`, which are yours and are written only
@@ -14,15 +15,28 @@ when you say yes.
 
 ## Install
 
-Add the skills, then ask BMAD's own agent, `bmad`, to set the module up:
+**With BMAD, install everything into the project with `npx skills add`, not from the Claude
+marketplace.** BMAD's setup finds a module among the skills installed into the project
+(`.claude/skills/` for Claude Code, `.agents/skills/` for most other agents); a marketplace plugin
+lives in the agent's own plugin folder, where BMAD most likely does not look (**unverified**).
+Installing both ways lists every skill twice. Without BMAD, the marketplace is the easiest way:
+see the main README.
 
-```
-npx skills add hashaaamm/technical-design-kit/skills --skill '*'
-```
+1. Install BMAD in the project, following its own install guide (docs.bmad-method.org).
+2. Add the kit to the same project:
 
-```
-bmad setup design
-```
+   ```
+   npx skills add hashaaamm/technical-design-kit/skills --skill '*'
+   ```
+
+3. Ask BMAD's own agent, `bmad`, to set the module up:
+
+   ```
+   bmad setup design
+   ```
+
+Installing BMAD first only matters for setup. It does not decide what you work on first: once both
+are installed, any design skill can run at any time (see "Which comes first").
 
 The kit is a BMad module with the code `design`. Its record is `skills/bmod-design/` ("bmod" is
 BMAD's name for a module, and `bmod.toml` its manifest; the `bmad-` prefix is reserved for BMAD's
@@ -42,25 +56,33 @@ set one skill apart from the others (see the main README).
 
 ## Which comes first
 
-**An AI agent system: design first, then BMAD's architect.** An agent graph (its nodes, state,
-routing, tools and the points where a person answers) is settled best as a design, not in prose.
+**The designs come before BMAD's architecture spine.** BMAD writes the product side; the kit
+settles the technical design with you, as designs you can see and argue with; then BMAD's
+architect writes the spine around what you decided, and asks about the gaps.
 
-1. PRD with BMAD's product manager.
-2. UX with BMAD's UX designer, then `design-ui` to draw the screens from `DESIGN.md` and
-   `EXPERIENCE.md`.
-3. `design-langgraph` and `design-architecture` together, then `design-database`, then
-   `design-request-flow` for the requests that matter, `design-flowchart` for real business
-   processes, and a first draft of `design-release-pipeline`. Or ask `technical-design-kit` to
-   propose and run them in order.
-4. The hub (`technical-design-kit`): it cross-checks the designs and lists open questions and
-   contradictions. Settle those first.
-5. The kit's brief, handed to BMAD's architect (below). The architect writes the architecture
-   spine around the designs and sends gaps back.
-6. Epics and stories with BMAD's product owner.
+1. **PRD** with BMAD's product manager.
+2. **UX** with BMAD's UX designer, then `design-ui` to draw the screens from `DESIGN.md` and
+   `EXPERIENCE.md` (or before, to compare two or three visual directions).
+3. **The technical designs**, with the PRD as their requirements. Ask `technical-design-kit` to
+   propose and run them in order, or run them one by one:
+   - `design-architecture`: the parts, where they run, what they talk to, the boundaries;
+   - `design-langgraph`, for an AI agent system, together with the architecture;
+   - `design-database`: what is stored;
+   - `design-request-flow`: the requests that matter, with their timeouts, retries and failures;
+   - `design-flowchart`: real business processes (an approval, an onboarding, a refund);
+   - `design-release-pipeline`: a first draft; finish it after the spine, since it depends on
+     hosting and security decisions.
+4. **The hub**, built by the kit: it cross-checks the designs and lists open questions and
+   contradictions. Settle those before the architect starts.
+5. **The architecture spine** with BMAD's architect, from the kit's brief (below). The architect
+   records the designs as decisions, decides what they leave open, and sends gaps back.
+6. **The designs again**, for each gap; then the hub and the brief are made again.
+7. **Epics and stories** with BMAD's product owner, from the spine.
+8. **The build**, with the kit's Sync mode after each story or review, so the designs stay current.
 
-**Any other system: BMAD first, then draw.** BMAD writes the PRD, UX and architecture; the design
-skills draw from those documents (they find them under BMAD's output folder) and the hub checks
-that they agree.
+**When the architecture already exists** (an architect wrote it before the kit was added, or the
+system is built), turn it around: the design skills draw from BMAD's documents, or from the code
+in their reflect mode, and the hub shows where the documents and the designs disagree.
 
 ## Handing the designs to BMAD's architect
 
