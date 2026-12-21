@@ -35,8 +35,61 @@ see the main README.
    bmad setup design
    ```
 
+4. Ask your agent to connect the kit to BMAD:
+
+   ```
+   connect the design kit to BMAD
+   ```
+
+   This is what makes BMAD follow the design-first order (next section).
+
 Installing BMAD first only matters for setup. It does not decide what you work on first: once both
 are installed, any design skill can run at any time (see "Which comes first").
+
+## What setup does, and what Connect adds
+
+`bmad setup design` registers the kit with BMAD: it reads the kit's module record, asks the four
+questions below, saves the answers in `_bmad/config.toml`, and tells BMAD's own agent, `bmad`, when
+to suggest each design skill. It does **not** change BMAD's other agents: without Connect, the
+architect writes the spine from the PRD alone and never looks for the designs.
+
+Connect is the kit's step that changes that. BMAD lets a project change its agents with small
+customization files in `_bmad/custom/`, read every time an agent starts and kept on update. The kit
+adds a few lines to four of them:
+
+| File | Agent or step | What the kit's lines do |
+| --- | --- | --- |
+| `bmad-agent-pm.toml` | The PM | When the PRD is done, point to the technical designs before the architecture |
+| `bmad-agent-ux-designer.toml` | The UX designer | When `DESIGN.md` and `EXPERIENCE.md` are written, offer `design-ui`, then point to the technical designs |
+| `bmad-agent-architect.toml` | The architect | Read the kit's brief in every session; with no brief, ask for the designs first; record the designs as decisions; send gaps back instead of redesigning |
+| `rules.toml` | BMAD's build and code review | After a build, run the kit's Sync mode when the work changed what a design settles; after a review, offer it |
+
+How it does it:
+
+- It shows you every change first and writes only on your yes.
+- It asks whether it is for the whole team (`<agent>.toml`, committed) or for you only
+  (`<agent>.user.toml`, kept out of version control).
+- It merges into files you already have and never drops your own lines. Every line it adds starts
+  with `[design-kit]`, so it can find them again.
+- Where BMAD's `/bmad-customize` is installed, it can let that write the files, since it knows each
+  agent's exact format.
+
+Two more, with the same sentence style:
+
+- `check the design kit's BMAD connection`: says which of the four are in place and current, and
+  what would stop them (a personal file that overrides the team's, a missing brief). Writes
+  nothing.
+- `disconnect the design kit from BMAD`: removes only the kit's lines.
+
+Run Connect again after the brief is renamed or the designs folder moves; it replaces its own lines
+rather than adding them twice.
+
+These are instructions an agent follows, not a lock: they keep a team on the order, and a person can
+still tell an agent to skip a step.
+
+The four overrides, word for word, are in
+[`skills/technical-design-kit/bmad-connect.md`](../skills/technical-design-kit/bmad-connect.md), to
+add them by hand or check what Connect wrote.
 
 The kit is a BMad module with the code `design`. Its record is `skills/bmod-design/` ("bmod" is
 BMAD's name for a module, and `bmod.toml` its manifest; the `bmad-` prefix is reserved for BMAD's
@@ -97,17 +150,9 @@ designs, what the cross-check found, the names several designs share and which d
 every open question, then each design's own brief. Each design skill also has its own `brief.py`
 for a single design.
 
-To have the architect (`bmad-agent-architect`) read it in every session, add it to the
-architect's persistent facts, in `_bmad/custom/bmad-agent-architect.toml`:
-
-```toml
-[agent]
-persistent_facts = ["file:{project-root}/_bmad-output/designs/<name>-design-brief.md"]
-```
-
-**Unverified:** the table the key sits under. BMAD's docs name `persistent_facts` for agents but do
-not show this file in full; check it against the architect's own `customize.toml`, or let
-`/bmad-customize` write it.
+Once the kit is connected, the architect (`bmad-agent-architect`) reads the brief in every
+session: Connect adds it to the architect's `persistent_facts`. Make the brief again after any
+design changes; the architect then reads the new one.
 
 The brief tells the architect to cite the designs' names, to decide what they leave open
 (non-functional requirements, security, observability, technology choices, cost, risks, the split
@@ -135,19 +180,8 @@ When an epic, a story, a build or a code review changes something a design settl
 finds the designs the change touches, updates them from what was built, asks you about anything
 that contradicts a decision, and rebuilds the hub and the brief.
 
-To have BMAD ask for it after every build, add a rule to `_bmad/custom/rules.toml`:
-
-```toml
-[[rules]]
-id = "design-kit-sync"
-match = "bmad-build*"
-
-[rules.workflow]
-on_complete = "If this work changed something the designs in _bmad-output/designs settle (a service, a table, an agent, a request, a process, the pipeline, a screen), run the technical-design-kit skill in its Sync mode with this change."
-```
-
-Add the same rule with `match = "bmad-code-review"` to run it after reviews too. **Unverified:**
-that `on_complete` applies to BMAD's build skills as matched here.
+Once the kit is connected, BMAD's build step ends by running it when the work changed what a
+design settles, and code review offers it. Without Connect, ask for it yourself after each story.
 
 ## Without BMAD
 
@@ -161,10 +195,13 @@ Everything above works without BMAD, by hand or through your agent:
 
 ## Still to check in a real BMAD install
 
+- That BMAD's agents read the kit's lines from `_bmad/custom/` as written: the `[agent]` table in
+  the three agent files is the likely shape, since BMAD's docs name the keys but do not show an
+  agent's file in full, and that `on_complete` applies to `bmad-build*` and `bmad-code-review`.
 - That `bmad setup design` accepts the skill name `technical-design-kit` (BMAD names a module's
   skills after its code; this one predates the module).
 - The file names BMAD's architect and product owner write, so the skills find them without being
   told.
 - The format of an agent menu shortcut, to add a "draw it" entry to the architect's and UX
   designer's menus.
-- The two **unverified** points above.
+- Whether BMAD looks for modules in a marketplace plugin folder (**unverified** above).

@@ -1,6 +1,6 @@
 ---
 name: technical-design-kit
-description: Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, request flows, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, to check that designs agree with each other, to hand the designs to whoever writes the architecture next as one brief, or to bring the designs up to date after an epic, a story or a build changed what they settle. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code.
+description: Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, request flows, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, to check that designs agree with each other, to hand the designs to whoever writes the architecture next as one brief, to bring the designs up to date after an epic, a story or a build changed what they settle, or to connect the kit to BMAD's agents (or check or undo that) so BMAD follows the design-first order. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code.
 argument-hint: "[what to design or document] [requirements: <paths>] [rules: <paths>] [designs: <existing design files>] [out: <hub file>] [bundle]"
 ---
 
@@ -51,7 +51,7 @@ installed is not offered; say which are missing. A design file of an unknown kin
 page does not speak the contract, can still be put in a kit: the hub frames it as it is and says
 so.
 
-## Four ways to run it
+## Five ways to run it
 
 | Mode | When | What happens |
 | --- | --- | --- |
@@ -59,6 +59,7 @@ so.
 | **Document** | A repository exists and its design was never drawn | Steps 1 to 6, each member run in its reflect mode |
 | **Compose** | The design files exist; only the hub is wanted, or one changed | Steps 4 to 6 |
 | **Sync** | Work after the designs (an epic, a story, a build, a code review, a pull request) changed something a design settles | Step 8, then steps 4 to 7 |
+| **Connect** | A BMAD project: make BMAD's agents follow the design-first order, check that they do, or undo it | Step 9 |
 
 ## 1. Find the inputs, once
 
@@ -201,9 +202,8 @@ risks, the split into epics), and not to restate or redesign what they settle. I
 the source: it says so on its first line, is never edited, and is made again after any design
 changes, with `build_kit.py refresh`. It overwrites only a brief it wrote.
 
-In a BMAD project, offer to add it to the architect's `persistent_facts`
-(`_bmad/custom/bmad-agent-architect.toml`, as `"file:<path to the brief>"`), so the architect reads
-it in every session; that file is the person's, so only on their yes.
+In a BMAD project, the architect reads it in every session once the kit is connected (step 9);
+if it is not, offer to connect it. Those files are the person's, so only on their yes.
 
 **The way back.** The architect sends gaps in the brief's form: a design, the name it is about,
 the gap, why, and what it blocks. Each goes to that design's skill in its revise mode, as an open
@@ -240,8 +240,8 @@ do the hub and the briefs. This is the Sync mode.
 Nothing here edits application code, stories or the architecture: a change a design makes to
 another document goes in its "Document updates needed".
 
-**Running it after every change.** In a BMAD project, offer to add a cross-skill rule to
-`_bmad/custom/rules.toml`, so BMAD's build and review steps end by asking for it:
+**Running it after every change.** In a BMAD project, Connect (step 9) adds this rule; to add
+it alone, offer it for `_bmad/custom/rules.toml`, so BMAD's build steps end by asking for it:
 
 ```toml
 [[rules]]
@@ -249,13 +249,54 @@ id = "design-kit-sync"
 match = "bmad-build*"
 
 [rules.workflow]
-on_complete = "If this work changed something the designs in {designs_folder} settle (a service, a table, an agent, a request, a process, the pipeline, a screen), run the technical-design-kit skill in its Sync mode with this change."
+on_complete = "[design-kit] If this work changed something the designs in {designs_folder} settle (a service, a table, an agent, a request, a process, the pipeline, a screen), run the technical-design-kit skill in its Sync mode with this change."
 ```
 
 Put the designs folder in place of `{designs_folder}`, and add the same rule with `match =
 "bmad-code-review"` if the person wants it there too. Outside BMAD, the same sentence can go in the
 repository's own agent instructions (its `AGENTS.md` or `CLAUDE.md`). Either file is the person's:
 only on their yes.
+
+## 9. Connect the kit to BMAD's agents
+
+In a BMAD project (a `_bmad/` folder at the repository root), BMAD's agents do not know the kit
+exists: `bmad setup design` registers it and saves its settings, but leaves the PM, the UX designer
+and the architect as they were. Connecting adds a few lines to their customization files in
+`_bmad/custom/`, so they follow the design-first order: the PRD, the UX and the screens, the
+technical designs, then the architecture spine from the kit's brief, with gaps sent back, and Sync
+during the build. [`bmad-connect.md`](bmad-connect.md) holds the four overrides, word for word,
+and what BMAD's documentation does and does not confirm about them.
+
+**Connect** (the person asks to connect the kit to BMAD, or to make BMAD follow the order):
+
+1. Find `_bmad/`. With none, say BMAD is not set up here and stop. Read the designs folder
+   (`modules.design.designs_folder`, as in "How it runs"); if `bmad setup design` was never run,
+   say so, and offer to go on with the default folder or to run setup first.
+2. Find the kit's brief in that folder (step 7); with none yet, use the name it will have, and
+   say the architect will be told to wait for it.
+3. Ask once: for the whole team (`_bmad/custom/<skill>.toml`, committed with the repository) or
+   for this person only (`<skill>.user.toml`, kept out of version control).
+4. Read each of the four files as it is now. Fill in the overrides from `bmad-connect.md`, and
+   merge them in: keep every line already there, add the kit's lines to a list rather than
+   replace it, and replace only the kit's own earlier lines (they start with `[design-kit]`; its
+   rules have ids starting `design-kit-`). Never drop or rewrite a line the kit did not write.
+5. Show the person each file's change, and write only on their yes. Where `/bmad-customize` is
+   installed, offer to let it write them from these lines, since it knows each agent's own shape.
+6. Check, below, and tell the person what is connected and what it does: which agent now does
+   what, and that these are instructions an agent follows, not a lock.
+
+**Check** (the person asks whether the kit is connected, or why an agent skipped the designs):
+read the four files and report, for each, whether the kit's lines are there and current (the
+designs folder and the brief's name they name still exist), and anything that would stop them: a
+`.user.toml` that overrides the team's file, a brief that is missing. Write nothing.
+
+**Disconnect** (the person asks to undo it): remove the lines that start with `[design-kit]` and
+the rules whose ids start `design-kit-`, and a `persistent_facts` entry naming the kit's brief;
+leave everything else. Delete a file only if the kit's lines were all it held. Show the change and
+write only on a yes.
+
+Run Connect again after the brief is renamed or the designs folder moves. It is safe to run twice:
+the kit's lines are replaced, not added again.
 
 ## Adding a member
 

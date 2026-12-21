@@ -46,7 +46,9 @@ The kit works on its own, in any project. It also works with
 [BMAD](https://docs.bmad-method.org) as its visual layer: BMAD's agents write the PRD and UX; the
 kit settles the technical design with you; BMAD's architect writes the architecture spine from the
 kit's brief and sends the gaps back; and the kit keeps the designs current while the work is built.
-With BMAD, install the kit with `npx skills add`, not from the marketplace.
+With BMAD, install the kit with `npx skills add`, not from the marketplace, then run
+`bmad setup design` and ask your agent to "connect the design kit to BMAD", so BMAD's agents
+follow that order.
 
 **How to set it up, which comes first, and how the two stay in step:
 [docs/bmad.md](docs/bmad.md).**
