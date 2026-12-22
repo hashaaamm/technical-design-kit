@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(gh pr merge *)",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/skills/learn-from-pr/hook.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
