@@ -105,6 +105,12 @@ and run the whole kit on the templates (`python3 -I scripts/check_release.py --s
 installs BMAD in a scratch folder and runs its manifest validator on the module record. Tool
 versions are pinned exactly and raised only on purpose.
 
+After a merge made through Claude Code, the `learn-from-pr` skill (`.claude/skills/learn-from-pr/`)
+looks at what the pull request needed after its first version. It opens one small PR when a rule,
+guide or test is worth adding, and otherwise leaves a short comment. Its
+[hook guide](.claude/skills/learn-from-pr/hook-guide.md) says how to force it, or turn it off. It is
+for work on this repository and is not part of the kit.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). The product marks in the example pages are excluded, as above.
