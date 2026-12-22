@@ -7,9 +7,7 @@ pages you can open, click through and argue with. It also documents a system tha
 Made to run with any coding agent that reads agent skills (a folder with a `SKILL.md`): Claude
 Code, Cursor and others. Nothing in it depends on one stack or one vendor.
 
-[![Watch the demo video: a 93-second tour of the kit](assets/demo-poster.jpg)](https://github.com/hashaaamm/technical-design-kit/releases/download/demo-video/technical-design-kit-demo.mp4)
-
-*Click the picture to download the demo video (MP4, 93 seconds, 6 MB).*
+https://github.com/user-attachments/assets/e44a6e84-2684-4f86-b0c7-bc7bfcd01578
 
 | Skill | What it makes |
 | --- | --- |
