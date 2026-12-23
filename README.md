@@ -52,8 +52,8 @@ them side by side, since the hub builder and the verifier find the design skills
 ## After you build
 
 This kit is for before you build. To learn from what you merged, see
-[review-loop-kit](https://github.com/hashaaamm/review-loop-kit): `learn-from-pr`, which used to be here, and a
-retrospective over many pull requests.
+[review-loop-kit](https://github.com/hashaaamm/review-loop-kit): `capture-lessons` (it was here as
+`learn-from-pr`) and a retrospective over many pull requests.
 
 ## With or without BMAD
 
