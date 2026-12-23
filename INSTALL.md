@@ -71,7 +71,7 @@ npx -y skills add hashaaamm/technical-design-kit/skills --skill '*'
 
 If it asks which agent, or installs for the wrong one, add `-a <your tool>` (step 1.4).
 
-Check: the output says `Installed 9 skills` (or lists nine), and none is reported as skipped. The
+Check: the output says `Installed 10 skills` (or lists ten), and none is reported as skipped. The
 skills are in `.agents/skills/<name>` with links from your tool's folder (for Claude Code,
 `.claude/skills/`). Then run one checker to prove the scripts work:
 
@@ -113,7 +113,7 @@ Check: BMAD's skills are in your tool's skills folder (`bmad`, `bmad-agent-pm`,
 npx -y skills add hashaaamm/technical-design-kit/skills --skill '*'
 ```
 
-Check: as in A1. All nine skills installed, none skipped, `bmod-design` among them (it is BMAD's
+Check: as in A1. All ten skills installed, none skipped, `bmod-design` among them (it is BMAD's
 record of the kit).
 
 **B3. Register the kit with BMAD.** Use BMAD's own `bmad` skill and ask it to run
@@ -165,7 +165,7 @@ Tell the person:
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
-| `npx skills add` installs fewer than nine skills, or says a skill was skipped | An old copy of the kit, or a skill file it cannot read | Show the output to the person; check the kit's repository for a newer version; do not copy files by hand |
+| `npx skills add` installs fewer than ten skills, or says a skill was skipped | An old copy of the kit, or a skill file it cannot read | Show the output to the person; check the kit's repository for a newer version; do not copy files by hand |
 | `npx: command not found` | Node.js is missing | Step 2: tell the person how to install Node.js, and stop |
 | `Python 3.11+ is required` from a BMAD script | BMAD's scripts run on the system Python | Run them with `uv run`, as BMAD does; if `uv` is missing, step 2 |
 | `uv: command not found` | `uv` is missing | Step 2 |
