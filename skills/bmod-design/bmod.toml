@@ -11,7 +11,6 @@ skills = [
   "design-flowchart",
   "design-ui",
   "design-release-pipeline",
-  "learn-from-pr",
 ]
 pre_install_message = ""
 post_install_message = "The design kit is installed. It draws a system's technical design as pages you can open, before BMAD's architect writes the architecture spine. Optional: if you want BMAD's PM, UX designer and architect to follow that order, you can ask your agent to connect the design kit to BMAD; it shows each change to _bmad/custom/ and writes only on your yes. Guide: https://github.com/hashaaamm/technical-design-kit/blob/main/docs/bmad.md"
