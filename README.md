@@ -49,6 +49,20 @@ Cursor: the manifest is `.cursor-plugin/plugin.json`; the skills are in `skills/
 Any other agent: copy the folders in `skills/` to wherever your agent reads skills from, and keep
 them side by side, since the hub builder and the verifier find the design skills beside them.
 
+## Also here: learn from every merged PR
+
+`learn-from-pr` is a separate skill that works in any project on GitHub, with or without the design
+kit. It looks at what a merged pull request needed after its first version. It opens one small PR when a
+rule, guide or test is worth adding, and otherwise leaves a short comment. To install only this one:
+
+```
+npx skills add hashaaamm/technical-design-kit/skills --skill learn-from-pr
+```
+
+Then run `/learn-from-pr <PR number>`. To start it by itself after each merge made through Claude Code,
+add the hook from its [hook guide](skills/learn-from-pr/hook-guide.md); installing the skill does not
+turn it on. It needs `gh`, signed in.
+
 ## With or without BMAD
 
 The kit works on its own, in any project. It also works with
@@ -106,12 +120,6 @@ and YAML files and every skill's front matter, run each design skill's checker o
 and run the whole kit on the templates (`python3 -I scripts/check_release.py --smoke`). CI also
 installs BMAD in a scratch folder and runs its manifest validator on the module record. Tool
 versions are pinned exactly and raised only on purpose.
-
-After a merge made through Claude Code, the `learn-from-pr` skill (`.claude/skills/learn-from-pr/`)
-looks at what the pull request needed after its first version. It opens one small PR when a rule,
-guide or test is worth adding, and otherwise leaves a short comment. Its
-[hook guide](.claude/skills/learn-from-pr/hook-guide.md) says how to force it, or turn it off. It is
-for work on this repository and is not part of the kit.
 
 ## Licence
 

@@ -2,7 +2,7 @@
 # Runs the learn-from-pr skill on one merged PR, in a throwaway worktree, without a person.
 # Usage: bash worker.sh <PR number> [--dry-run]     Started by hook.sh in force mode.
 set -euo pipefail
-check="pre-commit run" # the command that runs this repository's own checks
+check=${LEARN_FROM_PR_CHECK:-pre-commit run} # the command that runs this repository's own checks
 
 pr=${1:?a PR number}
 [[ "$pr" =~ ^[0-9]+$ ]] || { echo "not a PR number: $pr" >&2; exit 2; }

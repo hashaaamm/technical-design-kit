@@ -1,6 +1,6 @@
 ---
 name: learn-from-pr
-description: "Use after a pull request is merged, or when a person asks what a finished PR can teach. Reads what had to change after the first version (review comments, later commits, failed checks), decides whether anything is worth improving, and then either opens one small PR with a rule, guide, test or check, or leaves a comment of a few lines on the merged PR. Most PRs need no change."
+description: "Use when a person asks what a merged pull request can teach, or when the learn-from-pr hook asks for it; not on your own after a merge. Reads what had to change after the first version (review comments, later commits, failed checks), decides whether anything is worth improving, and then either opens one small PR with a rule, guide, test or check, or leaves a comment of a few lines on the merged PR. Most PRs need no change."
 argument-hint: "<PR number> [--dry-run] [--here]"
 context: fork
 allowed-tools: Read, Grep, Glob, Bash(gh pr view *), Bash(gh pr list *), Bash(gh pr diff *), Bash(gh pr checks *), Bash(gh run list *), Bash(gh run view *)
@@ -15,7 +15,8 @@ change. The usual answer is no. A PR nobody needed is worse than a lesson missed
 comes back, and then it counts.
 
 You run in the background and nobody is there to answer a question. When you are unsure, do less.
-How a merge starts this skill by itself: [`hook-guide.md`](hook-guide.md).
+A merge starts this skill by itself only when the project has added its hook:
+[`hook-guide.md`](hook-guide.md).
 
 **Keep it small.** One lesson, one small change, a few lines. Do not write a rulebook, plan a refactor,
 add a tool, or turn every comment into a rule. A long list of rules is one that nobody follows, and
