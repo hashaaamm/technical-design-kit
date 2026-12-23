@@ -49,19 +49,11 @@ Cursor: the manifest is `.cursor-plugin/plugin.json`; the skills are in `skills/
 Any other agent: copy the folders in `skills/` to wherever your agent reads skills from, and keep
 them side by side, since the hub builder and the verifier find the design skills beside them.
 
-## Also here: learn from every merged PR
+## After you build
 
-`learn-from-pr` is a separate skill that works in any project on GitHub, with or without the design
-kit. It looks at what a merged pull request needed after its first version. It opens one small PR when a
-rule, guide or test is worth adding, and otherwise leaves a short comment. To install only this one:
-
-```
-npx skills add hashaaamm/technical-design-kit/skills --skill learn-from-pr
-```
-
-Then run `/learn-from-pr <PR number>`. To start it by itself after each merge made through Claude Code,
-add the hook from its [hook guide](skills/learn-from-pr/hook-guide.md); installing the skill does not
-turn it on. It needs `gh`, signed in.
+This kit is for before you build. To learn from what you merged, see
+[review-loop](https://github.com/hashaaamm/review-loop): `learn-from-pr`, which used to be here, and a
+retrospective over many pull requests.
 
 ## With or without BMAD
 
