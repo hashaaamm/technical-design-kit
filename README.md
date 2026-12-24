@@ -7,6 +7,9 @@ pages you can open, click through and argue with. It also documents a system tha
 Made to run with any coding agent that reads agent skills (a folder with a `SKILL.md`): Claude
 Code, Cursor and others. Nothing in it depends on one stack or one vendor.
 
+**[Open the example in your browser](https://hashaaamm.github.io/technical-design-kit/docs/example/)**: one hub
+page over seven designs of a made-up parcel service. Click through from there.
+
 https://github.com/user-attachments/assets/e44a6e84-2684-4f86-b0c7-bc7bfcd01578
 
 | Skill | What it makes |
@@ -112,6 +115,13 @@ and YAML files and every skill's front matter, run each design skill's checker o
 and run the whole kit on the templates (`python3 -I scripts/check_release.py --smoke`). CI also
 installs BMAD in a scratch folder and runs its manifest validator on the module record. Tool
 versions are pinned exactly and raised only on purpose.
+
+The [live example](https://hashaaamm.github.io/technical-design-kit/docs/example/) is a hub over the templates,
+published from `main` with GitHub Pages. After a change to a template or to `hub.html`, build it again:
+
+```
+python3 -I skills/technical-design-kit/build_kit.py refresh docs/example/index.html
+```
 
 ## Licence
 
