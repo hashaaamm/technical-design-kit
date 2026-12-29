@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/e44a6e84-2684-4f86-b0c7-bc7bfcd01578
 | `design-release-pipeline` | How a change travels from a commit to production |
 | `design-ui` | How the screens will look: example UIs drawn from your UX guideline in your own fonts, colours and component library, two or three directions to compare, and the build instructions generated from what is shown |
 
-Each skill is a folder with its instructions (`SKILL.md`), the data shape (`schema.md`), a page
+Each skill is a folder with its instructions (`SKILL.md`), its help (`help.md`), the data shape (`schema.md`), a page
 template with an example (`template.html`), a checker (`check_design.py`) and a brief
 (`brief.py`) that writes the design as Markdown for an agent to read. The checkers, the
 hub builder and the other scripts need only Python 3, no packages. A design is one HTML file with its data inside
@@ -46,6 +46,9 @@ Claude Code:
 ```
 
 Then ask for a design, or run `/technical-design-kit:technical-design-kit`.
+
+Every skill answers to `help`: `/technical-design-kit:technical-design-kit help` shows which diagram to make for
+which case, and each design skill's `help` shows its modes and arguments.
 
 Cursor: the manifest is `.cursor-plugin/plugin.json`; the skills are in `skills/`.
 
@@ -111,7 +114,7 @@ pre-commit run --all-files
 ```
 
 They format and lint the Python scripts (ruff, settings in `pyproject.toml`), check the JSON, TOML
-and YAML files and every skill's front matter, run each design skill's checker on its template,
+and YAML files, every skill's front matter and its `help`, run each design skill's checker on its template,
 and run the whole kit on the templates (`python3 -I scripts/check_release.py --smoke`). CI also
 installs BMAD in a scratch folder and runs its manifest validator on the module record. Tool
 versions are pinned exactly and raised only on purpose.

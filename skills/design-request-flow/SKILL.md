@@ -1,12 +1,15 @@
 ---
 name: design-request-flow
 description: "Use when a person asks to design, revise or draw a request flow, also called a sequence diagram (who calls whom, in time order, for one request: the participants, the messages, what waits and what does not, transactions, timeouts and retries, what the user sees, and the failure paths), or to see how existing code handles a request as a diagram. Finds the requirements, the repository's own rules and the existing code itself, or reads the ones the person names; settles each scenario with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with diagrams that can be stepped through. Works for any stack. Writes no code."
-argument-hint: "[what to design or draw] [requirements: <paths>] [rules: <paths>] [code: <paths>] [revise: <design file>] [out: <path>]"
+argument-hint: "help | [what to design or draw] [requirements: <paths>] [rules: <paths>] [code: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
 # Design a request flow
 
 What to design, and what to read: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 This skill designs, with a person, how a request travels through a system, and writes the result
 as **one HTML file**: a copy of [`template.html`](template.html) whose JSON block holds the design

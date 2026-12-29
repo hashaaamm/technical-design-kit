@@ -5,11 +5,13 @@ Usage:  python3 -I scripts/check_release.py [--smoke] [--bmad-validator PATH]
 1. Every skills/*/SKILL.md starts with front matter whose values strict YAML parsers read as
    written: a plain (unquoted) value may not hold ": " or " #", or start with a character YAML
    gives a meaning to. `npx skills add` uses a strict parser and silently skips a skill that fails.
-2. Every skills/*/template.html passes its own check_design.py.
-3. With --bmad-validator, BMAD's own validate_manifests.py (from a BMAD install:
+2. Every skill answers to `help`: a help.md beside its SKILL.md with the kit's headings in their
+   order, the `help` instruction in SKILL.md, and `help` first in its argument-hint if it has one.
+3. Every skills/*/template.html passes its own check_design.py.
+4. With --bmad-validator, BMAD's own validate_manifests.py (from a BMAD install:
    .claude/skills/bmad/scripts/validate_manifests.py) checks the module record and the bmod.toml
    files. It needs uv: `uv run --no-cache <validator> --project-root .` is what is run.
-4. With --smoke, the kit end to end on the seven template designs, in a temporary folder: the
+5. With --smoke, the kit end to end on the seven template designs, in a temporary folder: the
    hub is built, verified with no error, briefed in full and compact form, and every design's own
    brief is written; a design whose kind points outside the kit runs nothing.
 
@@ -49,6 +51,42 @@ def front_matter_problems(path: Path) -> list[str]:
                 f"{path}:{n}: `{km.group(1)}` is unquoted and holds a character strict YAML "
                 "reads differently; put the value in double quotes"
             )
+    return problems
+
+
+HELP_PARTS = (
+    "# Help: {name}\n",
+    "\n**What it does.** ",
+    "\n**Use it when** ",
+    "\n## How to call it\n",
+    "\n## Which ",
+    "\n## What you get\n",
+    "\n## What it never does\n",
+    "\n## Needs\n",
+)
+HELP_LINE = "**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands"
+
+
+def help_problems(skill: Path) -> list[str]:
+    """What stops a skill from answering to `help`; `skill` is its SKILL.md."""
+    problems = []
+    text = skill.read_text(encoding="utf-8")
+    if HELP_LINE not in text:
+        problems.append(f"{skill}: no `help` instruction that shows help.md")
+    hint = re.search(r'^argument-hint: "?(.*)$', text, re.M)
+    if hint and not hint.group(1).startswith("help | "):
+        problems.append(f"{skill}: `argument-hint` does not start with `help | `")
+    page = skill.parent / "help.md"
+    if not page.is_file():
+        return [*problems, f"{page}: missing"]
+    body, at = page.read_text(encoding="utf-8"), 0
+    for part in HELP_PARTS:
+        part = part.format(name=skill.parent.name)
+        found = body.find(part, at) if at else (0 if body.startswith(part) else -1)
+        if found < 0:
+            problems.append(f"{page}: `{part.strip()}` is missing or out of order")
+            break
+        at = found + len(part)
     return problems
 
 
@@ -112,6 +150,11 @@ def main(argv: list[str]) -> int:
             print(f"FAIL {p}")
             failed = True
     print(f"front matter: {len(skills)} skills read")
+    for skill in skills:
+        for p in help_problems(skill):
+            print(f"FAIL {p}")
+            failed = True
+    print(f"help: {len(skills)} skills read")
     for template in sorted((ROOT / "skills").glob("design-*/template.html")):
         checker = template.parent / "check_design.py"
         run = subprocess.run([sys.executable, "-I", str(checker), str(template)], capture_output=True, text=True)

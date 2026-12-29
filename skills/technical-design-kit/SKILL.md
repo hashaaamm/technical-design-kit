@@ -1,12 +1,15 @@
 ---
 name: technical-design-kit
 description: "Use when a person asks for a system's technical design as a whole (its architecture, database, agent graph, request flows, flowcharts, release pipeline), to document what a repository already is, to see several design files on one screen, to check that designs agree with each other, to hand the designs to whoever writes the architecture next as one brief, to bring the designs up to date after an epic, a story or a build changed what they settle, or to connect the kit to BMAD's agents (or check or undo that) so BMAD follows the design-first order. Finds the inputs once, proposes which designs the project needs and in what order, runs the design skill for each one the person approves, then builds one hub page that frames every design under a single navigation bar, links what they share by name, and lists their open questions and the contradictions between them. Works for any stack. Writes no code."
-argument-hint: "[what to design or document] [requirements: <paths>] [rules: <paths>] [designs: <existing design files>] [out: <hub file>] [bundle]"
+argument-hint: "help | [what to design or document] [requirements: <paths>] [rules: <paths>] [designs: <existing design files>] [out: <hub file>] [bundle]"
 ---
 
 # Build a technical design kit
 
 What to design, and what to read: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 A technical design kit is a set of design files and one **hub page** over them. Each design is
 made by its own skill and stays its own file and its own source of truth. The hub is one HTML
