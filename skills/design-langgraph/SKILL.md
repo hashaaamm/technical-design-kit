@@ -1,12 +1,15 @@
 ---
 name: design-langgraph
 description: "Use when a person asks to design, or revise the design of, a LangGraph graph of agents (its nodes and agents, state, edges and routing, tools, interrupts, persistence and flows) before it is built. Settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Writes no LangGraph code."
-argument-hint: "[what to design, e.g. the support assistant's graph; or the path of a design file to revise]"
+argument-hint: "help | [what to design, e.g. the support assistant's graph; or the path of a design file to revise]"
 ---
 
 # Design a LangGraph graph
 
 What to design: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 This skill designs a LangGraph graph with a person and writes the result as **one HTML file**: a
 copy of [`template.html`](template.html) whose JSON block holds the design and whose build sections

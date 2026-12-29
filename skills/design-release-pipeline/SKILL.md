@@ -1,12 +1,15 @@
 ---
 name: design-release-pipeline
 description: "Use when a person asks to design, revise or draw how a change travels from a commit to production and back out again (the pipelines and what starts them, jobs and stages, gates, artifacts, environments and promotion, identities, checks after a deploy, rollback, what is done by hand), or to see existing pipelines as a diagram. Finds the requirements, the repository's own rules and the existing pipeline and deployment code itself, or reads the ones the person names; settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Works for any CI system and any platform. Writes no pipeline file and runs nothing."
-argument-hint: "[what to design or draw] [requirements: <paths>] [rules: <paths>] [pipelines: <paths>] [revise: <design file>] [out: <path>]"
+argument-hint: "help | [what to design or draw] [requirements: <paths>] [rules: <paths>] [pipelines: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
 # Design a release pipeline
 
 What to design, and what to read: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 This skill designs, with a person, how a change gets from a commit to production and how it comes
 back out, and writes the result as **one HTML file**: a copy of [`template.html`](template.html)

@@ -1,12 +1,15 @@
 ---
 name: design-flowchart
 description: "Use when a person asks to design, revise or draw a flowchart of a process (what starts it, its steps and who does each, its decisions and every answer, its waits, loops, errors and ends), or to see how existing code or an existing procedure runs as a chart. Finds the requirements, the repository's own rules and the existing code itself, or reads the ones the person names; settles the process with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a chart the reader can walk. Works for any process and any stack. Writes no code."
-argument-hint: "[what to design or draw] [requirements: <paths>] [rules: <paths>] [code: <paths>] [revise: <design file>] [out: <path>]"
+argument-hint: "help | [what to design or draw] [requirements: <paths>] [rules: <paths>] [code: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
 # Design a flowchart
 
 What to design, and what to read: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 This skill designs a process with a person and writes the result as **one HTML file**: a copy of
 [`template.html`](template.html) whose JSON block holds the design and whose build sections hold

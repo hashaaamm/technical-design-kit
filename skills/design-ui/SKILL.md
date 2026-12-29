@@ -1,12 +1,15 @@
 ---
 name: design-ui
 description: "Use when a person asks to see how a product's screens will look before they are built, to turn UX decisions they already have (a UX or design guideline, a design-system or brand document, a spec, design tokens or a theme file, a component library's own guideline, or a feel described in chat) into real-looking screens, to compare two or three visual directions, or to hand a team the exact look to build. Reads those sources, never invents UX principles, and writes one self-contained HTML file: the palette with its contrast checked, the type, the components, every screen in its states inside device frames, the directions side by side, the product's own components, and the build hand-off (CSS variables, the library's theme file, tokens, fonts, component rules and mapping, a build brief per screen) generated from the same data. Works with any component library or none. Writes no application code."
-argument-hint: "[what to show, e.g. the operator screens] [ux: <paths>] [library: <name>] [screens: <list>] [revise: <design file>] [out: <path>]"
+argument-hint: "help | [what to show, e.g. the operator screens] [ux: <paths>] [library: <name>] [screens: <list>] [revise: <design file>] [out: <path>]"
 ---
 
 # Show how the screens will look
 
 What to show, and what to read: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 This skill is a **visualizer, not a planner**. The person already has UX decisions somewhere; it
 reads them and writes **one HTML file** that shows how the product's screens will look: real

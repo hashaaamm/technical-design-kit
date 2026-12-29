@@ -1,12 +1,15 @@
 ---
 name: design-architecture
 description: "Use when a person asks to draw, design, revise or read back a system's architecture (its parts, what runs where, the connections between them, trust boundaries, request flows, deployment and release), or to turn an architecture they already have into a picture. Takes the architecture as given, or finds the requirements, the repository's own rules and the existing infrastructure and services itself; settles what is missing with the person, records what is not decided as open questions, and writes one self-contained HTML file with a clickable diagram: nested boundaries, one box per part with its real logo, numbered flows. Works for any cloud, any stack. Writes no infrastructure and no code."
-argument-hint: "[what to draw or design] [from: <the architecture, as notes, a document or a file>] [requirements: <paths>] [rules: <paths>] [infra: <paths>] [revise: <design file>] [out: <path>]"
+argument-hint: "help | [what to draw or design] [from: <the architecture, as notes, a document or a file>] [requirements: <paths>] [rules: <paths>] [infra: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
 # Design and draw an architecture
 
 What to draw, and what to read: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 This skill turns an architecture into **one HTML file**: a copy of
 [`template.html`](template.html) whose JSON block holds the design and whose build sections hold

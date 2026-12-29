@@ -1,12 +1,15 @@
 ---
 name: design-database
 description: "Use when a person asks to design, revise or draw a database (its tables or collections, fields, keys, relations, indexes, constraints, lifecycle and the queries it serves), or to see an existing schema as a diagram. Finds the requirements, the repository's own rules and the existing schema itself, or reads the ones the person names; settles the design with the person step by step, records what is not decided as open questions, and writes it as one self-contained HTML file with a clickable diagram. Works for any engine and any stack. Writes no models and no migrations."
-argument-hint: "[what to design or draw] [requirements: <paths>] [rules: <paths>] [schema: <paths>] [revise: <design file>] [out: <path>]"
+argument-hint: "help | [what to design or draw] [requirements: <paths>] [rules: <paths>] [schema: <paths>] [revise: <design file>] [out: <path>]"
 ---
 
 # Design a database
 
 What to design, and what to read: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 This skill designs a database with a person and writes the result as **one HTML file**: a copy of
 [`template.html`](template.html) whose JSON block holds the design and whose build sections hold
